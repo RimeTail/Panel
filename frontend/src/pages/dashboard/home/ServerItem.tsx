@@ -17,6 +17,7 @@ import {
   faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import classNames from 'classnames';
 import { useCallback, useMemo, useState } from 'react';
 import { NavLink } from 'react-router';
 import { z } from 'zod';
@@ -182,7 +183,6 @@ export default function ServerItem({
               >
                 <Card
                   className='@container duration-200 h-full flex flex-col justify-between rounded-xl! overflow-hidden min-w-0'
-                  leftStripeClassName={statusToColor(stats?.state)}
                   hoverable
                 >
                   <div className='flex flex-col @md:flex-row @md:items-center gap-2 justify-between overflow-hidden min-w-0'>
@@ -210,6 +210,16 @@ export default function ServerItem({
                         </Tooltip>
                       )}
                       <span className='text-xl font-medium flex items-center gap-2 min-w-0 flex-1'>
+                        <span
+                          role='img'
+                          aria-label={t(`common.enum.serverState.${state ?? 'unknown'}`, {})}
+                          title={t(`common.enum.serverState.${state ?? 'unknown'}`, {})}
+                          className={classNames(
+                            'size-2.5 shrink-0 rounded-full',
+                            statusToColor(state),
+                            (state === 'starting' || state === 'stopping') && 'animate-pulse',
+                          )}
+                        />
                         <ScrollingText className='flex-1'>{server.name}</ScrollingText>
                         {showForeignServerBadge && !server.isOwner && (
                           <Tooltip label={t('pages.account.home.tooltip.foreign', {})}>

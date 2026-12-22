@@ -1,4 +1,5 @@
 import { faServer } from '@fortawesome/free-solid-svg-icons';
+import { Button } from '@mantine/core';
 import classNames from 'classnames';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -170,7 +171,11 @@ export default function DashboardHomeAll() {
             icon={faServer}
             title={t('pages.account.home.empty.title', {})}
             description={t('pages.account.home.empty.description', {})}
-          />
+          >
+            <Button component='a' href='https://rimetail.com/' target='_blank' rel='noopener'>
+              Order a server
+            </Button>
+          </EmptyState>
         )
       ) : (
         <div
