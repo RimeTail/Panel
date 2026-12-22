@@ -1,0 +1,9 @@
+{
+  "name": "com_rimetail_theme",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.tsx",
+  "dependencies": {}
+}

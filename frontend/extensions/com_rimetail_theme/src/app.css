@@ -1,0 +1,91 @@
+@font-face {
+  font-family: 'Figtree Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('./fonts/figtree-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Figtree Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('./fonts/figtree-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('./fonts/bricolage-grotesque-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('./fonts/bricolage-grotesque-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root:root {
+  --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-server-status-running: #5cc79a;
+  --color-server-status-offline: #ef6b6b;
+  --color-server-status-starting: #f2c14e;
+  --color-server-status-stopping: #f2c14e;
+}
+
+:root:root[data-mantine-color-scheme='dark'] {
+  scrollbar-color: #294261 transparent;
+  --mantine-color-blue-light: rgb(68 151 233 / 0.15);
+  --mantine-color-blue-light-hover: rgb(68 151 233 / 0.22);
+  --mantine-color-blue-outline-hover: rgb(68 151 233 / 0.08);
+  --mantine-color-dark-light: rgb(41 66 97 / 0.3);
+  --mantine-color-dark-light-hover: rgb(41 66 97 / 0.45);
+  --chart-grid-color: rgb(234 242 251 / 0.1);
+  --chart-tick-color: #a3b6cc;
+  --chart-series-1: #64acf0;
+  --chart-series-2: #f2c14e;
+  --chart-series-3: #a99bf5;
+  --chart-series-4: #5cc79a;
+}
+
+:root:root[data-mantine-color-scheme='light'] {
+  scrollbar-color: #b3c6da transparent;
+  --mantine-color-body: #eef3f9;
+  --chart-series-1: #2169b3;
+}
+
+.rimetail-auth-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-position: center bottom;
+  background-size: cover;
+  opacity: 0.75;
+}
+
+.rimetail-auth-background ~ * {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-mantine-color-scheme='light'] .rimetail-auth-background {
+  opacity: 0.12;
+}
