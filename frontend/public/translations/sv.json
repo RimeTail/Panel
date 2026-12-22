@@ -2272,11 +2272,19 @@
         "viewAdmin": {
           "title": "Visa admin"
         },
+        "selector": {
+          "title": "Välj en server",
+          "description": "Välj vilken server du vill gå till.",
+          "descriptionWithPage": "Välj en server för att gå till **{page}**."
+        },
         "console": {
           "title": "Konsol",
           "input": {
             "placeholder": "Skriv ett kommando...",
-            "ariaLabel": "Ingång för konsolkommando."
+            "placeholderOffline": "Starta servern för att skicka kommandon.",
+            "placeholderDisconnected": "Väntar på konsolanslutningen...",
+            "ariaLabel": "Ingång för konsolkommando.",
+            "prefixPlaceholder": "Prefix, t.ex. \"say \""
           },
           "toast": {
             "installCancelled": "Serverinstallationen avbröts.",
@@ -2297,7 +2305,8 @@
             "nodeMaintenance": "Din server finns på en nod som för närvarande är under underhåll.",
             "transferring": "Din server överförs för närvarande till en annan node..",
             "restoringBackup": "Din server återställer för närvarande från en säkerhetskopia. Vänligen vänta...",
-            "installing": "Din server installeras för närvarande. Vänligen vänta..."
+            "installing": "Din server installeras för närvarande. Vänligen vänta...",
+            "pendingRestart": "Servern har ändringar som kräver en omstart. Starta om servern för att tillämpa dem."
           },
           "message": {
             "serverMarkedAs": "Server markerad som {state}...",
@@ -2314,7 +2323,21 @@
             "sshDetails": "SSH Detaljer",
             "commandHistory": "Kommandohistorik",
             "decreaseFontSize": "Minska teckenstorleken",
-            "increaseFontSize": "Öka teckenstorleken"
+            "increaseFontSize": "Öka teckenstorleken",
+            "copySelection": "Kopiera markering",
+            "popout": "Öppna i separat fönster",
+            "commandPrefix": "Kommandoprefix",
+            "crashHistory": "Kraschhistorik",
+            "recentCrash": "Kraschade de senaste 24 timmarna"
+          },
+          "quickAction": {
+            "search": "Sök i konsolen",
+            "scrollToBottom": "Rulla längst ner",
+            "popout": "Öppna konsolen i eget fönster"
+          },
+          "popout": {
+            "windowTitle": "Konsol",
+            "returnHint": "Konsolen körs i ett eget fönster. Du kan stänga det när som helst."
           },
           "drawer": {
             "commandHistory": {
@@ -2337,12 +2360,26 @@
               "button": {
                 "accept": "Acceptera EULA"
               }
+            },
+            "javaVersion": {
+              "title": "Java-versionen stöds inte",
+              "content": "Servern kör en Java-version som inte stöds och kan inte startas.",
+              "contentDetails": "Välj en Docker-avbildning som stöds i listan nedan för att fortsätta starta servern.",
+              "contentCustomImage": "Serverns Docker-avbildning har angetts av en administratör och kan inte ändras här. Kontakta en administratör för att byta till en Java-version som stöds.",
+              "toast": {
+                "updated": "Docker-avbildningen har uppdaterats."
+              },
+              "button": {
+                "update": "Uppdatera Docker-avbildning"
+              }
             }
           },
           "details": {
             "address": "Adress",
+            "port": "Port",
             "networkIn": "Nätverk (in)",
             "networkOut": "Nätverk (ut)",
+            "networkDetails": "{total} totalt · {packets} pps",
             "normalizeCpuLoad": "Normalisera CPU-belastning (skiftad till max 100%)"
           },
           "power": {
@@ -2353,35 +2390,237 @@
               }
             }
           },
+          "stats": {
+            "offline": "Servern är offline",
+            "connecting": "Ansluter..."
+          },
+          "history": {
+            "title": "Resurshistorik",
+            "loading": "Läser in...",
+            "noData": "Ingen data registrerad i det här intervallet",
+            "timeframeStart": "Start",
+            "timeframeEnd": "Slut",
+            "timeframeTo": "till",
+            "uptime": "{percent} igång",
+            "range": {
+              "hours": "{hours} h",
+              "days": "{days} d",
+              "years": "{years} år",
+              "custom": "Anpassad"
+            },
+            "tooltip": {
+              "earlier": "Tidigare",
+              "later": "Senare",
+              "latest": "Hoppa till nu"
+            },
+            "block": {
+              "states": "Serverstatus"
+            },
+            "series": {
+              "average": "Genomsnitt",
+              "peak": "Topp",
+              "limit": "Gräns"
+            },
+            "summary": {
+              "peak": "Topp {value}"
+            },
+            "unavailable": {
+              "title": "Resurshistorik ej tillgänglig",
+              "description": "Noden som servern körs på registrerar ingen resurshistorik, antingen för att det är avstängt eller för att noden behöver uppdateras."
+            }
+          },
+          "crashes": {
+            "title": "Kraschhistorik",
+            "button": {
+              "backToConsole": "Tillbaka till konsolen"
+            },
+            "sidebar": {
+              "title": "Krascher"
+            },
+            "exitCode": "Avslutningskod {exitCode}",
+            "exitCodeSignal": "Avslutningskod {exitCode} ({signal})",
+            "badge": {
+              "oomKilled": "Slut på minne",
+              "truncated": "Avkortad"
+            },
+            "tooltip": {
+              "truncated": "Äldre utdata har kapats för att hålla sig inom storleksgränsen."
+            },
+            "empty": {
+              "title": "Inga krascher",
+              "description": "När servern kraschar sparas avslutningskoden och den sista konsolutdatan här."
+            },
+            "missing": {
+              "title": "Kraschen hittades inte",
+              "description": "Kraschposten har gått ut eller raderats."
+            },
+            "unavailable": {
+              "title": "Kraschhistorik ej tillgänglig",
+              "description": "Noden som servern körs på sparar ingen kraschhistorik, antingen för att det är avstängt eller för att noden behöver uppdateras."
+            },
+            "modal": {
+              "delete": {
+                "title": "Radera krasch",
+                "content": "Vill du verkligen radera kraschen från **{timestamp}** och dess konsolutdata?"
+              }
+            },
+            "toast": {
+              "deleted": "Kraschen har raderats."
+            }
+          },
           "socketConnected": "Ansluten ({ping}ms ping)",
           "socketDisconnected": "Frånkopplad"
         },
         "files": {
+          "empty": {
+            "title": "Tom katalog",
+            "description": "Det finns inget i den här katalogen ännu. Ladda upp filer eller skapa nya för att fylla den.",
+            "descriptionReadOnly": "Det finns inget i den här katalogen ännu."
+          },
           "title": "Filer",
+          "editorNotFound": {
+            "title": "Hittades inte",
+            "content": "Redigeraren hittades inte."
+          },
+          "sqlite": {
+            "serverRunning": "Servern är inte offline och kan hålla databasen öppen. Ändringar kan misslyckas med \"database is locked\" eller skrivas över av servern. Stoppa den innan du skriver."
+          },
+          "view": {
+            "list": "Lista",
+            "tree": "Träd"
+          },
+          "searchPreview": {
+            "expand": "Expandera förhandsgranskning för {file}",
+            "collapse": "Fäll ihop förhandsgranskning för {file}",
+            "lines": "Rad {start}-{end}",
+            "loading": "Läser in förhandsgranskning...",
+            "empty": "Tom fil",
+            "unavailable": "Förhandsgranskning ej tillgänglig",
+            "noContext": "Träff hittad, förhandsgranskning ej tillgänglig",
+            "moreMatches": "Fler träffar visas inte",
+            "restricted": "Behörighet till innehållet krävs"
+          },
+          "tree": {
+            "empty": "Mappen är tom",
+            "loadMore": "Läs in fler",
+            "retry": "Försök igen",
+            "reload": "Läs in filer på nytt",
+            "show": "Visa filträd",
+            "hide": "Dölj filträd",
+            "searchPlaceholder": "Sök filer...",
+            "noSearchResults": "Inga matchande filer",
+            "upload": "Ladda upp",
+            "uploadFromComputer": "Ladda upp från datorn",
+            "uploadFromUrl": "Ladda upp från URL",
+            "selectItem": "Markera {name}",
+            "deselectItem": "Avmarkera {name}",
+            "selectFileToOpen": "Välj en fil i trädet för att öppna den.",
+            "noEditorAvailable": "Ingen redigerare finns för den här filtypen.",
+            "editorTabsLabel": "Öppna filer",
+            "closeEditorTab": "Stäng {name}",
+            "closeOtherTabs": "Stäng övriga",
+            "closeTabsToRight": "Stäng till höger",
+            "closeSavedTabs": "Stäng sparade",
+            "closeAllTabs": "Stäng alla",
+            "revealInTree": "Visa i trädet",
+            "revealNotFound": "Kunde inte hitta {path} i filträdet.",
+            "unsavedTab": "{name} har osparade ändringar",
+            "resizeEditorPanes": "Ändra storlek på redigerarpaneler",
+            "resizeFileTree": "Ändra storlek på filträdet",
+            "selectPane": "Välj redigerarpanel",
+            "editorPane": "Redigerarpanel {number}"
+          },
           "titleEditorViewing": "Visa {file}",
+          "titleEditorPlaying": "Spelar {file}",
           "titleEditorEditing": "Redigera {file}",
           "titleEditorNew": "Ny fil",
+          "titleDiffRevisionVsCurrent": "{file} - Revision #{revision} mot aktuell",
+          "titleDiffRevisionVsRevision": "{file} - Revision #{previousRevision} mot #{revision}",
           "table": {
             "columns": {
               "modified": "Ändrad"
             }
           },
+          "diskUsage": {
+            "details": "{used} av {total} används ({percentage} %)",
+            "section": {
+              "files": "Filer",
+              "trash": "Papperskorg"
+            }
+          },
           "button": {
             "new": "Ny",
+            "connect": "Anslut",
+            "connectSftp": "via SFTP",
+            "connectVscode": "via VS Code",
+            "open": "Öppna",
+            "openInNewTab": "Öppna i ny flik",
+            "openInPopup": "Öppna i popupfönster",
+            "openInVirtualWindow": "Öppna i virtuellt fönster",
             "rename": "Döp om",
             "copy": "Kopiera",
             "fingerprint": "Fingeravtryck",
             "permissions": "Behörigheter",
+            "extract": "Extrahera",
             "archive": "Komprimera",
             "more": "Mer",
+            "moveToTrash": "Flytta till papperskorgen",
+            "deletePermanently": "Radera permanent",
+            "trash": "Papperskorg",
+            "emptyTrash": "Töm papperskorgen",
+            "backToFiles": "Tillbaka till filer",
+            "backToTrash": "Tillbaka till papperskorgen",
+            "restoreTo": "Återställ till...",
             "remoteCopy": "Kopiera från remote",
             "search": "Sök",
             "exitBackup": "Avsluta Backup",
             "fileFromEditor": "Fil från Editor",
             "directory": "Katalog",
+            "symlink": "Symbolisk länk",
             "fileFromPull": "Fil från Pull",
             "fileFromUpload": "Fil från Upload",
-            "directoryFromUpload": "Katalog från Upload"
+            "directoryFromUpload": "Katalog från Upload",
+            "viewDiff": "Visa skillnader",
+            "openInEditor": "Öppna i redigeraren",
+            "editorActions": "Redigeraråtgärder",
+            "loadDisk": "Läs in versionen från disk",
+            "keepEditor": "Behåll redigerarens version"
+          },
+          "quickAction": {
+            "newFile": "Ny fil",
+            "keepFileOpen": "Håll filen öppen",
+            "copyFilePath": "Kopiera aktiv filsökväg",
+            "searchTree": "Sök i trädet",
+            "refreshTree": "Uppdatera trädet",
+            "switchToList": "Byt till listvy",
+            "switchToTree": "Byt till trädvy",
+            "newDirectory": "Ny katalog",
+            "pullFile": "Hämta fil från URL",
+            "uploadFiles": "Ladda upp filer",
+            "uploadDirectory": "Ladda upp katalog",
+            "search": "Sök filer",
+            "largestDirectories": "Analysera katalogstorlekar",
+            "incompleteUploads": "Granska ofullständiga uppladdningar",
+            "parentDirectory": "Gå till överordnad katalog",
+            "copyPath": "Kopiera aktuell sökväg",
+            "exitBackup": "Lämna säkerhetskopian",
+            "connectSftp": "Anslut via SFTP",
+            "connectVscode": "Öppna i VS Code",
+            "cancelPaste": "Avbryt väntande kopiering eller flytt",
+            "downloadSelection": "Ladda ner markering",
+            "copySelection": "Kopiera markering",
+            "moveSelection": "Flytta markering",
+            "remoteCopySelection": "Kopiera markering till en annan server",
+            "archiveSelection": "Arkivera markering",
+            "extractSelection": "Extrahera arkiv",
+            "renameSelection": "Byt namn på markering",
+            "permissionsSelection": "Ändra behörigheter",
+            "fingerprintSelection": "Visa filens fingeravtryck",
+            "deleteSelection": "Radera markering",
+            "trashSelection": "Flytta markering till papperskorgen",
+            "openTrash": "Öppna papperskorgen",
+            "saveFile": "Spara fil",
+            "createFile": "Skapa fil"
           },
           "actionBar": {
             "copyHere": "Kopiera {files} hit",
@@ -2389,10 +2628,25 @@
           },
           "searchBanner": {
             "resultsTitle": "Sökresultat ({files} hittade)",
+            "emptyTitle": "Inga filer matchade",
+            "root": "Rot:",
             "query": "Fråga:",
+            "included": "Inkluderar:",
             "excluded": "Utesluten:",
             "content": "Innehåll:",
-            "size": "Storlek:"
+            "caseSensitive": "Skiftlägeskänslig",
+            "maxSearchSize": "Filer över {size} hoppas över",
+            "oversizedIncluded": "Filer över {size} listas utan att genomsökas",
+            "size": "Storlek:",
+            "edit": "Redigera sökning"
+          },
+          "upload": {
+            "by": "av {user}",
+            "banner": {
+              "title": "Ofullständiga uppladdningar",
+              "content": "Några uppladdningar till servern slutfördes aldrig och deras ofullständiga filer ligger kvar på disken.",
+              "review": "Granska uppladdningar"
+            }
           },
           "operations": {
             "compressing": "Komprimerar {files} från {path}",
@@ -2401,53 +2655,229 @@
             "copying": "Kopierar {path} till {destination}",
             "copyingMany": "Kopierar {files}",
             "receivingRemote": "Tar emot {files} från remote server",
-            "sendingRemote": "Skickar {files} till remote server"
+            "receivingRemoteFrom": "Tar emot {files} från {server}",
+            "sendingRemote": "Skickar {files} till remote server",
+            "sendingRemoteTo": "Skickar {files} till {server}",
+            "exportingBackup": "Exporterar säkerhetskopia till {destination}",
+            "cancelAllOperations": "Avbryt alla åtgärder"
           },
           "dropzone": {
-            "subtitle": "Släpp för att börja ladda upp"
+            "title": "Släpp filer eller mappar här för att ladda upp",
+            "subtitle": "Släpp för att börja ladda upp",
+            "readOnly": "Katalogen är skrivskyddad",
+            "noPermission": "Du har inte behörighet att ladda upp filer",
+            "blockedSubtitle": "Släppta filer laddas inte upp"
           },
           "settings": {
             "clickOnce": "Klicka en gång för att öppna filen eller mappen",
             "preferPhysicalSize": "Visa fysisk storlek istället för logisk storlek",
             "editorMinimap": "Visa filminikarta",
             "editorLineOverflow": "Överfylld radbrytning",
+            "editorFontSize": "Redigerarens teckenstorlek",
+            "editorEngine": "Redigerarmotor",
+            "editorPreviewTabs": "Förhandsgranska filer i trädflikar",
+            "editorPreviewTabsDescription": "Redigera eller dubbelklicka på en flik för att hålla den öppen.",
+            "alwaysOverwrite": "Skriv alltid över befintliga filer",
+            "alwaysOverwriteDescription": "Hoppa över konfliktfrågan vid uppladdning, kopiering eller inklistring.",
+            "vscodeUriScheme": "URI-schema för VS Code",
             "imageViewerSmoothing": "Jämna ut bilden (antialiasing)"
+          },
+          "alert": {
+            "collabConflictChanged": "Filen har ändrats på disken utanför redigeraren (t.ex. via SFTP).",
+            "collabConflictDeleted": "Filen har raderats på disken utanför redigeraren."
           },
           "toast": {
             "operationCancelled": "Åtgärden avbröts",
+            "allOperationsCancelled": "Alla åtgärder har avbrutits.",
             "copyingStarted": "{files} har börjat kopieras.",
             "filesCouldNotBeMoved": "Filer kunde inte flyttas.",
             "filesMoved": "{files} har flyttats.",
+            "moveUndone": "Flytten av {files} har ångrats.",
+            "moveCouldNotBeUndone": "Flytten kunde inte ångras.",
             "downloadStarted": "Nedladdning har börjat.",
             "filesDeleted": "Filer har tagits bort.",
+            "filesTrashed": "{files} har flyttats till papperskorgen.",
+            "filesTrashedPartiallyDeleted": "{files} har flyttats till papperskorgen, {deleted} har raderats permanent.",
+            "trashUndone": "{files} har återställts från papperskorgen.",
+            "trashCouldNotBeUndone": "Filerna kunde inte återställas från papperskorgen.",
             "archiveCreationStarted": "Arkivering har börjat.",
+            "decompressionStarted": "Extraheringen av arkivet har startat.",
             "fileCopyingStarted": "Filkopiering har börjat.",
+            "duplicating": "Duplicerar fil...",
+            "fileCopyingStartedMany": "Filkopieringen till {servers} har startat.",
+            "fileCopyingStartedPartial": "Filkopieringen till {successfulServers} har startat. {failedServers} misslyckades:",
             "fileInfoRetrieved": "Filinformation har hämtats.",
             "filePullingStarted": "Filkopiering har börjat.",
             "fileRenamed": "Filen har döpts om.",
             "fileCouldNotBeRenamed": "Filen kunde inte döpas om.",
+            "closeDestinationBeforeRename": "Stäng redigerarfliken för målfilen innan du byter namn.",
+            "closeDestinationBeforeCreate": "Stäng redigerarfliken för målfilen innan du skapar den här filen.",
+            "closeTabsBeforeBulkRename": "Stäng berörda redigerarflikar innan du byter namn på överlappande sökvägar.",
+            "filesRenamed": "{files} har bytt namn.",
+            "renameUndone": "Namnbytet har ångrats.",
+            "renameCouldNotBeUndone": "Namnbytet kunde inte ångras.",
             "permissionsUpdated": "Behörigheter har uppdaterats.",
-            "fileSaved": "Filen har sparats."
+            "permissionsUpdatedMany": "Behörigheterna har uppdaterats för {files}.",
+            "permissionsCouldNotBeUpdated": "Behörigheterna kunde inte uppdateras.",
+            "permissionsRestored": "Behörigheterna har återställts.",
+            "permissionsCouldNotBeRestored": "Behörigheterna kunde inte återställas.",
+            "fileSaved": "Filen har sparats.",
+            "collabSaveTimeout": "Filen kunde inte sparas, demonen svarade inte i tid.",
+            "fileTooLargeToOpen": "Filen är större än filhanterarens gräns på {limit}. Ladda ner den för att visa den lokalt."
+          },
+          "tooltip": {
+            "settings": "Inställningar",
+            "advancedSearch": "Avancerad sökning",
+            "fileHistory": "Filhistorik",
+            "revertToDisk": "Kassera ändringar och läs in filen från disk",
+            "collabEditing": "{user} redigerar den här filen",
+            "largestDirectories": "Analysera katalogstorlekar",
+            "dragToMove": "Dra för att flytta",
+            "virtual": "Objektet är virtuellt och finns inte på disken",
+            "back": "Bakåt {seconds} sekunder",
+            "forward": "Framåt {seconds} sekunder",
+            "play": "Spela",
+            "pause": "Pausa",
+            "mute": "Stäng av ljud",
+            "unmute": "Slå på ljud",
+            "playbackRate": "Uppspelningshastighet"
+          },
+          "drawer": {
+            "revisions": {
+              "title": "Filhistorik",
+              "noRevisions": "Inga revisioner hittades för den här filen.",
+              "restored": "Revisionen har återställts till redigeraren.",
+              "badge": {
+                "fullSnapshot": "Fullständig ögonblicksbild"
+              },
+              "tooltip": {
+                "restore": "Återställ den här revisionen till redigeraren",
+                "viewDiff": "Visa skillnader mot aktuell fil",
+                "compareToPrevious": "Jämför med föregående revision"
+              },
+              "diff": {
+                "original": "Revision",
+                "current": "Aktuell"
+              }
+            }
+          },
+          "trash": {
+            "title": "Papperskorg",
+            "subtitle": "Raderade filer behålls i {retention} innan de tas bort permanent.",
+            "subtitleDisabled": "Papperskorgen är inaktiverad för den här servern. Befintliga poster ligger kvar tills de återställs eller raderas.",
+            "button": {
+              "trashSettings": "Papperskorgsinställningar"
+            },
+            "table": {
+              "columns": {
+                "originalLocation": "Ursprunglig plats",
+                "deletedAt": "Raderade"
+              }
+            },
+            "empty": {
+              "title": "Papperskorgen är tom",
+              "description": "Filer du raderar flyttas hit och kan återställas tills de går ut."
+            },
+            "modal": {
+              "deleteEntries": {
+                "title": "Radera permanent",
+                "content": "Vill du verkligen radera {entries} permanent från papperskorgen? Detta kan inte ångras."
+              },
+              "deleteEntry": {
+                "title": "Radera permanent",
+                "content": "Vill du verkligen radera **{name}** permanent från papperskorgen? Detta kan inte ångras."
+              },
+              "emptyTrash": {
+                "title": "Töm papperskorgen",
+                "content": "Vill du verkligen radera allt i papperskorgen permanent? Detta kan inte ångras."
+              },
+              "restoreTo": {
+                "title": "Återställ till katalog",
+                "destination": "Målkatalog",
+                "restoredAs": "Filen återställs som "
+              },
+              "restoreConflict": {
+                "title": "Lös återställningskonflikter",
+                "description": "Det finns redan något där följande {files} skulle återställas.",
+                "confirm": "Återställ {files}"
+              }
+            },
+            "toast": {
+              "restored": "{entries} har återställts.",
+              "nothingRestored": "Inget kunde återställas.",
+              "restoreUndone": "{files} har flyttats tillbaka till papperskorgen.",
+              "restoreCouldNotBeUndone": "Återställningen kunde inte ångras.",
+              "deleted": "{entries} har raderats permanent.",
+              "emptied": "Papperskorgen har tömts."
+            }
           },
           "modal": {
+            "cancelAllOperations": {
+              "content": "Vill du verkligen avbryta alla pågående filåtgärder? Deras förlopp går förlorat."
+            },
             "unsavedChanges": {
               "title": "Osparade ändringar",
               "content": "Du har osparade ändringar i filredigeringen. Är du säker på att du vill lämna den här sidan? Om du lämnar sidan kommer dina ändringar att förloras."
             },
+            "collabConflictDiff": {
+              "title": "Filen har ändrats på disken"
+            },
+            "revertToDisk": {
+              "title": "Läs in versionen från disk",
+              "content": "Detta ersätter redigerarens innehåll med filen som finns på disken. Osparade ändringar går förlorade.",
+              "contentMultiple": "Detta ersätter redigerarens innehåll för alla {participants} personer i sessionen med filen som finns på disken. Osparade ändringar går förlorade."
+            },
+            "draftRestore": {
+              "title": "Återställ utkast",
+              "content": "Ett utkast av filen hittades i din webbläsare. Vill du återställa det?",
+              "contentHashMismatch": "Filen har ändrats på servern sedan utkastet sparades. Om du återställer utkastet kan ändringarna skrivas över."
+            },
+            "extractFile": {
+              "title": "Extrahera arkiv",
+              "extractedTo": "Innehållet i {file} extraheras till "
+            },
             "createArchive": {
               "title": "Skapa arkiv",
+              "form": {
+                "format": "Format"
+              },
               "createdAs": "Detta arkiv kommer att skapas som "
             },
             "createDirectory": {
               "title": "Skapa katalog",
               "createdAs": "Denna katalog kommer att skapas som "
             },
+            "createSymlink": {
+              "title": "Skapa symbolisk länk",
+              "targetDescription": "Relativt till katalogen där länken skapas, eller till serverns rot om den börjar med /.",
+              "createdAs": "Den symboliska länken skapas som ",
+              "pointsTo": "Den pekar på "
+            },
             "copyFile": {
               "title": "Kopiera fil",
-              "createdAs": "Denna fil kommer att skapas som "
+              "createdAs": "Denna fil kommer att skapas som ",
+              "conflict": "En fil med det namnet finns redan på målplatsen."
+            },
+            "copyConflict": {
+              "title": "Lös kopieringskonflikter",
+              "description": "Följande {files} finns redan på målplatsen.",
+              "source": "Källa",
+              "destination": "Destination",
+              "skip": "Hoppa över",
+              "overwrite": "Skriv över",
+              "rename": "Byt namn",
+              "skipAll": "Hoppa över alla",
+              "overwriteAll": "Skriv över alla",
+              "confirm": "Kopiera {files}"
             },
             "copyRemote": {
-              "title": "Fjärrkopiera filer"
+              "title": "Fjärrkopiera filer",
+              "servers": "Målservrar",
+              "addFromGroup": "Lägg till servrar från en grupp",
+              "browsingOn": "Bläddrar i {server}. Den valda sökvägen används på alla målservrar.",
+              "noCreatePermission": "Du har inte behörighet att skapa filer på {servers}.",
+              "unavailableServers": "{servers} kan inte ta emot filer just nu eftersom de är suspenderade, installeras, återställer en säkerhetskopia eller överförs. Ta bort dem för att fortsätta.",
+              "createdAs": "Filerna skapas på {servers} under "
             },
             "fileFingerprints": {
               "title": "Fil Fingeravtryck",
@@ -2461,10 +2891,17 @@
             },
             "deleteFile": {
               "title": "Ta bort fil",
-              "multipleFilesWarning": "Du kommer inte att kunna återställa innehållet i följande filer efter borttagning."
+              "singleFileWarning": "Du kan inte återskapa innehållet i **{file}** när den har raderats.",
+              "multipleFilesWarning": "Du kommer inte att kunna återställa innehållet i följande filer efter borttagning.",
+              "trashTitle": "Flytta till papperskorgen",
+              "singleFileTrash": "**{file}** flyttas till papperskorgen och kan återställas i {retention}.",
+              "multipleFilesTrash": "Följande filer flyttas till papperskorgen och kan återställas i {retention}.",
+              "permanent": "Radera permanent i stället för att flytta till papperskorgen"
             },
             "createFile": {
-              "title": "Skapa fil"
+              "title": "Skapa fil",
+              "overwriteWarning": "{file} finns redan. Skicka igen för att skriva över den.",
+              "overwrite": "Skriv över"
             },
             "details": {
               "title": "Fildetaljer",
@@ -2478,7 +2915,11 @@
             },
             "filePermissions": {
               "title": "Filbehörigheter",
+              "form": {
+                "recursive": "Tillämpa ändringarna rekursivt på alla filer och underkataloger i katalogen"
+              },
               "symbolic": "Symbolisk:",
+              "octal": "Oktal:",
               "owner": "Ägare",
               "group": "Grupp",
               "other": "Övriga",
@@ -2490,38 +2931,122 @@
             "renameFile": {
               "title": "Byt namn på fil"
             },
+            "massRename": {
+              "title": "Byt namn på filer",
+              "find": "Sök",
+              "findPlaceholder": "Text att söka efter",
+              "replacePlaceholder": "Ersättningstext",
+              "scope": "Tillämpa på",
+              "scopeName": "Namn",
+              "scopeExtension": "Filändelse",
+              "scopeFull": "Hela namnet",
+              "section": {
+                "matchOptions": "Matchningsalternativ",
+                "affixes": "Prefix och suffix",
+                "caseConversion": "Skiftläge",
+                "numbering": "Numrering"
+              },
+              "affix": {
+                "prefix": "Prefix",
+                "suffix": "Suffix",
+                "help": "Båda kan innehålla {token} för numret. Ett suffix lägger till ett löpnummer på varje namn."
+              },
+              "option": {
+                "regex": "Använd reguljärt uttryck",
+                "regexDescription": "Behandla söktexten som ett reguljärt uttryck. Hänvisa till grupper med $1, $2 i ersättningen.",
+                "caseSensitive": "Skiftlägeskänslig",
+                "allOccurrences": "Ersätt alla förekomster"
+              },
+              "case": {
+                "label": "Ändra skiftläge",
+                "none": "Ingen ändring",
+                "lower": "gemener",
+                "upper": "VERSALER",
+                "title": "Versal I Varje Ord",
+                "capitalize": "Stor begynnelsebokstav"
+              },
+              "numbering": {
+                "enable": "Aktivera numrering",
+                "help": "Infoga {token} i sök-, ersättnings-, prefix- eller suffixtexten där numret ska visas.",
+                "start": "Börja på",
+                "step": "Steg",
+                "padding": "Minsta antal siffror"
+              },
+              "preview": {
+                "title": "Förhandsgranskning",
+                "original": "Original",
+                "unchanged": "Oförändrad",
+                "conflict": "Namnet används redan",
+                "duplicate": "Dubblerat målnamn",
+                "invalid": "Ogiltigt namn",
+                "invalidRegex": "Ogiltigt reguljärt uttryck",
+                "empty": "Inga filer markerade."
+              },
+              "summary": "{changed} av {total} byter namn",
+              "conflictWarning": "Lös de markerade namnkonflikterna innan du byter namn."
+            },
+            "largestDirectories": {
+              "title": "Största katalogerna",
+              "empty": "Inga kataloger hittades.",
+              "files": "Filer i den här mappen",
+              "smallerFolders": "{count} mindre mappar",
+              "inaccessible": "Otillgänglig",
+              "openFolder": "Öppna mapp",
+              "noSubdirectories": "Mappen använder {size} och har inga stora underkataloger."
+            },
             "searchFiles": {
               "title": "Sök efter filer",
               "placeholder": "Sök efter filer...",
               "advancedFilters": "Avancerade filter",
               "pathPatterns": "Sökvägsmönster",
               "include": "Inkludera",
+              "includePlaceholder": "t.ex. *.js, src/**",
               "exclude": "Exkludera",
+              "excludePlaceholder": "t.ex. node_modules/**",
               "fileContent": "Filinnehåll",
               "searchText": "Söktext",
+              "contentPlaceholder": "Text att söka efter i filer",
               "maxFileSize": "Max filstorlek",
               "includeOversized": "Inkludera oversized filer",
               "includeOversizedDescription": "Inkluderar filer som matchar andra filter men är för stora för att sökas igenom.",
-              "fileSize": "Filstorlek"
+              "fileSize": "Filstorlek",
+              "minimum": "Minimum",
+              "maximum": "Maximum"
             },
             "pullFile": {
               "title": "Pull Fil",
               "form": {
-                "fileUrl": "Fil URL"
+                "fileUrl": "Fil URL",
+                "query": "Sökfråga"
               },
-              "createdAs": "Denna fil kommer att skapas som "
+              "createdAs": "Denna fil kommer att skapas som ",
+              "pull": "Hämta",
+              "insufficientDisk": "Filen är {size}, men bara {free} diskutrymme är ledigt. Hämtningen kan misslyckas halvvägs."
             },
             "sftpDetails": {
               "title": "SFTP-detaljer",
               "launch": "Starta"
+            },
+            "incompleteUploads": {
+              "title": "Ofullständiga uppladdningar",
+              "content": "Uppladdningen av följande {files} slutfördes aldrig. En ofullständig uppladdning ligger kvar på disken men kan inte användas förrän den är klar.",
+              "hint": "Återuppta den från uppladdningspanelen om du startade den, eller radera den ofullständiga filen om du inte längre behöver den.",
+              "empty": "Alla uppladdningar till servern är klara."
             }
           }
         },
         "databases": {
           "title": "Databaser",
           "subtitle": "{current} av maximalt {max} databaser skapade.",
+          "empty": {
+            "title": "Inga databaser",
+            "description": "Servern har ingen databas att lagra data i. Skapa en för att få en adress, en användare och ett lösenord att ansluta med.",
+            "descriptionReadOnly": "Servern har ingen databas att lagra data i.",
+            "descriptionUnavailable": "Servern har ingen databas att lagra data i. Ingen databasvärd har gjorts tillgänglig för den, så ingen kan skapas ännu."
+          },
           "tooltip": {
-            "limitReached": "Denna server är begränsad till {max} databaser."
+            "limitReached": "Denna server är begränsad till {max} databaser.",
+            "locked": "Databasen är låst. Lås upp den först."
           },
           "table": {
             "columns": {
@@ -2529,10 +3054,453 @@
             }
           },
           "button": {
-            "rotatePassword": "Rotera lösenord"
+            "rotatePassword": "Rotera lösenord",
+            "createFirstDatabase": "Skapa databas",
+            "lock": "Lås",
+            "unlock": "Lås upp"
+          },
+          "toast": {
+            "locked": "Databasen har låsts.",
+            "unlocked": "Databasen har låsts upp."
           },
           "form": {
             "databaseName": "Databasnamn"
+          },
+          "explorer": {
+            "button": {
+              "open": "Utforska data",
+              "run": "Kör",
+              "previous": "Föregående",
+              "next": "Nästa",
+              "hideTables": "Dölj tabeller",
+              "showTables": "Visa tabeller",
+              "save": "Spara {changes}",
+              "newRow": "Ny rad",
+              "deleteRows": "Radera {rows}",
+              "newTable": "Ny tabell",
+              "addColumn": "Lägg till kolumn",
+              "rename": "Byt namn",
+              "renameTable": "Byt namn på tabell",
+              "deleteTable": "Radera tabell"
+            },
+            "form": {
+              "tableName": "Tabellnamn",
+              "columnsList": "Kolumner",
+              "columnName": "Kolumnnamn",
+              "nullable": "Tillåter null",
+              "primaryKey": "Primärnyckel",
+              "autoIncrement": "Automatisk ökning"
+            },
+            "unsupported": {
+              "title": "Stöds inte",
+              "content": "MongoDB-databaser kan inte utforskas från panelen.",
+              "instanceContent": "Databasinstanser med MongoDB, Redis och ClickHouse kan inte utforskas från panelen."
+            },
+            "notFound": "Databasen finns inte på instansen.",
+            "tabs": {
+              "rows": "Rader",
+              "structure": "Struktur",
+              "query": "Sökfråga"
+            },
+            "modal": {
+              "deleteRows": {
+                "title": "Bekräfta radering av rader",
+                "content": "Vill du verkligen radera {rows} från **{table}**? Detta kan inte ångras."
+              },
+              "createTable": {
+                "title": "Skapa tabell",
+                "toast": {
+                  "created": "Tabellen {table} har skapats."
+                }
+              },
+              "createColumn": {
+                "title": "Lägg till kolumn",
+                "form": {
+                  "nullableHint": "Det går inte att lägga till en kolumn som inte tillåter null i en tabell som redan har rader."
+                },
+                "toast": {
+                  "created": "Kolumnen {column} har lagts till."
+                }
+              },
+              "renameTable": {
+                "title": "Byt namn på tabell",
+                "toast": {
+                  "renamed": "Tabellen {table} har bytt namn."
+                }
+              },
+              "deleteTable": {
+                "title": "Bekräfta radering av tabell",
+                "content": "Vill du verkligen radera **{table}**? Alla rader förstörs permanent och detta kan inte ångras.",
+                "toast": {
+                  "deleted": "Tabellen {table} har raderats."
+                }
+              },
+              "renameColumn": {
+                "title": "Byt namn på kolumn",
+                "toast": {
+                  "renamed": "Kolumnen {column} har bytt namn."
+                }
+              },
+              "deleteColumn": {
+                "title": "Bekräfta radering av kolumn",
+                "content": "Vill du verkligen radera **{column}** från **{table}**? Dess data förstörs permanent och kan inte återskapas.",
+                "toast": {
+                  "deleted": "Kolumnen {column} har raderats."
+                }
+              }
+            },
+            "schema": {
+              "title": "Tabeller",
+              "empty": "Databasen har inga tabeller ännu.",
+              "noMatches": "Inga tabeller matchar din sökning.",
+              "noMatchesTruncated": "Inga tabeller matchar din sökning. Endast de första {tables} tabellerna lästes in, så resten kan inte genomsökas.",
+              "truncated": "Databasen har för många tabeller att läsa in. Endast de första {tables} visas.",
+              "tableBeyondLimit": "Tabellen ligger utanför de första {tables} tabellerna, vilket är allt som kan läsas in för databasen.",
+              "badge": {
+                "view": "Visa"
+              }
+            },
+            "rows": {
+              "noTable": "Välj en tabell för att bläddra bland dess rader.",
+              "range": "Visar rad {start} till {end}.",
+              "saved": "Ändringarna har tillämpats på {rows}.",
+              "insert": {
+                "default": "Databasens standard"
+              }
+            },
+            "filter": {
+              "add": "Filter",
+              "column": "Kolumn",
+              "operator": "Operator",
+              "value": "Värde",
+              "apply": "Tillämpa"
+            },
+            "enum": {
+              "filterOperator": {
+                "eq": "är lika med",
+                "ne": "är inte lika med",
+                "lt": "är mindre än",
+                "lte": "är mindre än eller lika med",
+                "gt": "är större än",
+                "gte": "är större än eller lika med",
+                "contains": "innehåller",
+                "startsWith": "börjar med",
+                "endsWith": "slutar med",
+                "isNull": "är null",
+                "notNull": "är inte null"
+              }
+            },
+            "table": {
+              "columns": {
+                "nullable": "Tillåter null",
+                "key": "Nyckel",
+                "default": "Standard",
+                "attributes": "Attribut"
+              }
+            },
+            "badge": {
+              "primaryKey": "Primär",
+              "generated": "Genererad",
+              "binary": "Binär"
+            },
+            "query": {
+              "placeholder": "Kör en sats för att se resultatet här.",
+              "statement": "Sats {index}",
+              "form": {
+                "rowLimit": "Radgräns",
+                "readOnlyDescription": "Nekar satser som ändrar data eller struktur."
+              }
+            },
+            "result": {
+              "rowsAffected": "{rows} påverkades.",
+              "truncated": "Resultatet har avkortats. Begränsa satsen eller sänk radgränsen för att se allt."
+            },
+            "cell": {
+              "setNull": "Sätt till NULL",
+              "picker": "Välj ett värde",
+              "empty": "tomt",
+              "truncated": "Värdet var för stort för att läsas in helt och kan inte redigeras.",
+              "editorHint": "{enter} tillämpar värdet, {shiftEnter} infogar en ny rad."
+            }
+          },
+          "instance": {
+            "title": "Hanterade databaser",
+            "updateAvailable": "Uppdatering tillgänglig",
+            "empty": {
+              "title": "Inga hanterade databaser",
+              "description": "Servern kör ingen egen databas. Skapa en hanterad databas för att få en med egna resurser, användare och säkerhetskopior.",
+              "descriptionReadOnly": "Servern kör ingen egen databas.",
+              "descriptionUnavailable": "Servern kör ingen egen databas. Inga mallar har gjorts tillgängliga för den, så ingen kan skapas ännu."
+            },
+            "button": {
+              "applyUpdate": "Tillämpa uppdatering",
+              "createFirstInstance": "Skapa hanterad databas"
+            },
+            "tooltip": {
+              "limitReached": "Servern är begränsad till {max} hanterade databaser.",
+              "locked": "Den hanterade databasen är låst. Lås upp den under Redigera först.",
+              "offline": "Den hanterade databasen måste vara igång."
+            },
+            "view": {
+              "tabs": {
+                "databases": "Databaser",
+                "users": "Användare",
+                "backups": "Säkerhetskopior",
+                "logs": "Loggar"
+              },
+              "stats": {
+                "connecting": "Ansluter...",
+                "offline": "Instansen är offline"
+              },
+              "connectionLost": "Anslutningen till databasinstansen bröts."
+            },
+            "databases": {
+              "title": "Databaser",
+              "subtitle": "{current} av högst {max} databaser skapade.",
+              "tooltip": {
+                "offline": "Instansen måste vara igång för att skapa databaser.",
+                "noUser": "Databasen har ingen användare kopplad ännu. Skapa en användare för att komma åt den.",
+                "limitReached": "Instansen är begränsad till {max} databaser."
+              },
+              "button": {
+                "remoteImport": "Importera från fjärrserver"
+              },
+              "modal": {
+                "createDatabase": {
+                  "title": "Skapa databas",
+                  "content": "Skapar en ny databas i den här hanterade databasinstansen.",
+                  "form": {
+                    "createUser": "Skapa en användare för databasen",
+                    "createUserHint": "Skapar en användare med samma namn som databasen, ger den åtkomst och visar inloggningsuppgifterna när databasen har skapats."
+                  }
+                },
+                "deleteDatabase": {
+                  "title": "Bekräfta radering av databas",
+                  "content": "Vill du verkligen radera databasen för användaren **{username}**? Databasen och all data i den raderas permanent."
+                },
+                "exportDatabase": {
+                  "title": "Exportera databas",
+                  "content": "Ladda ner en dump av databasen. Stora databaser kan ta en stund att förbereda."
+                },
+                "importDatabase": {
+                  "title": "Importera databas",
+                  "content": "Ladda upp en dump att importera till databasen. Stora importer kan ta en stund.",
+                  "form": {
+                    "file": "Dumpfil",
+                    "sourceDb": "Källdatabas",
+                    "sourceDbDescription": "Namnet databasen hade när dumpen togs.",
+                    "wipe": "Rensa befintlig data före import"
+                  }
+                },
+                "remoteImportDatabase": {
+                  "title": "Importera databas från fjärrserver",
+                  "content": "Dumpar en annan databasserver och importerar resultatet till **{database}**. Anslutningssträngen används bara för att ta dumpen och lagras aldrig.",
+                  "form": {
+                    "url": "Anslutningssträng",
+                    "urlDescription": "Privata och länklokala adresser kan blockeras av databasagenten.",
+                    "sourceDb": "Källdatabas",
+                    "sourceDbDescription": "Åsidosätter databasen som anges i anslutningssträngen."
+                  }
+                },
+                "recreateDatabase": {
+                  "title": "Bekräfta återskapande av databas",
+                  "content": "Om du återskapar databasen raderas all data i **{name}** permanent, och en ny tom databas skapas med samma namn och användaråtkomst."
+                }
+              },
+              "table": {
+                "columns": {
+                  "database": "Databas"
+                }
+              },
+              "toast": {
+                "created": "Databasen har skapats.",
+                "deleted": "Databasen har raderats.",
+                "imported": "Databasimporten är klar.",
+                "remoteImportStarted": "Fjärrimporten har startat.",
+                "passwordRotated": "Lösenordet har roterats.",
+                "recreated": "Databasen har återskapats."
+              }
+            },
+            "users": {
+              "title": "Användare",
+              "subtitle": "{current} av högst {max} användare skapade.",
+              "button": {
+                "permissions": "Behörigheter"
+              },
+              "tooltip": {
+                "offline": "Instansen måste vara igång för att skapa användare.",
+                "limitReached": "Instansen är begränsad till {max} användare."
+              },
+              "enum": {
+                "permission": {
+                  "none": "Ingen åtkomst",
+                  "readOnly": "Skrivskyddad",
+                  "readWrite": "Läsa och skriva"
+                }
+              },
+              "form": {
+                "databases": "Databasåtkomst",
+                "noDatabases": "Instansen har inga databaser ännu."
+              },
+              "table": {
+                "columns": {
+                  "databases": "Databaser"
+                }
+              },
+              "modal": {
+                "createUser": {
+                  "title": "Skapa användare",
+                  "content": "Skapar en ny användare i den här hanterade databasinstansen. Inloggningsuppgifterna visas i tabellen efteråt."
+                },
+                "permissions": {
+                  "title": "Databasbehörigheter",
+                  "content": "Styr vilka databaser **{username}** har åtkomst till och vad användaren får göra i dem."
+                },
+                "deleteUser": {
+                  "title": "Bekräfta radering av användare",
+                  "content": "Vill du verkligen radera användaren **{username}**? Detta kan inte ångras."
+                }
+              },
+              "toast": {
+                "created": "Användaren har skapats.",
+                "deleted": "Användaren har raderats.",
+                "permissionsUpdated": "Användarens behörigheter har uppdaterats."
+              }
+            },
+            "power": {
+              "toast": {
+                "start": "Den hanterade databasen startar.",
+                "stop": "Den hanterade databasen stoppas.",
+                "restart": "Den hanterade databasen startar om.",
+                "kill": "Den hanterade databasen har tvångsstoppats."
+              },
+              "modal": {
+                "forceKillBulk": {
+                  "title": "Tvångsstoppa databaser",
+                  "content": "Att tvångsstoppa **{databaseInstances}** kan leda till datakorruption."
+                },
+                "forceKill": {
+                  "title": "Tvångsstoppa databas",
+                  "content": "Att tvångsstoppa en databas kan leda till datakorruption."
+                }
+              }
+            },
+            "message": {
+              "databaseMarkedAs": "Databasen markerad som {state}...",
+              "pulling": "Hämtar",
+              "extracting": "Extraherar"
+            },
+            "operations": {
+              "remoteImport": "Importerar {database} från {source}",
+              "cancelAllOperations": "Avbryt alla åtgärder"
+            },
+            "toast": {
+              "operationCancelled": "Åtgärden avbröts",
+              "allOperationsCancelled": "Alla åtgärder har avbrutits.",
+              "operations": {
+                "remoteImport": {
+                  "completed": "Importerade `{database}` från `{source}` på {time}.",
+                  "failed": "Det gick inte att importera `{database}` från `{source}`:\n{error}",
+                  "aborted": "Importen av `{database}` från `{source}` avbröts."
+                }
+              }
+            },
+            "backups": {
+              "title": "Säkerhetskopior",
+              "subtitle": "{current} av högst {max} säkerhetskopior skapade på servern, delat med serverns säkerhetskopior.",
+              "badge": {
+                "restoring": "Återställer säkerhetskopia"
+              },
+              "notification": {
+                "restoring": "En säkerhetskopia återställs just nu till den hanterade databasen. Vänta..."
+              },
+              "tooltip": {
+                "limitReached": "Servern är begränsad till {max} säkerhetskopior, delat mellan server och databaser.",
+                "offline": "Den hanterade databasen måste vara igång för att säkerhetskopieras.",
+                "restoring": "En säkerhetskopia återställs just nu till den hanterade databasen."
+              },
+              "notRunning": {
+                "restore": "Den hanterade databasens status är {state}. Den måste vara igång för att en säkerhetskopia ska kunna återställas till den.",
+                "backup": "Den hanterade databasens status är {state}. Den måste vara igång för att säkerhetskopieras."
+              },
+              "toast": {
+                "restoring": "Återställer säkerhetskopia till den hanterade databasen...",
+                "restoreCompleted": "Säkerhetskopian har återställts till den hanterade databasen.",
+                "restoreFailed": "Återställningen till den hanterade databasen misslyckades."
+              },
+              "toggle": {
+                "allEngineBackups": "Alla {engine}-säkerhetskopior på servern"
+              },
+              "modal": {
+                "restoreBackup": {
+                  "title": "Återställ databasens säkerhetskopia",
+                  "content": "Detta importerar **{backup}** till **{name}**. Befintliga tabeller och samlingar som finns i dumpen ersätts, och strömåtgärder blockeras tills återställningen är klar.",
+                  "targetInstance": "Hanterad måldatabas",
+                  "noInstances": "Servern har ingen hanterad {engine}-databas att återställa till."
+                }
+              }
+            },
+            "modal": {
+              "createDatabaseInstance": {
+                "title": "Skapa hanterad databas",
+                "toast": {
+                  "created": "Den hanterade databasen har skapats."
+                },
+                "form": {
+                  "template": "Mall",
+                  "noTemplatesFound": "Inga mallar tillgängliga"
+                }
+              },
+              "editDatabaseInstance": {
+                "title": "Redigera hanterad databas",
+                "toast": {
+                  "updated": "Den hanterade databasen har uppdaterats."
+                }
+              },
+              "applyDatabaseInstanceUpdate": {
+                "title": "Tillämpa malluppdatering",
+                "content": "Detta uppdaterar **{name}** till den senaste mallkonfigurationen. Databasen startas om för att tillämpa den nya konfigurationen.",
+                "toast": {
+                  "applied": "Malluppdateringen har tillämpats."
+                }
+              },
+              "deleteDatabaseInstances": {
+                "title": "Bekräfta radering av hanterad databas",
+                "content": "Att radera en hanterad databas är permanent och kan inte ångras. **{databaseInstances}** och all data i dem raderas permanent.",
+                "alert": {
+                  "skipped": "{databaseInstances} hoppas över. Låsta hanterade databaser kan inte raderas."
+                }
+              },
+              "deleteDatabaseInstance": {
+                "title": "Bekräfta radering av hanterad databas",
+                "content": "Att radera en hanterad databas är permanent och kan inte ångras. Databasen **{name}** och all tillhörande data raderas permanent.",
+                "toast": {
+                  "deleted": "Den hanterade databasen har raderats."
+                }
+              },
+              "credentials": {
+                "title": "Databasens inloggningsuppgifter",
+                "form": {
+                  "database": "Databas",
+                  "databaseHint": "Databasen som anslutningssträngen nedan pekar på.",
+                  "jdbcConnectionString": "JDBC-anslutningssträng"
+                }
+              },
+              "exportInstance": {
+                "title": "Exportera instans",
+                "content": "Ladda ner en dump av den hanterade databasinstansen. Stora instanser kan ta en stund att förbereda."
+              },
+              "importInstance": {
+                "title": "Importera instans",
+                "content": "Ladda upp en dump att importera till den hanterade databasinstansen. Stora importer kan ta en stund.",
+                "form": {
+                  "wipe": "Rensa all befintlig data före import"
+                }
+              },
+              "cancelAllOperations": {
+                "content": "Vill du verkligen avbryta alla pågående databasåtgärder? Deras förlopp går förlorat."
+              }
+            }
           },
           "modal": {
             "createDatabase": {
@@ -2541,7 +3509,8 @@
                 "created": "Databas skapad."
               },
               "form": {
-                "noHostsFound": "Inga värdar hittades"
+                "noHostsFound": "Inga värdar hittades",
+                "hostInMaintenance": "Under underhåll"
               }
             },
             "editDatabase": {
@@ -2566,6 +3535,13 @@
                 "recreated": "Databas återskapad."
               }
             },
+            "deleteDatabases": {
+              "title": "Bekräfta radering av databas",
+              "content": "Att radera en databas är permanent och kan inte ångras. **{databases}** och all tillhörande data raderas permanent.",
+              "alert": {
+                "skipped": "{databases} hoppas över. Låsta databaser kan inte raderas."
+              }
+            },
             "deleteDatabase": {
               "title": "Bekräfta databasborttagning",
               "content": "Att ta bort en databas är en permanent åtgärd, den kan inte ångras. Detta kommer att permanent ta bort databasen **{name}** och ta bort all associerad data.",
@@ -2582,6 +3558,11 @@
             "title": "Släpp några filer här för att importera dem som scheman",
             "subtitle": "Släpp för att börja importera"
           },
+          "empty": {
+            "title": "Inga scheman",
+            "description": "Inget körs automatiskt på servern. Lägg till ett schema för att köra kommandon, säkerhetskopior och annat på en timer eller som reaktion på en händelse.",
+            "descriptionReadOnly": "Inget körs automatiskt på servern."
+          },
           "tooltip": {
             "limitReached": "Den här servern är begränsad till {max} scheman."
           },
@@ -2592,17 +3573,26 @@
             }
           },
           "button": {
+            "runNow": "Kör nu",
+            "runNowWithConditions": "Kör nu (kontrollera villkoren först)",
+            "runNowIgnoreConditions": "Kör nu (ignorera villkoren)",
             "addTrigger": "Lägg till utlösare",
             "addCondition": "Lägg till villkor",
             "addStep": "Lägg till steg",
+            "addElseIf": "Lägg till Annars om",
+            "addElse": "Lägg till Annars",
             "createFirstStep": "Skapa första steget",
             "addOutput": "Lägg till utdata",
-            "addFile": "Lägg till fil"
+            "addFile": "Lägg till fil",
+            "addHeader": "Lägg till rubrik",
+            "viewCalendar": "Visa kalender",
+            "createFirstSchedule": "Skapa schema"
           },
           "toast": {
             "imported": "Schema importerat.",
             "created": "Schema skapat.",
             "updated": "Schema uppdaterat.",
+            "duplicated": "Schemat har duplicerats.",
             "deleted": "Schema borttaget.",
             "triggered": "Schema utlöst.",
             "exported": "Schema exporterat.",
@@ -2610,6 +3600,7 @@
             "step": {
               "created": "Schema steg skapat.",
               "updated": "Schema steg uppdaterat.",
+              "duplicated": "Schemasteget har duplicerats.",
               "deleted": "Schema steg borttaget."
             }
           },
@@ -2619,16 +3610,22 @@
               "and": "OCH (Allt måste vara sant)",
               "or": "ELLER (Vilken som helst måste vara sant)",
               "not": "INTE (Måste inte vara sant)",
+              "serverState": "Serverstatus",
+              "resourceUsage": "Resursanvändning",
+              "fileExists": "Filen finns",
               "variableExists": "Variabeln finns",
               "variableContains": "Variabeln innehåller",
               "variableEquals": "Variabeln är lika med",
               "variableStartsWith": "Variabeln börjar med",
               "variableEndsWith": "Variabeln slutar med"
             },
+            "scheduleResourceMetric": {
+              "cpu": "CPU-användning"
+            },
             "scheduleComparator": {
               "smallerThan": "Mindre än",
               "smallerThanOrEqual": "Mindre än eller lika med",
-              "equal": "Likamed",
+              "equal": "Lika med",
               "greaterThanOrEqual": "Större än eller lika med",
               "greaterThan": "Större än"
             }
@@ -2640,8 +3637,20 @@
             "updateSchedule": {
               "title": "Uppdatera schema"
             },
+            "duplicateSchedule": {
+              "title": "Duplicera schema"
+            },
+            "calendar": {
+              "title": "Kalender över kommande körningar",
+              "truncatedWarning": "Vissa kommande körningar har utelämnats för att kalendern ska fungera smidigt."
+            },
+            "deleteSchedules": {
+              "title": "Bekräfta radering av schema",
+              "content": "Vill du verkligen radera **{schedules}** från servern?"
+            },
             "deleteSchedule": {
-              "title": "Bekräfta borttagning av schema"
+              "title": "Bekräfta borttagning av schema",
+              "content": "Vill du verkligen radera **{name}** från servern?"
             },
             "createStep": {
               "title": "Skapa schema steg"
@@ -2650,10 +3659,30 @@
               "title": "Redigera schema steg"
             },
             "deleteStep": {
-              "title": "Bekräfta borttagning av schema steg"
+              "title": "Bekräfta borttagning av schema steg",
+              "content": "Vill du verkligen radera steget \"{step}\"?"
+            },
+            "unsavedChanges": {
+              "title": "Osparade ändringar",
+              "content": "Du har osparade ändringar i schemats villkor. Vill du verkligen lämna sidan? Om du lämnar den går ändringarna förlorade."
             }
           },
           "view": {
+            "empty": {
+              "triggers": {
+                "title": "Inga utlösare",
+                "description": "Schemat startar aldrig av sig självt och körs bara när det startas för hand. Redigera det för att lägga till en utlösare.",
+                "descriptionReadOnly": "Schemat startar aldrig av sig självt och körs bara när det startas för hand."
+              }
+            },
+            "badge": {
+              "running": "Körs",
+              "waits": "Väntar",
+              "background": "Bakgrund"
+            },
+            "tooltip": {
+              "cannotRun": "Det går inte att köra ett inaktiverat schema"
+            },
             "tabs": {
               "actions": "Åtgärder",
               "conditions": "Villkor",
@@ -2665,17 +3694,35 @@
               "triggers": "Schema Utlösare"
             }
           },
+          "step": {
+            "aria": {
+              "reorder": "Ändra ordning på steget {step}",
+              "expand": "Visa detaljer för {step}",
+              "collapse": "Dölj detaljer för {step}",
+              "actions": "Åtgärder för steget {step}"
+            }
+          },
           "form": {
             "scheduleName": "Schema Name",
             "triggersList": "Utlösare",
             "triggerNumber": "Utlösare {number}",
             "actionType": "Åtgärdstyp",
+            "stepUnavailable": {
+              "noBackups": "Ej tillgängligt: servern får inte ha några säkerhetskopior.",
+              "noInstances": "Ej tillgängligt: servern har inga hanterade databaser.",
+              "noInstanceAccess": "Ej tillgängligt: du kan inte visa hanterade databaser."
+            },
             "conditionType": "Skick Typ",
             "serverState": "Serverstatus",
             "comparator": "Komparator",
             "rootPath": "Rotväg",
             "outputInto": "Utgång i",
-            "ignoreFailure": "Ignorera misslyckande"
+            "ignoreFailure": "Ignorera misslyckande",
+            "waitForCompletion": "Vänta tills det är klart",
+            "waitForCompletionDescription": "Schemat väntar på att steget ska bli klart innan det fortsätter, och ett fel räknas som ett misslyckat steg. När detta är av körs steget i bakgrunden: nästa steg startar direkt och fel rapporteras inte.",
+            "sourceDatabaseInstance": "Ta endast hänsyn till säkerhetskopior från",
+            "sourceDatabaseInstanceDescription": "Välj bara databassäkerhetskopior som togs från den här hanterade databasen. Lämna tomt för att ta hänsyn till alla hanterade databaser på servern.",
+            "sourceDatabaseInstanceAny": "Valfri hanterad databas"
           },
           "condition": {
             "variable": "Variabel",
@@ -2683,25 +3730,64 @@
             "contains": "Innehåller",
             "startsWith": "Börjar med",
             "endsWith": "Slutar med",
+            "metric": "Mätvärde",
             "allMustBeTrue": "Alla villkor måste vara sanna:",
             "anyMustBeTrue": "Något villkor måste vara sann:",
-            "mustNotBeTrue": "Villkor får inte vara sant:"
+            "mustNotBeTrue": "Villkor får inte vara sant:",
+            "renderer": {
+              "none": "Inget villkor - detta matchar alltid.",
+              "empty": "Inga villkor tillagda ännu.",
+              "serverState": "Serverns status är {state}",
+              "uptime": "Drifttid {comparator} {value}",
+              "fileExists": "Filen {file} finns",
+              "variableExists": "Variabeln {variable} är satt",
+              "equals": "Variabeln {variable} är lika med {value}",
+              "contains": "Variabeln {variable} innehåller {value}",
+              "startsWith": "Variabeln {variable} börjar med {value}",
+              "endsWith": "Variabeln {variable} slutar med {value}"
+            }
           },
           "preCondition": {
             "valueSeconds": "Värde (sekunder)",
+            "percentOfLimit": "% av gränsen",
+            "percentOfLimitHint": "Relativt till serverns gräns, följer med när gränsen ändras",
+            "cpuPercentHint": "100 % är en hel CPU-kärna, oavsett gräns",
+            "cpuPercentOfLimitHint": "Relativt till serverns CPU-gräns, eller alla värdens kärnor när den är obegränsad",
+            "percentNoLimit": "Servern har ingen gräns för den här resursen, så en procentsats matchar aldrig",
+            "valueOfLimit": "{value} % av gränsen",
             "value": "Värde"
           },
           "triggers": {
             "cron": {
               "title": "Cron",
               "form": {
-                "cronSchedule": "Cron Schema"
+                "cronSchedule": "Cron Schema",
+                "frequency": "Körs",
+                "intervalMinutes": "Var (minuter)",
+                "intervalHours": "Var (timmar)",
+                "time": "Kl.",
+                "weekday": "På",
+                "dayOfMonth": "På dag",
+                "weekInterval": "Var (veckor)",
+                "weekAnchor": "Utgår från veckan för",
+                "advanced": "Redigera som cron-uttryck"
               },
+              "frequency": {
+                "everyMinutes": "Med några minuters mellanrum",
+                "everyHours": "Med några timmars mellanrum",
+                "daily": "Dagligen",
+                "weekly": "Varje vecka",
+                "monthly": "Varje månad"
+              },
+              "everyWeeks": "var {weeks}:e vecka",
+              "timezoneHint": "Tider använder serverns tidszon ({timezone}).",
               "card": {
                 "content": "På Cron-intervallet {schedule} är nästa körning {timestamp} - Senaste körningen var {lastTimestamp}."
-              }
+              },
+              "invalidCron": "Ogiltigt cron-uttryck"
             },
             "powerAction": {
+              "title": "Strömåtgärd",
               "card": {
                 "content": "När Power Action `{action}` begärs."
               }
@@ -2713,8 +3799,40 @@
               }
             },
             "backupStatus": {
+              "title": "Säkerhetskopians status",
+              "form": {
+                "backupStatus": "Säkerhetskopians status"
+              },
               "card": {
                 "content": "När Backup nås Status `{status}`."
+              }
+            },
+            "databaseBackupStatus": {
+              "title": "Databassäkerhetskopians status",
+              "form": {
+                "backupStatus": "Säkerhetskopians status"
+              },
+              "card": {
+                "content": "När databassäkerhetskopian får status `{status}`."
+              }
+            },
+            "scheduleCompletion": {
+              "title": "Schema slutfört",
+              "form": {
+                "schedule": "Schema",
+                "completionStatus": "Slutstatus"
+              },
+              "card": {
+                "content": "När schemat `{schedule}` slutförs med status `{status}`."
+              }
+            },
+            "resourceUsage": {
+              "title": "Resursanvändning",
+              "form": {
+                "forSeconds": "Under (sekunder)"
+              },
+              "card": {
+                "content": "När {metric} är {comparator} `{value}`."
               }
             },
             "consoleLine": {
@@ -2733,26 +3851,110 @@
           "renderer": {
             "noActionSelected": "Välj en åtgärdstyp att konfigurera",
             "noActionDetails": "Åtgärdsinformation inte tillgänglig",
-            "ignoreFailure": "Ignorera fel: {value}"
+            "ignoreFailure": "Ignorera fel: {value}",
+            "waitsForCompletion": "Väntar på att steget ska bli klart innan schemat fortsätter",
+            "runsInBackground": "Körs i bakgrunden, nästa steg startar direkt och fel rapporteras inte",
+            "sourceDatabaseInstance": "Endast från hanterad databas: {uuid}",
+            "sourceDatabaseInstanceAny": "Endast från hanterad databas: valfri",
+            "backupSelector": {
+              "compact": "Säkerhetskopia {backup}",
+              "compactLatest": "Den senaste säkerhetskopian",
+              "compactOldest": "Den äldsta säkerhetskopian"
+            }
           },
           "steps": {
+            "tooltip": {
+              "limitReached": "Schemat är begränsat till {max} steg."
+            },
             "empty": {
+              "descriptionReadOnly": "Schemat gör ingenting när det körs.",
               "title": "Inga steg konfigurerade",
               "description": "Det här schemat har inga steg ännu. Lägg till några åtgärder för att komma igång."
             },
+            "warning": {
+              "unclosedIf": "Ett \"Om\"-block saknar sitt \"Slut om\". Alla återstående steg körs som en del av blocket.",
+              "orphanBranch": "Det finns ett \"Annars\"-, \"Annars om\"- eller \"Slut om\"-steg utan ett matchande \"Om\" före.",
+              "variable": {
+                "never": "Variabeln \"{variable}\" sätts aldrig av schemat, så den får inget värde.",
+                "unavailable": "Variabeln \"{variable}\" har inte satts av en utlösare eller ett tidigare steg vid den här punkten.",
+                "conditional": "Variabeln \"{variable}\" sätts bara vid vissa körningar, till exempel i en annan gren, av en av flera utlösare eller av ett steg som kan misslyckas."
+              }
+            },
+            "groups": {
+              "server": "Server",
+              "backups": "Säkerhetskopior",
+              "files": "Filer",
+              "startup": "Startinställningar",
+              "advanced": "Avancerad logik"
+            },
             "sleep": {
               "title": "Sov",
+              "description": "Vänta en viss tid innan nästa åtgärd körs.",
               "form": {
                 "duration": "Varaktighet (millisekunder)"
+              },
+              "renderer": {
+                "compact": "Vänta i {duration}"
               }
             },
             "ensure": {
               "title": "Säkerställ",
+              "description": "Stoppa schemat här om inte ett villkor är sant.",
               "renderer": {
                 "compact": "Säkerställ att ett villkor matchar"
               }
             },
+            "if": {
+              "title": "Om",
+              "description": "Kör följande steg bara när ett villkor är sant, fram till Annars/Slut om. Ett matchande Slut om läggs till automatiskt.",
+              "renderer": {
+                "compact": "Om ett villkor matchar"
+              }
+            },
+            "elseIf": {
+              "title": "Annars om",
+              "description": "Kör följande steg när ingen tidigare gren kördes och ett villkor är sant.",
+              "renderer": {
+                "compact": "Annars om ett villkor matchar"
+              }
+            },
+            "else": {
+              "title": "Annars",
+              "description": "Kör följande steg när ingen tidigare gren i Om-blocket kördes.",
+              "renderer": {
+                "compact": "Annars"
+              }
+            },
+            "endIf": {
+              "title": "Slut om",
+              "description": "Avsluta det aktuella Om-blocket.",
+              "renderer": {
+                "compact": "Slut på Om-blocket"
+              }
+            },
+            "exit": {
+              "title": "Avsluta",
+              "description": "Stoppa schemat här och markera körningen som lyckad eller misslyckad.",
+              "form": {
+                "successful": "Markera körningen som lyckad"
+              },
+              "renderer": {
+                "compact": "Avsluta schemat ({successful})"
+              }
+            },
+            "waitForState": {
+              "title": "Vänta på serverstatus",
+              "description": "Vänta tills servern når en viss status.",
+              "form": {
+                "timeout": "Tidsgräns (millisekunder)"
+              },
+              "renderer": {
+                "compact": "Vänta {timeout} på att servern ska få status {state}"
+              }
+            },
             "format": {
+              "title": "Format",
+              "description": "Bygg ett textvärde från variabler och lagra det i en variabel.",
               "form": {
                 "formatString": "Formatera sträng",
                 "formatStringDescription": "Formatsträngen. Variabler kan inkluderas genom att omsluta dem i {wrapper}."
@@ -2763,7 +3965,10 @@
             },
             "matchRegex": {
               "title": "Matcha Regex",
+              "description": "Hämta ut delar av ett textvärde med ett reguljärt uttryck.",
               "form": {
+                "input": "Indata",
+                "regex": "Reguljärt uttryck",
                 "outputs": "Utgångar",
                 "outputNumber": "Utgångar {number}"
               },
@@ -2773,6 +3978,7 @@
             },
             "waitForConsoleLine": {
               "title": "Vänta på Konsollinje",
+              "description": "Vänta tills serverkonsolen skriver ut en matchande rad.",
               "form": {
                 "timeout": "Timeout (millisekunder)"
               },
@@ -2780,12 +3986,14 @@
                 "compact": "Vänta {timeout} på konsolraden som innehåller {contains}",
                 "detail": {
                   "lineContains": "Raden måste innehålla: {contains}",
-                  "caseInsensitive": "Skiftlägesokänslig: {value}"
+                  "caseInsensitive": "Skiftlägesokänslig: {value}",
+                  "timeout": "Tidsgräns: {timeout}"
                 }
               }
             },
             "sendCommand": {
               "title": "Skicka Kommando",
+              "description": "Skicka ett kommando till serverkonsolen.",
               "renderer": {
                 "compact": "Kör {command}",
                 "detail": {
@@ -2795,6 +4003,7 @@
             },
             "sendPower": {
               "title": "Skicka Strömsignal",
+              "description": "Starta, starta om, stoppa eller tvångsstoppa servern.",
               "renderer": {
                 "compact": "Gör {action}",
                 "detail": {
@@ -2804,19 +4013,123 @@
             },
             "createBackup": {
               "title": "Skapa säkerhetskopia",
+              "description": "Skapa en säkerhetskopia av serverfilerna.",
               "form": {
-                "backupName": "Säkerhetskopieringsnamn"
+                "backupName": "Säkerhetskopieringsnamn",
+                "outputInto": "Spara säkerhetskopians UUID i"
               },
               "renderer": {
                 "compact": "Skapa {name}",
+                "compactAuto": "Skapa en säkerhetskopia med ett automatiskt namn",
                 "detail": {
                   "backupName": "Säkerhetskopieringsnamn: {name}",
-                  "ignoredFiles": "Ignorerade filer: {files}"
+                  "backupNameAuto": "Säkerhetskopians namn: automatiskt",
+                  "outputInto": "Säkerhetskopians UUID till: {variable}",
+                  "ignoredFiles": "Ignorerade filer: {files}",
+                  "backupGroup": "Säkerhetskopieringsgrupp: {uuid}"
                 }
+              }
+            },
+            "createDatabaseBackup": {
+              "title": "Skapa databassäkerhetskopia",
+              "description": "Skapa en säkerhetskopia av en hanterad databas.",
+              "form": {
+                "databaseInstance": "Hanterad databas"
+              },
+              "renderer": {
+                "compact": "Skapa databassäkerhetskopian {name}",
+                "compactAuto": "Skapa en databassäkerhetskopia med ett automatiskt namn",
+                "detail": {
+                  "databaseInstance": "Hanterad databas: {uuid}"
+                }
+              }
+            },
+            "restoreBackup": {
+              "title": "Återställ säkerhetskopia",
+              "description": "Stoppa servern och återställ en säkerhetskopia av serverfilerna.",
+              "form": {
+                "backupSelector": "Säkerhetskopia att återställa",
+                "selector": {
+                  "latest": "Senaste säkerhetskopian",
+                  "oldest": "Äldsta säkerhetskopian",
+                  "uuid": "Specifik säkerhetskopia (UUID)",
+                  "name": "Efter namn",
+                  "oldestFirst": "Matcha den äldsta säkerhetskopian i stället för den nyaste"
+                },
+                "backupUuid": "Säkerhetskopians UUID",
+                "backupName": "Säkerhetskopians namn",
+                "truncateDirectory": "Radera alla filer före återställning",
+                "restoreStartup": "Återställ startinställningar",
+                "warning": "Återställningen stoppar servern och skriver över dess filer. Schemat väntar tills återställningen är klar innan det fortsätter. Undvik att kombinera steget med utlösare för ström eller serverstatus som kan starta schemat igen."
+              },
+              "renderer": {
+                "detail": {
+                  "backupLatest": "Säkerhetskopia: senaste lyckade",
+                  "backupOldest": "Säkerhetskopia: äldsta lyckade",
+                  "backupUuid": "Säkerhetskopians UUID: {uuid}",
+                  "backupName": "Säkerhetskopians namn: {name}",
+                  "truncateDirectory": "Radera alla filer först: {value}",
+                  "restoreStartup": "Återställ startinställningar: {value}"
+                }
+              }
+            },
+            "deleteBackup": {
+              "title": "Radera säkerhetskopia",
+              "description": "Radera en säkerhetskopia som väljs av säkerhetskopieväljaren.",
+              "form": {
+                "backupSelector": "Säkerhetskopia att radera",
+                "warning": "Detta raderar den valda säkerhetskopian permanent, inklusive dess filer på noden. Om den är låst misslyckas steget."
+              }
+            },
+            "moveBackup": {
+              "title": "Flytta säkerhetskopia",
+              "description": "Flytta en säkerhetskopia som väljs av säkerhetskopieväljaren till en grupp.",
+              "form": {
+                "backupSelector": "Säkerhetskopia att flytta",
+                "targetGroup": "Målgrupp för säkerhetskopior"
+              },
+              "renderer": {
+                "detail": {
+                  "targetGroup": "Målgrupp: {uuid}",
+                  "targetGroupNone": "Målgrupp: ingen (utan grupp)"
+                }
+              }
+            },
+            "restoreDatabaseBackup": {
+              "title": "Återställ databasens säkerhetskopia",
+              "description": "Återställ en databassäkerhetskopia till en hanterad databas.",
+              "form": {
+                "backupSelector": "Databassäkerhetskopia att återställa",
+                "targetDatabaseInstance": "Återställ till",
+                "targetDatabaseInstanceDescription": "Den hanterade databas som säkerhetskopian importeras till. Lämna tomt för att återställa till databasen den togs från.",
+                "targetDatabaseInstanceSource": "Databasen som säkerhetskopian togs från",
+                "warning": "Återställningen skriver över måldatabasens innehåll. Schemat väntar inte på att importen blir klar, så senare steg kan köras medan den pågår. Om databasen som säkerhetskopian togs från har raderats misslyckas steget om du inte väljer ett mål här."
+              },
+              "renderer": {
+                "detail": {
+                  "targetDatabaseInstance": "Återställ till: {uuid}",
+                  "targetDatabaseInstanceSource": "Återställ till: databasen som säkerhetskopian togs från"
+                }
+              }
+            },
+            "deleteDatabaseBackup": {
+              "title": "Radera databassäkerhetskopia",
+              "description": "Radera en databassäkerhetskopia som väljs av säkerhetskopieväljaren.",
+              "form": {
+                "backupSelector": "Databassäkerhetskopia att radera",
+                "warning": "Detta raderar den valda databassäkerhetskopian permanent, inklusive dess dump på noden. Endast databassäkerhetskopior beaktas, aldrig filsäkerhetskopior. Om den är låst misslyckas steget."
+              }
+            },
+            "moveDatabaseBackup": {
+              "title": "Flytta databassäkerhetskopia",
+              "description": "Flytta en databassäkerhetskopia som väljs av säkerhetskopieväljaren till en grupp.",
+              "form": {
+                "backupSelector": "Databassäkerhetskopia att flytta"
               }
             },
             "createDirectory": {
               "title": "Skapa Katalog",
+              "description": "Skapa en ny mapp bland serverfilerna.",
               "renderer": {
                 "compact": "Skapa {name} i {root}",
                 "detail": {
@@ -2827,6 +4140,7 @@
             },
             "writeFile": {
               "title": "Skriv Fil",
+              "description": "Skriv eller lägg till text i en fil.",
               "form": {
                 "appendToFile": "Lägg till i fil"
               },
@@ -2840,6 +4154,7 @@
             },
             "copyFile": {
               "title": "Kopiera Fil",
+              "description": "Kopiera en fil till en ny plats.",
               "form": {
                 "sourceFile": "Källfil"
               },
@@ -2853,18 +4168,25 @@
             },
             "deleteFiles": {
               "title": "Ta Bort Filer",
+              "description": "Radera filer eller mappar.",
               "form": {
-                "filesToDelete": "Filer att Ta Bort"
+                "filesToDelete": "Filer att Ta Bort",
+                "trash": "Flytta till papperskorgen",
+                "trashDescription": "Flytta filerna till papperskorgen i stället för att radera dem permanent. Kräver att papperskorgen är aktiverad för servern."
               },
               "renderer": {
                 "compact": "Ta Bort {files}",
+                "compactTrash": "Flytta {files} till papperskorgen",
                 "detail": {
-                  "files": "Filer: {files}"
+                  "root": "Rot: {root}",
+                  "files": "Filer: {files}",
+                  "trash": "Flytta till papperskorgen: {value}"
                 }
               }
             },
             "renameFiles": {
               "title": "Döp om Filer",
+              "description": "Byt namn på eller flytta filer.",
               "form": {
                 "files": "Filer",
                 "from": "från",
@@ -2873,12 +4195,14 @@
               "renderer": {
                 "compact": "Döp om {files}",
                 "detail": {
+                  "root": "Rot: {root}",
                   "files": "Filer: {files}"
                 }
               }
             },
             "compressFiles": {
               "title": "Komprimera Filer",
+              "description": "Komprimera filer till ett arkiv.",
               "form": {
                 "filesToCompress": "Filer att komprimera"
               },
@@ -2886,33 +4210,57 @@
                 "compact": "Komprimera {files} i {root} till {name}",
                 "detail": {
                   "output": "Produktion: {name}",
+                  "root": "Rot: {root}",
+                  "format": "Format: {format}",
                   "files": "Filer: {files}"
                 }
               }
             },
             "decompressFile": {
               "title": "Dekomprimera Fil",
+              "description": "Extrahera ett arkiv till en mapp.",
               "form": {
                 "file": "Fil"
               },
               "renderer": {
                 "compact": "Dekomprimera {file} till {root}",
                 "detail": {
-                  "file": "Fil: {file}"
+                  "file": "Fil: {file}",
+                  "root": "Rot: {root}"
+                }
+              }
+            },
+            "pullFile": {
+              "title": "Hämta fil",
+              "description": "Hämta en fil från en URL till en mapp.",
+              "form": {
+                "useHeader": "Använd filnamnet från svaret",
+                "useHeaderDescription": "Namnge filen efter Content-Disposition-huvudet när inget filnamn är angett."
+              },
+              "renderer": {
+                "compact": "Hämta {url} till {root}",
+                "detail": {
+                  "url": "URL: {url}",
+                  "root": "Rot: {root}",
+                  "fileName": "Filnamn: {fileName}",
+                  "useHeader": "Använd filnamnet från svaret: {value}"
                 }
               }
             },
             "updateStartupVariable": {
               "title": "Uppdatera Startvariabel",
+              "description": "Ändra värdet på en startvariabel.",
               "renderer": {
                 "compact": "Sätt {variable} till {value}",
                 "detail": {
+                  "variable": "Variabel: {variable}",
                   "value": "Värde: {value}"
                 }
               }
             },
             "updateStartupCommand": {
               "title": "Uppdatera startkommando",
+              "description": "Ändra kommandot som startar servern.",
               "renderer": {
                 "compact": "Sätt till {command}",
                 "detail": {
@@ -2922,14 +4270,57 @@
             },
             "updateStartupDockerImage": {
               "title": "Uppdatera Docker Image",
+              "description": "Ändra Docker-avbildningen som servern körs i.",
               "renderer": {
-                "compact": "Sätt till {image}"
+                "compact": "Sätt till {image}",
+                "detail": {
+                  "image": "Avbildning: {image}"
+                }
+              }
+            },
+            "httpRequest": {
+              "title": "HTTP-förfrågan",
+              "description": "Skicka en HTTP-förfrågan, till exempel till en webhook.",
+              "form": {
+                "method": "Metod",
+                "headers": "Huvuden",
+                "headerName": "Huvudets namn",
+                "headerValue": "Huvudets värde",
+                "body": "Innehåll",
+                "timeout": "Tidsgräns (millisekunder)",
+                "ignoreErrorStatus": "Ignorera felstatuskoder",
+                "outputStatusInto": "Spara statuskoden i",
+                "outputBodyInto": "Spara svarets innehåll i"
+              },
+              "renderer": {
+                "compact": "Skicka {method} till {url}",
+                "detail": {
+                  "request": "Förfrågan: {method} {url}",
+                  "headers": "Huvuden: {headers}",
+                  "body": "Innehåll: {body}",
+                  "timeout": "Tidsgräns: {timeout}",
+                  "outputStatusInto": "Statuskod till: {variable}",
+                  "outputBodyInto": "Svarets innehåll till: {variable}",
+                  "ignoreErrorStatus": "Ignorera felstatuskoder: {value}"
+                }
               }
             }
           }
         },
         "subusers": {
           "title": "Underanvändare",
+          "subtitle": "{current} av högst {max} underanvändare skapade.",
+          "empty": {
+            "title": "Inga underanvändare",
+            "description": "Ingen annan har fått åtkomst till servern. Lägg till en underanvändare för att dela den, med bara de behörigheter du väljer.",
+            "descriptionReadOnly": "Ingen annan har fått åtkomst till servern."
+          },
+          "button": {
+            "createFirstSubuser": "Skapa underanvändare"
+          },
+          "tooltip": {
+            "limitReached": "Servern är begränsad till {max} underanvändare."
+          },
           "table": {
             "columns": {
               "twoFactorEnabled": "2FA aktiverad",
@@ -2941,11 +4332,18 @@
             "createSubuser": {
               "title": "Skapa Underanvändare",
               "toast": {
-                "created": "Underanvändare skapad."
+                "created": "Underanvändare skapad.",
+                "userMustSignIn": "Inget konto använder den här e-postadressen. Personen måste först logga in på panelen en gång med ett konto som har exakt denna adress, sedan kan du lägga till personen.",
+                "userMustBeCreatedByAdmin": "Inget konto använder den här e-postadressen. Be en administratör skapa kontot först, sedan kan du lägga till personen."
+              },
+              "alert": {
+                "existingAccountRequired": "Nya konton skapas inte automatiskt på den här panelen. E-postadressen måste tillhöra ett befintligt konto, så personen måste logga in en gång (eller få sitt konto skapat av en administratör) innan du kan lägga till den."
               },
               "form": {
                 "emailPlaceholder": "Ange den e-postadress som denna underanvändare ska sparas som.",
-                "permissions": "Behörigheter"
+                "permissions": "Behörigheter",
+                "ignoredFilesDescription": "Filer och kataloger som matchar dessa mönster döljs för underanvändaren. Använder glob-mönster i gitignore-stil (t.ex. `*.env`, `secrets/`). Inled ett mönster med `!` för att visa en sökväg som ett bredare mönster annars skulle dölja.",
+                "ignoredFilesInherited": "Sökvägar som är dolda för dig läggs alltid till utöver dessa och kan inte delas ut."
               }
             },
             "updateSubuser": {
@@ -2953,6 +4351,10 @@
               "toast": {
                 "updated": "Underanvändare uppdaterad."
               }
+            },
+            "removeSubusers": {
+              "title": "Bekräfta borttagning av underanvändare",
+              "content": "Vill du verkligen ta bort **{subusers}** från servern?"
             },
             "removeSubuser": {
               "title": "Bekräfta Borttagning av Underanvändare",
@@ -2966,24 +4368,54 @@
         "backups": {
           "title": "Säkerhetskopieringar",
           "subtitle": "{current} av maximalt {max} säkerhetskopior skapade.",
+          "subtitleWithDatabase": "{current} av högst {max} säkerhetskopior skapade ({server} server, {database} databas).",
+          "empty": {
+            "title": "Inga säkerhetskopior",
+            "description": "Inget på servern kan återställas om något går fel. Skapa en säkerhetskopia för att ha en kopia att gå tillbaka till.",
+            "descriptionReadOnly": "Inget på servern kan återställas om något går fel."
+          },
           "tooltip": {
-            "limitReached": "Den här servern är begränsad till {max} säkerhetskopior."
+            "limitReached": "Den här servern är begränsad till {max} säkerhetskopior.",
+            "evicts": "Servern har nått gränsen på {max} säkerhetskopior. Om du skapar en ny raderas {name} för att ge plats.",
+            "groupLimitReached": "Servern är begränsad till {max} säkerhetskopieringsgrupper."
           },
           "table": {
             "columns": {
+              "kind": "Typ",
+              "retention": "Lagringstid",
               "locked": "Låst?"
             }
           },
+          "badge": {
+            "deleting": "Raderar…",
+            "deleteFailed": "Raderingen misslyckades",
+            "sourceDeleted": "{name} (raderad)"
+          },
           "button": {
-            "browse": "Bläddra"
+            "browse": "Bläddra",
+            "exportToFiles": "Exportera till filer",
+            "createBackup": "Skapa säkerhetskopia",
+            "createGroup": "Skapa säkerhetskopieringsgrupp",
+            "moveToGroup": "Flytta till grupp",
+            "removeFromGroup": "Ta bort från grupp",
+            "lock": "Lås",
+            "unlock": "Lås upp"
           },
           "toast": {
             "downloadStarted": "Nedladdningen startade.",
-            "restoringBackup": "Återställer säkerhetskopia..."
+            "restoringBackup": "Återställer säkerhetskopia...",
+            "exportStarted": "Exporten av säkerhetskopian har startat.",
+            "locked": "Säkerhetskopian har låsts.",
+            "unlocked": "Säkerhetskopian har låsts upp."
           },
           "modal": {
             "createBackup": {
               "title": "Skapa Säkerhetskopia",
+              "noGroup": "Ingen grupp",
+              "source": "Källa",
+              "sourceFiles": "Serverfiler",
+              "sourceDatabase": "Hanterad databas",
+              "sourceInstance": "Hanterad databas",
               "toast": {
                 "created": "Säkerhetskopia skapad."
               }
@@ -2995,26 +4427,89 @@
               }
             },
             "restoreBackup": {
-              "title": "Återställ Säkerhetskopia"
+              "title": "Återställ Säkerhetskopia",
+              "noStartupMetadata": "Säkerhetskopian har ingen sparad startkonfiguration."
+            },
+            "exportBackup": {
+              "title": "Exportera säkerhetskopia till filer"
+            },
+            "deleteBackups": {
+              "title": "Bekräfta radering av säkerhetskopior",
+              "content": "Vill du verkligen radera **{backups}** från servern?",
+              "alert": {
+                "skipped": "{backups} hoppas över. Låsta säkerhetskopior, säkerhetskopior som inte är klara och sådana som redan raderas kan inte raderas."
+              }
             },
             "deleteBackup": {
               "title": "Bekräfta Borttagning av Säkerhetskopia",
               "content": "Är du säker på att du vill ta bort **{name}** från den här servern?",
               "toast": {
+                "started": "Raderingen av säkerhetskopian har startat.",
                 "deleted": "Säkerhetskopia borttagen."
               }
+            },
+            "viewMetadata": {
+              "title": "Säkerhetskopians metadata"
             }
           }
+        },
+        "backupGroups": {
+          "group": "Säkerhetskopieringsgrupp",
+          "ungrouped": "Utan grupp",
+          "noBackups": "Gruppen har inga säkerhetskopior ännu.",
+          "button": {
+            "createInGroup": "Skapa säkerhetskopia i gruppen"
+          },
+          "badge": {
+            "allLocked": "Alla låsta"
+          },
+          "form": {
+            "noRetentionDescription": "Utan lagringsregler är gruppen bara en etikett och raderar aldrig lyckade säkerhetskopior automatiskt."
+          },
+          "modal": {
+            "createGroup": {
+              "title": "Skapa säkerhetskopieringsgrupp"
+            },
+            "updateGroup": {
+              "title": "Redigera säkerhetskopieringsgrupp"
+            },
+            "deleteGroup": {
+              "title": "Bekräfta radering av säkerhetskopieringsgrupp",
+              "content": "Vill du verkligen radera **{name}**? {backups} i gruppen hamnar utan grupp och följer standardrotationen.",
+              "lockBackups": "Lås säkerhetskopior",
+              "lockBackupsDescription": "Låser alla säkerhetskopior i gruppen före raderingen så att de inte kan roteras ut automatiskt."
+            }
+          },
+          "toast": {
+            "created": "Säkerhetskopieringsgruppen har skapats.",
+            "updated": "Säkerhetskopieringsgruppen har uppdaterats.",
+            "deleted": "Säkerhetskopieringsgruppen har raderats."
+          }
+        },
+        "systemBackups": {
+          "title": "Systemets säkerhetskopior",
+          "subtitle": "Säkerhetskopior som panelen tar automatiskt. De kan inte ändras eller raderas."
         },
         "network": {
           "title": "Nätverk",
           "subtitle": "{current} av {max} maximala allokeringar tilldelade.",
+          "allocations": {
+            "title": "Allokeringar"
+          },
+          "empty": {
+            "title": "Inga allokeringar",
+            "description": "Servern har inga allokeringar ännu. Lägg till en för att få en adress och port som spelare kan ansluta till.",
+            "descriptionAdminOnly": "Servern har inga allokeringar. De tilldelas av en administratör, så fråga en om du behöver en."
+          },
           "tooltip": {
-            "limitReached": "Den här servern är begränsad till {max} allokeringar."
+            "limitReached": "Den här servern är begränsad till {max} allokeringar.",
+            "selfAssignDisabled": "Serverns allokeringar tilldelas av en administratör.",
+            "primaryLocked": "Servern behöver en primär allokering. Ange en annan allokering som primär först."
           },
           "table": {
             "columns": {
-              "hostname": "Värdnamn"
+              "hostname": "Värdnamn",
+              "port": "Port"
             }
           },
           "toast": {
@@ -3025,30 +4520,266 @@
             "unsetPrimary": "Tilldelning avlägsnad som primär."
           },
           "modal": {
+            "removeAllocations": {
+              "title": "Bekräfta borttagning av allokeringar",
+              "content": "Vill du verkligen ta bort **{allocations}** från servern?",
+              "alert": {
+                "skipped": "{allocations} hoppas över. Den primära allokeringen kan inte tas bort."
+              }
+            },
             "removeAllocation": {
               "title": "Bekräfta Borttagning av Tilldelning",
               "content": "Är du säker på att du vill ta bort **{allocation}** från den här servern?"
             }
           }
         },
+        "firewall": {
+          "title": "Brandvägg",
+          "subtitle": "Regler kontrolleras uppifrån och ner, den första som matchar avgör.",
+          "dropzone": {
+            "title": "Släpp filer här för att importera dem som brandväggsregler",
+            "subtitle": "Släpp för att börja importera"
+          },
+          "empty": {
+            "title": "Inga brandväggsregler",
+            "description": "Alla anslutningar till serverns allokeringar är tillåtna. Lägg till en regel för att begränsa vem som kan nå den.",
+            "descriptionReadOnly": "Alla anslutningar till serverns allokeringar är tillåtna."
+          },
+          "button": {
+            "createFirstRule": "Skapa regel",
+            "addRule": "Lägg till regel",
+            "addDenyAll": "Neka allt annat"
+          },
+          "tooltip": {
+            "limitReached": "Servern är begränsad till {max} brandväggsregler."
+          },
+          "rule": {
+            "anySource": "valfri källa",
+            "anyProtocol": "TCP och UDP",
+            "allAllocations": "alla allokeringar",
+            "sourceFile": "filen {file}",
+            "summary": "{protocols} från {sources} till {ports}",
+            "moreSources": "+{count} till",
+            "badge": {
+              "shadowed": "Matchar aldrig"
+            },
+            "aria": {
+              "reorder": "Ändra ordning på brandväggsregel {position}",
+              "actions": "Åtgärder för brandväggsregel {position}"
+            }
+          },
+          "alert": {
+            "fallthrough": "Trafik som inte matchar någon av reglerna är **tillåten**. Lägg till en nekande regel längst ner som matchar allt för att neka som standard.",
+            "notEnforced": "Noden tillämpar inte brandväggsregler. Reglerna sparas men har ingen effekt, och **servern kan vägra att starta så länge några är konfigurerade.**",
+            "unallocatedPorts": "Reglerna hänvisar till portar som inte är allokerade till servern: **{ports}**. Noden ignorerar dem tills matchande allokeringar finns.",
+            "limitations": "Reglerna omfattar trafik som når servern utifrån, både via dess publicerade portar och direkt på dess containeradress. Anslutningar som noden själv öppnar filtreras inte.",
+            "shadowed": "Regel {position} kan aldrig matcha, en tidigare regel täcker redan allt den gör.",
+            "shadowedMany": "Reglerna {positions} kan aldrig matcha, tidigare regler täcker redan allt de gör.",
+            "unknownEnforcement": "Noden kunde inte nås, så det är okänt om den tillämpar brandväggsregler just nu.",
+            "unsaved": "Du har osparade ändringar. Inget tillämpas förrän du sparar."
+          },
+          "form": {
+            "action": "Åtgärd",
+            "protocols": "Protokoll",
+            "protocolsDescription": "Lämna tomt för att matcha både TCP och UDP.",
+            "anyProtocol": "TCP och UDP",
+            "sources": "Källor",
+            "sourcesDescription": "IP-adresser eller nätverk som 10.0.0.0/8. Ett nätverks värdbitar måste vara nollställda. Lämna tomt för att matcha alla källor.",
+            "sourceFile": "Källfil",
+            "sourceFileDescription": "Sökväg till en fil i serverkatalogen med en IP-adress eller ett nätverk per rad. Rader som börjar med # ignoreras. Posterna läggs till källorna ovan, och noden upptäcker själv ändringar i filen.",
+            "ports": "Portar",
+            "portsDescription": "Allokerade portar som regeln gäller för, som enskilda portar eller intervall som 25565-25570. Lämna tomt för att matcha alla serverns allokeringar.",
+            "preview": "Förhandsgranskning",
+            "sourcesCount": "{count} av {max} används",
+            "invalidSource": "{source} är inte en giltig IP-adress eller ett giltigt nätverk.",
+            "tooManySources": "En regel kan ha högst {max} källor.",
+            "invalidPort": "{port} är inte en giltig port eller ett giltigt portintervall.",
+            "tooManyPorts": "En regel kan omfatta högst {max} portar."
+          },
+          "toast": {
+            "saved": "Brandväggsreglerna har sparats.",
+            "exported": "Brandväggsreglerna har exporterats.",
+            "imported": "Brandväggsreglerna har importerats. Granska dem och spara för att tillämpa dem.",
+            "importCancelled": "Importen avbröts, dina osparade regler behölls.",
+            "parseFailed": "Det gick inte att tolka filen med brandväggsregler: {error}"
+          },
+          "modal": {
+            "unsavedChanges": {
+              "title": "Osparade ändringar",
+              "content": "Du har osparade brandväggsregler. Om du lämnar sidan nu kasseras de."
+            },
+            "importReplace": {
+              "title": "Ersätt osparade regler",
+              "content": "Du har osparade brandväggsregler. Importen ersätter alla regler med dem från filen, och dina osparade ändringar går förlorade."
+            },
+            "createRule": {
+              "title": "Skapa brandväggsregel"
+            },
+            "editRule": {
+              "title": "Redigera brandväggsregel"
+            },
+            "removeRule": {
+              "title": "Bekräfta borttagning av regel",
+              "content": "Vill du verkligen ta bort brandväggsregeln?"
+            }
+          }
+        },
+        "tunnel": {
+          "title": "Anslutningar",
+          "subtitle": "Nå andra servrar direkt, utan att gå via det publika internet.",
+          "empty": {
+            "title": "Inte på det privata nätverket",
+            "description": "Gå med för att ge servern en privat adress som anslutna servrar kan nå den på.",
+            "descriptionReadOnly": "Servern har ingen privat adress, så ingen annan server kan nå den privat."
+          },
+          "ports": {
+            "empty": "Inga portar erbjuds ännu, så inget kan nås på servern."
+          },
+          "outgoing": {
+            "empty": "Servern kan inte nå någon annan server ännu. Anslut en för att börja bygga grafen."
+          },
+          "button": {
+            "join": "Gå med i privat nätverk",
+            "leave": "Lämna privat nätverk",
+            "connect": "Anslut en server",
+            "addPort": "Lägg till port",
+            "editPorts": "Erbjudna portar"
+          },
+          "action": {
+            "rename": "Ändra värdnamn",
+            "editPorts": "Redigera erbjudna portar",
+            "removeOutgoing": "Sluta nå den här servern",
+            "removeIncoming": "Hindra servern från att nå oss",
+            "grantOutgoing": "Låt den här servern nå den",
+            "grantIncoming": "Låt den nå den här servern"
+          },
+          "canvas": {
+            "hint": "Klicka på en anslutning för att slå på eller av den riktningen. Dra för att flytta runt, håll Ctrl och rulla för att zooma, eller nyp på en pekskärm.",
+            "legend": {
+              "outbound": "Utgående",
+              "inbound": "Inkommande"
+            },
+            "edge": {
+              "outboundActive": "Den här servern når {server}. Klicka för att stoppa det.",
+              "outboundInactive": "Den här servern kan inte nå {server}. Klicka för att tillåta det.",
+              "inboundActive": "{server} når den här servern. Klicka för att stoppa det.",
+              "inboundInactive": "{server} kan inte nå den här servern. Klicka för att tillåta det."
+            },
+            "zoomIn": "Zooma in",
+            "zoomOut": "Zooma ut",
+            "fit": "Centrera"
+          },
+          "node": {
+            "actions": "Serveråtgärder",
+            "noPorts": "Erbjuder inga portar, så inget på den kan nås.",
+            "noPortsSelf": "Du erbjuder inga portar, så inget på servern kan nås.",
+            "inboundOnly": "Når den här servern. Inget på den kan nås härifrån.",
+            "caption": {
+              "self": "Andra servrar når den här på",
+              "peer": "Den här servern når den på"
+            }
+          },
+          "tooltip": {
+            "nodeNotOnNetwork": "Noden som servern körs på är inte med i det privata nätverket.",
+            "connectionLimitReached": "Servern är begränsad till {max} utgående anslutningar."
+          },
+          "alert": {
+            "nodeNotOnNetwork": "Noden som servern körs på är **inte med i det privata nätverket**, så servern kan inte gå med. Be en administratör aktivera det för noden.",
+            "nodeLeftNetwork": "Noden som servern körs på **togs bort från det privata nätverket**, så ingen av dess anslutningar fungerar. Be en administratör lägga till noden igen.",
+            "bypassesFirewall": "Privata anslutningar går inte genom serverns brandväggsregler: själva anslutningen ger åtkomsten. Varje anslutning fungerar bara i en riktning, så en server som den här når kan inte nå tillbaka om det inte beviljas separat."
+          },
+          "form": {
+            "name": "Värdnamn",
+            "nameDescription": "Gemener, siffror och bindestreck, högst 63 tecken. En server kan inte nå två servrar med samma värdnamn.",
+            "namePlaceholder": "Lämna tomt för att skapa ett från serverns namn",
+            "port": "Port",
+            "protocols": "Protokoll",
+            "server": "Server",
+            "serverDescription": "Endast servrar som redan finns på det privata nätverket visas."
+          },
+          "toast": {
+            "joined": "Servern har gått med i det privata nätverket.",
+            "left": "Servern har lämnat det privata nätverket.",
+            "renamed": "Värdnamnet har ändrats.",
+            "portsSaved": "De erbjudna portarna har sparats.",
+            "connected": "Servern har anslutits.",
+            "disconnected": "Anslutningen har tagits bort."
+          },
+          "modal": {
+            "join": {
+              "title": "Gå med i det privata nätverket",
+              "description": "Välj värdnamnet som andra servrar når den här på. Andra servrar kan ha samma värdnamn så länge ingen server ansluter till båda. Du kan ändra det senare."
+            },
+            "rename": {
+              "title": "Ändra värdnamn",
+              "warning": "Anslutna servrar får det nya värdnamnet inom en minut och inget kopplas från. Allt som fortfarande använder det gamla slutar fungera, så uppdatera det även där - eller använd **{alias}.tunnel**, som aldrig ändras."
+            },
+            "ports": {
+              "title": "Erbjudna portar",
+              "description": "Portarna som anslutna servrar får nå. Inte begränsat till dina allokeringar.",
+              "fromAllocations": "Lägg till från serverns allokeringar",
+              "count": "{count} av {max} används",
+              "duplicate": "Samma port finns med mer än en gång."
+            },
+            "connect": {
+              "title": "Anslut en server",
+              "empty": "Inga servrar tillgängliga. En server måste finnas på det privata nätverket innan den kan anslutas.",
+              "outbound": "Den här servern når {server}",
+              "inbound": "{server} når den här servern",
+              "alreadyOn": "Redan ansluten i den här riktningen.",
+              "collision": "Den här servern använder port {port} för sina egna allokeringar, så den kan aldrig nå {server} på den.",
+              "collisionReverse": "{server} använder port {port} för sina egna allokeringar, så den kan aldrig nå den här servern på den.",
+              "noPermission": "Du får inte bevilja detta från {server}.",
+              "noPermissionTo": "Du får inte ansluta till {server}.",
+              "offersNothing": "{server} erbjuder inga portar ännu, så det skulle inte finnas något att nå.",
+              "youOfferNothing": "Den här servern erbjuder inga portar ännu, så det skulle inte finnas något att nå.",
+              "addPortTo": "Erbjud på {server}",
+              "offersNothingAlert": "**{server}** erbjuder inga portar. En anslutning skulle ge dig ett värdnamn som fungerar men nekar alla anslutningar. Någon med åtkomst till {server} måste erbjuda en port först."
+            },
+            "disconnect": {
+              "title": "Bekräfta borttagning av anslutning",
+              "content": "Vill du verkligen hindra den här servern från att nå **{server}**?",
+              "contentIncoming": "Vill du verkligen hindra **{server}** från att nå den här servern?"
+            },
+            "leave": {
+              "title": "Bekräfta att du lämnar det privata nätverket",
+              "content": "Servern förlorar sin privata adress, sina erbjudna portar och alla anslutningar i båda riktningarna. Om den går med igen får den en ny adress."
+            }
+          }
+        },
         "startup": {
+          "empty": {
+            "title": "Inga startvariabler",
+            "description": "Ägget som servern körs på har inga inställningar att ändra här, så startkommandot körs som det är."
+          },
           "title": "Uppstart",
           "variables": "Variabler",
           "dockerImageDescription": "Docker-avbildningen som används för att köra den här servern. Denna kan ändras för att använda en annan avbildning.",
           "dockerImageDescriptionCustom": "Docker-avbildningen som används för att köra den här servern. Denna har ställts in av en administratör och kan inte ändras.",
+          "startupCommandNoPermission": "Du har inte behörighet att ändra startkommandot.",
+          "startupCommandLocked": "Egna startkommandon är inte tillåtna för det här ägget. Välj ett av de fördefinierade kommandona eller kontakta en administratör.",
           "toast": {
             "startupCommandUpdated": "Startkommandot uppdaterat.",
             "dockerImageUpdated": "Docker-bilden uppdaterad.",
             "variablesUpdated": "Variablerna uppdaterade."
+          },
+          "validation": {
+            "required": "Variabeln är obligatorisk."
           },
           "modal": {
             "unsavedChanges": {
               "title": "Osparade ändringar",
               "content": "Du har osparade ändringar i dina startvariabler. Är du säker på att du vill lämna den här sidan? Om du lämnar sidan kommer dina ändringar att gå förlorade."
             }
-          }
+          },
+          "predefinedStartupCommands": "Fördefinierade startkommandon"
         },
         "mounts": {
+          "title": "Monteringar",
+          "empty": {
+            "title": "Inga monteringar",
+            "description": "Inga monteringar är tillgängliga för servern. De konfigureras av en administratör, så fråga en om du behöver åtkomst till någon."
+          },
           "table": {
             "columns": {
               "mounted": "Monterad"
@@ -3066,6 +4797,13 @@
                 "attached": "{name} har blivit monterad på din server."
               }
             },
+            "detachMounts": {
+              "title": "Koppla från monteringar",
+              "content": "Vill du koppla från **{mounts}** från servern?",
+              "alert": {
+                "skipped": "{mounts} hoppas över. Monteringar som inte är kopplade kan inte kopplas från."
+              }
+            },
             "detachMount": {
               "title": "Lösgör Mount",
               "content": "Vill du lösgöra **{name}** från `{target}`?",
@@ -3075,12 +4813,53 @@
             }
           }
         },
+        "devices": {
+          "title": "Enheter",
+          "empty": {
+            "title": "Inga enheter",
+            "description": "Inga enheter är tillgängliga för servern. De konfigureras av en administratör, så fråga en om du behöver åtkomst till någon."
+          },
+          "table": {
+            "columns": {
+              "attached": "Kopplad"
+            }
+          },
+          "button": {
+            "attach": "Koppla",
+            "detach": "Koppla från"
+          },
+          "modal": {
+            "attachDevice": {
+              "title": "Koppla enhet",
+              "content": "Vill du koppla **{name}** till `{target}`?",
+              "toast": {
+                "attached": "{name} har kopplats till din server."
+              }
+            },
+            "detachDevices": {
+              "title": "Koppla från enheter",
+              "content": "Vill du koppla från **{devices}** från servern?",
+              "alert": {
+                "skipped": "{devices} hoppas över. Enheter som inte är kopplade kan inte kopplas från."
+              }
+            },
+            "detachDevice": {
+              "title": "Koppla från enhet",
+              "content": "Vill du koppla från **{name}** från `{target}`?",
+              "toast": {
+                "detached": "{name} har tagits bort från din server."
+              }
+            }
+          }
+        },
         "settings": {
           "title": "Inställningar",
           "debugInformation": {
             "title": "Felsökningsinformation",
             "form": {
-              "locationName": "Plats (UUID)"
+              "nodeName": "Nod (UUID)",
+              "locationName": "Plats (UUID)",
+              "serverUuid": "Serverns UUID"
             }
           },
           "rename": {
@@ -3096,6 +4875,7 @@
             }
           },
           "autokill": {
+            "title": "Automatiskt tvångsstopp",
             "form": {
               "secondsUntilAutoKill": "Sekunder tills auto-kill"
             },
@@ -3103,7 +4883,14 @@
               "updated": "Serverns auto-kill uppdaterad."
             }
           },
+          "trash": {
+            "title": "Papperskorg",
+            "toast": {
+              "updated": "Serverns papperskorgsinställningar har uppdaterats."
+            }
+          },
           "autostart": {
+            "title": "Automatisk start",
             "form": {
               "behavior": "Beteende"
             },
@@ -3118,6 +4905,14 @@
             "modal": {
               "title": "Installera om servern",
               "button": "Installera om",
+              "startOnCompletion": "Starta servern när ominstallationen är klar",
+              "latestBackup": "Senaste säkerhetskopian:",
+              "noBackups": "Servern har inga säkerhetskopior ännu.",
+              "backupFirst": "Skapa en säkerhetskopia först",
+              "backupFirstDescription": "Ominstallationen startar när säkerhetskopian är klar.",
+              "waitingForBackup": "Väntar på att säkerhetskopian ska bli klar…",
+              "backupFailed": "Säkerhetskopieringen misslyckades, så servern installerades inte om.",
+              "truncateWarning": "Alla filer på servern raderas innan installationsskriptet körs. Detta kan inte ångras.",
               "toast": {
                 "reinstalling": "Installerar om servern..."
               }
