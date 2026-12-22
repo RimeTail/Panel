@@ -1329,10 +1329,13 @@
           "form": {
             "locationName": "Platsnamn",
             "locationNamePlaceholder": "Mitt hem",
+            "locationFlag": "Platsens flagga",
+            "locationFlagPlaceholder": "Det bästa landet",
             "backupName": "Säkerhetskopieringskonfigurationsnamn",
             "backupDisk": "Säkerhetskopieringsskiva",
             "backupDiskPlaceholder": "Säkerhetskopieringsskiva"
           },
+          "skipHint": "Om du hoppar över platsen hoppas även nod- och serverstegen över, eftersom båda behöver en plats. Du kan skapa dem senare i adminområdet.",
           "button": {
             "create": "Skapa & fortsätt"
           }
@@ -1342,11 +1345,14 @@
           "allocationsTitle": "Allokationskonfiguration",
           "form": {
             "namePlaceholder": "Min server",
-            "publicUrlDescription": "används för websocket/nedladdningar"
+            "urlDescription": "Används för intern kommunikation med noden.",
+            "publicUrlDescription": "används för websocket/nedladdningar",
+            "ip": "IP"
           },
           "error": {
             "noLocations": "Något gick fel. Inga platser hittades."
           },
+          "skipHint": "Om du hoppar över noden hoppas även serversteget över, eftersom en server behöver en nod att köras på.",
           "button": {
             "create": "Skapa & fortsätt"
           }
@@ -1355,9 +1361,11 @@
           "title": "Nodkonfiguration",
           "error": {
             "noNodes": "Något gick fel. Inga noder hittades.",
-            "connectionError": "Något gick fel. Anslutningsfel."
+            "connectionError": "Något gick fel. Anslutningsfel.",
+            "frontendConnectionError": "Din webbläsare kunde inte nå noden. Kontrollera den (publika) URL:en, TLS-certifikatet och brandväggen. Websockets och nedladdningar är beroende av den här anslutningen."
           },
           "successMessage": "Anslutningen till din nod har verifierats. Du kan nu fortsätta.",
+          "skipHint": "Om du hoppar över verifieringen går du direkt till slutet av konfigurationen, så ingen server skapas.",
           "configurationDescription": "Placera detta i konfigurationsfilen på `{file}` eller kör:",
           "button": {
             "verify": "Verifiera Anslutning"
@@ -1369,7 +1377,10 @@
             "applicationName": "Applikationsnamn",
             "applicationUrl": "Applikations-URL",
             "registration": "Aktivera registrering",
-            "registrationDescription": "Tillåt nya användare att registrera sina egna konton."
+            "registrationDescription": "Tillåt nya användare att registrera sina egna konton.",
+            "registrationDescriptionNoCaptcha": "Låt nya användare registrera egna konton. Ingen captcha är konfigurerad ännu, så ställ in en i admininställningarna efteråt för att hålla botar borta.",
+            "securityKeys": "Aktivera säkerhetsnycklar",
+            "securityKeysDescription": "Låt användare logga in med passkeys och fysiska säkerhetsnycklar, begränsat till {rpId}. Du kan ändra detta senare i admininställningarna."
           },
           "button": {
             "submit": "Uppdatera inställningar och fortsätt"
@@ -1381,32 +1392,41 @@
           "repositories": {
             "pterodactylGame": {
               "title": "Pterodactyl Spel Egg",
-              "description": "Ägg till spel som Minecraft, Terraria och mycket mer."
+              "description": "Ägg till spel som Minecraft, Terraria och mycket mer.",
+              "nest": "Spel"
             },
             "pterodactylApplication": {
               "title": "Pterodactyl Applikations Egg",
-              "description": "Ägg för applikationer som Grafana, Meilisearch och flertalet databaser."
+              "description": "Ägg för applikationer som Grafana, Meilisearch och flertalet databaser.",
+              "nest": "Applikationer"
             },
             "pterodactylGeneral": {
               "title": "Pterodactyl Generella Egg",
-              "description": "Ägg för generiska applikationskörningar som Node JS, Java och Rust."
+              "description": "Ägg för generiska applikationskörningar som Node JS, Java och Rust.",
+              "nest": "Allmänt"
             }
-          }
+          },
+          "skipHint": "Utan ett äggarkiv kan du fortfarande skapa en plats och nod, men du kan inte skapa en server i slutet av konfigurationen."
         },
         "server": {
+          "title": "Server",
           "existingServer": "En server har redan skapats. Du kan ändra inställningarna senare i administratörsmenyn.",
           "egg": {
+            "title": "Ägg",
             "description": "Nu får vi igång din första server. Vilket ägg vill du använda?",
             "nestDescription": "För att börja använda detta ägg måste du skapa ett nest, nest är samlingar av ägg. Ge det ett namn:"
           },
           "server": {
+            "title": "Server",
             "nestDescription": "För att börja använda detta ägg måste du skapa ett nest, nest är samlingar av ägg. Ge det ett namn:"
           },
           "error": {
-            "noNodes": "Något gick fel. Inga noder hittades."
+            "noNodes": "Något gick fel. Inga noder hittades.",
+            "noEggRepositories": "Inga äggarkiv importerades, så det finns inga ägg att skapa en server från. Importera ett i steget Äggarkiv, eller hoppa över steget och skapa en server senare i adminområdet."
           },
           "button": {
-            "create": "Skapa & fortsätt"
+            "create": "Skapa & fortsätt",
+            "importRepositories": "Importera äggarkiv"
           }
         },
         "finished": {
@@ -1423,7 +1443,9 @@
               "title": "Egg Förråd",
               "subtitle": "{count} förråd"
             },
-            "location": "Plats"
+            "location": "Plats",
+            "node": "Nod",
+            "server": "Server"
           },
           "badge": {
             "skipped": "Hoppade över"
