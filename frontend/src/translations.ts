@@ -1138,7 +1138,7 @@ const baseTranslations = defineTranslations({
     pages: {
       oobe: {
         welcome: {
-          title: 'Welcome to Calagopus',
+          title: 'Welcome to RimeTail',
           subtitle: "Let's get your game server management system up and running!",
           wizardIntro: 'This setup wizard will guide you through:',
           steps: {
