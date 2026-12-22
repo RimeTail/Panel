@@ -896,11 +896,66 @@
       "impersonatedBy": "Imiterad av {username}"
     },
     "elements": {
+      "lockedConfigPaths": {
+        "notice": "Dessa inställningar kan bara ändras i konfigurationsfilen på själva maskinen. Panelen ignorerar ändringar av dem:",
+        "toast": {
+          "ignored": "Konfigurationen har tillämpats, förutom dessa inställningar som bara kan ändras i konfigurationsfilen på själva maskinen: {paths}"
+        }
+      },
+      "chartLegend": {
+        "hide": "Dölj {series}",
+        "show": "Visa {series}"
+      },
+      "dragAndDrop": {
+        "item": {
+          "labelled": "{label} (position {position})",
+          "unlabelled": "objekt på position {position}"
+        },
+        "announcement": {
+          "pickedUp": "Plockade upp {item}.",
+          "movedOver": "{item} flyttades över {target}.",
+          "leftTarget": "{item} är inte längre över en släppyta.",
+          "droppedOn": "{item} släpptes på {target}.",
+          "dropped": "{item} släpptes.",
+          "cancelled": "Dragningen av {item} avbröts."
+        }
+      },
+      "routeOrderEditor": {
+        "title": "Ruttkonfiguration",
+        "label": {
+          "route": "Rutt",
+          "divider": "Avdelare",
+          "redirect": "Omdirigering"
+        },
+        "empty": "Inga rutter konfigurerade. Lägg till rutter, avdelare eller omdirigeringar nedan.",
+        "missingRoutes": "Följande sidor saknas i ruttkonfigurationen och blir otillgängliga för användare: {routes}.",
+        "unnamed": "(namnlös)",
+        "dividerPlaceholder": "Avdelarens etikett (valfritt)",
+        "redirectNamePlaceholder": "Omdirigeringens namn",
+        "destinationPlaceholder": "Mål-URL (t.ex. https://...)",
+        "selectRoutePlaceholder": "Välj en rutt…",
+        "button": {
+          "addDivider": "Lägg till avdelare",
+          "addRedirect": "Lägg till omdirigering"
+        }
+      },
+      "assetReloadNotice": {
+        "title": "Uppdaterar till den senaste versionen",
+        "reloading": "En ny version av panelen är tillgänglig. Läser in på nytt...",
+        "offline": "En ny version av panelen är tillgänglig. Sidan läses in på nytt när anslutningen är tillbaka...",
+        "stalled": "En ny version av panelen är tillgänglig. Läs in sidan på nytt för att fortsätta.",
+        "button": {
+          "reloadNow": "Läs in nu"
+        }
+      },
       "errorBoundary": {
         "message": "Ett oväntat fel uppstod när sidan renderades. Försök att uppdatera. Om problemet kvarstår kontaktar du systemadministratören.",
+        "refresh": "Uppdatera sidan",
         "hideDetails": "Dölj Detaljer",
         "showDetails": "Visa Detaljer",
-        "errorMessage": "Felmeddelande:"
+        "errorMessage": "Felmeddelande:",
+        "stackTrace": "Stackspårning:",
+        "componentStack": "Komponentstack:"
       },
       "copyOnClick": {
         "toast": {
@@ -909,16 +964,26 @@
           "copyManual": "Kopiera till urklipp: Ctrl+C eller Command+C, Enter"
         }
       },
+      "pasteOnClick": {
+        "toast": {
+          "pasted": "Inklistrat från urklipp.",
+          "failed": "Det gick inte att klistra in från urklipp.",
+          "pasteManual": "Klistra in från urklipp: Ctrl+V eller Command+V, Enter"
+        }
+      },
       "estimatedTimeArrival": {
         "tooltip": {
           "estimating": "Uppskattar färdigställandetid...",
           "estimated": "Beräknad slutförandetid: {time}"
-        }
+        },
+        "calculating": "Tid kvar: beräknar...",
+        "calculated": "Tid kvar: {time}"
       },
       "container": {
         "alert": {
           "impersonating": "Du utger dig för att vara en annan användare. Observera att dina handlingar kan påverka den utgivna användarens konto. För att avsluta utgivandeläget klickar du på knappen \"Sluta utge dig\" i det nedre vänstra hörnet."
-        }
+        },
+        "connectedTo": "Ansluten till {name}"
       },
       "sidebar": {
         "button": {
@@ -926,15 +991,91 @@
           "stopImpersonating": "Sluta utge dig",
           "openInVirtualWindow": "Öppna i Virtuellt Fönster",
           "openInPopup": "Öppna i Popup",
-          "openInNewTab": "Öppna i Ny Flik"
+          "openInNewTab": "Öppna i Ny Flik",
+          "theme": "Tema",
+          "themeAuto": "Automatiskt",
+          "themeDark": "Mörkt",
+          "themeLight": "Ljust",
+          "themeStandard": "Standard",
+          "themePureBlack": "Helsvart",
+          "redactAddresses": "Dölj adresser",
+          "resetDeviceOverrides": "Återställ enhetens ändringar ({count})"
+        },
+        "modal": {
+          "logout": {
+            "title": "Logga ut",
+            "content": "Vill du verkligen logga ut?"
+          }
+        }
+      },
+      "quickActions": {
+        "trigger": "Snabbåtgärder...",
+        "placeholder": "Sök efter åtgärder och sidor...",
+        "category": {
+          "navigation": "Navigering",
+          "power": "Ström",
+          "account": "Konto",
+          "servers": "Servrar",
+          "users": "Användare",
+          "page": "Den här sidan",
+          "pageNavigation": "Sidnavigering",
+          "math": "Miniräknare"
+        },
+        "math": {
+          "calculating": "Beräknar...",
+          "unsolvable": "Uttrycket kan inte lösas",
+          "copyResult": "Kopiera resultat"
+        },
+        "hint": {
+          "navigate": "för att navigera",
+          "select": "för att välja",
+          "close": "för att stänga",
+          "calculate": "för att beräkna",
+          "pages": "för endast sidor",
+          "servers": "för endast servrar",
+          "users": "för endast användare"
         }
       },
       "permissionSelector": {
+        "button": {
+          "copyPermissions": "Kopiera behörigheter",
+          "pastePermissions": "Klistra in behörigheter"
+        },
         "selectedPermissions": "Valda behörigheter ({count})",
         "noPermissions": "Inga behörigheter valda."
       },
       "selectInput": {
         "noResults": "Inga resultat hittades."
+      },
+      "resourceSelectModal": {
+        "empty": {
+          "mounts": "Det finns inga monteringar ännu. Skapa en montering först och länka den sedan här.",
+          "nodes": "Det finns inga noder ännu. Skapa en nod först och länka den sedan här.",
+          "eggs": "Det finns inga ägg ännu. Skapa eller importera ett ägg i ett näste först och länka det sedan här.",
+          "locations": "Det finns inga platser ännu. Skapa en plats först och länka den sedan här.",
+          "databaseHosts": "Det finns inga databasvärdar ännu. Skapa en databasvärd först och länka den sedan här.",
+          "databaseAgentHosts": "Det finns inga databasagentvärdar ännu. Skapa en först och länka den sedan här.",
+          "serverMounts": "Inga monteringar är tillgängliga för den här servern. En montering erbjuds först när den är länkad till både serverns nod och dess ägg. Länka den från monteringens flikar **Noder** och **Ägg**."
+        },
+        "manageMounts": "Hantera monteringar"
+      },
+      "serverSelect": {
+        "showOtherUsersServers": "Visa andra användares servrar"
+      },
+      "allocationBar": {
+        "tooltip": {
+          "total": "Ändra total"
+        },
+        "form": {
+          "total": "Mät mot",
+          "customTotal": "Anpassad total"
+        },
+        "total": {
+          "limit": "Konfigurerad gräns",
+          "live": "Aktuell kapacitet",
+          "aggregate": "Allokerad total",
+          "custom": "Anpassad"
+        }
       },
       "can": {
         "tooltip": {
@@ -942,12 +1083,25 @@
           "cantDelete": "Du har inte behörighet att ta bort."
         }
       },
+      "resource": {
+        "tooltip": {
+          "created": "{resource} har skapats.",
+          "updated": "{resource} har uppdaterats.",
+          "deleted": "{resource} har raderats."
+        }
+      },
+      "formEngine": {
+        "advancedMode": "Avancerat läge"
+      },
       "activityInfoButton": {
         "modal": {
           "info": {
             "title": "Aktivitetsinformation"
           }
         }
+      },
+      "captcha": {
+        "loadFailed": "Captchan kunde inte läsas in. Ett webbläsartillägg, till exempel en annonsblockerare, kan blockera den. Inaktivera det för den här webbplatsen och försök igen."
       },
       "screenBlock": {
         "permissionDenied": {
@@ -958,6 +1112,10 @@
           "title": "Hittades inte",
           "content": "Sidan du letar efter kunde inte hittas."
         },
+        "suspended": {
+          "title": "Kontot är suspenderat",
+          "content": "Ditt konto har suspenderats. Du kan inte göra ändringar i ditt konto. Kontakta en administratör för mer information."
+        },
         "serverConflict": {
           "title": "Servertillstånd i konflikt",
           "contentSuspended": "Den här servern är pausad och kan inte nås.",
@@ -966,16 +1124,31 @@
           "contentInstallFailed": "Den här servern misslyckades att installeras och kan inte nås tills den har bekräftats.",
           "contentInstalling": "Den här servern är för närvarande installation och kan inte nås tills den är slutförd.",
           "contentRestoringBackup": "Den här servern är för närvarande återställning från en backup och kan inte nås tills den är slutförd.",
+          "contentBackupRestoreFailed": "Servern kunde inte återställa en säkerhetskopia och kan inte nås förrän felet har bekräftats. Filerna kan vara ofullständiga.",
           "button": {
             "viewInstallLogs": "Visa installationsloggar",
             "acknowledgeFailure": "Erkänn misslyckandet"
+          },
+          "modal": {
+            "acknowledgeInstallFailure": {
+              "title": "Bekräfta installationsfelet",
+              "content": "Genom att bekräfta installationsfelet intygar du att du känner till den misslyckade installationen och har vidtagit nödvändiga åtgärder för att lösa problemet. Du får då tillbaka kontrollen över servern."
+            },
+            "acknowledgeBackupRestoreFailure": {
+              "title": "Bekräfta återställningsfelet",
+              "content": "Genom att bekräfta återställningsfelet intygar du att du känner till den misslyckade återställningen och att serverns filer kan vara ofullständiga. Du får då tillbaka kontrollen över servern."
+            }
           }
         }
       },
       "scheduleDynamicInput": {
         "none": "Ingen",
         "variable": "Variabel",
-        "enterVariable": "Ange variabelnamnet för utvärdering."
+        "enterVariable": "Ange variabelnamnet för utvärdering.",
+        "writeVariable": "Resultatet lagras i den här variabeln.",
+        "useVariable": "Använd en variabel i stället för vanlig text",
+        "usePlainText": "Använd vanlig text i stället för en variabel",
+        "optionalPlaceholder": "Ingen (valfritt)"
       },
       "serverWebsocket": {
         "error": {
@@ -983,57 +1156,129 @@
           "connectionClosed": "Anslutningen till servern stängdes. Försöker återansluta...",
           "connectionRetry": "Anslutningen bruten. Försöker igen (försök {attempt})...",
           "authFailed": "Autentiseringen misslyckades. Försöker uppdatera inloggningsuppgifterna... ({error})",
-          "permissionRevoked": "Anslutningen stängd: din åtkomst till den här servern har återkallats."
+          "authRefreshFailed": "Det gick inte att förnya inloggningsuppgifterna. Återanslut för att försöka igen.",
+          "permissionRevoked": "Anslutningen stängd: din åtkomst till den här servern har återkallats.",
+          "tokenRefreshLoop": "Autentiseringsloop upptäckt. Återanslut för att försöka igen."
         },
         "banner": {
-          "retrying": "Försöker igen om {countdown}..."
+          "retrying": "Försöker igen om {countdown}...",
+          "reconnect": "Återanslut"
         },
         "listener": {
           "toast": {
             "backupCompleted": "Säkerhetskopieringen har slutförts.",
             "backupFailed": "Säkerhetskopieringen misslyckades.",
+            "backupDeleteFailed": "Raderingen av säkerhetskopian misslyckades.",
             "backupRestoreCompleted": "Återställning av säkerhetskopia har slutförts.",
+            "backupRestoreFailed": "Återställningen av säkerhetskopian misslyckades.",
             "installCompleted": "Serverinstallationen är slutförd.",
             "installFailed": "Serverinstallationen misslyckades.",
+            "transferFailed": "Serveröverföringen misslyckades, servern är kvar på den här noden.",
             "operations": {
               "compressing": {
                 "completed": "Komprimerade {files} till `{path}` på {time}.",
-                "failed": "Det gick inte att komprimera {files} till `{path}`:\n{error}"
+                "failed": "Det gick inte att komprimera {files} till `{path}`:\n{error}",
+                "aborted": "Komprimeringen av {files} till `{path}` avbröts."
               },
               "decompressing": {
                 "completed": "Dekomprimerade `{path}` till `{destination}` på {time}.",
-                "failed": "Det gick inte att dekomprimera `{path}` till `{destination}`:\n{error}"
+                "failed": "Det gick inte att dekomprimera `{path}` till `{destination}`:\n{error}",
+                "aborted": "Dekomprimeringen av `{path}` till `{destination}` avbröts."
               },
               "pulling": {
                 "completed": "Hämtade `{destination}` på {time}.",
-                "failed": "Det gick inte att hämta `{destination}`:\n{error}"
+                "failed": "Det gick inte att hämta `{destination}`:\n{error}",
+                "aborted": "Hämtningen av `{destination}` avbröts."
               },
               "copying": {
                 "completed": "Kopierade `{path}` till `{destination}` på {time}.",
-                "failed": "Det gick inte att kopiera `{path}` till `{destination}`:\n{error}"
+                "completedMany": "Kopierade `{path}` till `{destination}` ({files}) på {time}.",
+                "failed": "Det gick inte att kopiera `{path}` till `{destination}`:\n{error}",
+                "aborted": "Kopieringen av `{path}` till `{destination}` avbröts."
               },
               "copyingMany": {
                 "completed": "Kopierade {files} på {time}.",
-                "failed": "Det gick inte att kopiera {files}:\n{error}"
+                "failed": "Det gick inte att kopiera {files}:\n{error}",
+                "aborted": "Kopieringen av {files} avbröts."
               },
               "copyingRemote": {
                 "completedFrom": "Kopierade {files} från fjärrserver på {time}.",
                 "completedTo": "Kopierade {files} till fjärrserver på {time}.",
                 "failedFrom": "Det gick inte att kopiera {files} från fjärrserver:\n{error}",
-                "failedTo": "Det gick inte att kopiera {files} till fjärrserver:\n{error}"
+                "failedTo": "Det gick inte att kopiera {files} till fjärrserver:\n{error}",
+                "abortedFrom": "Kopieringen av {files} från fjärrservern avbröts.",
+                "abortedTo": "Kopieringen av {files} till fjärrservern avbröts."
+              },
+              "exportingBackup": {
+                "completed": "Exporterade säkerhetskopian till `{destination}` på {time}.",
+                "failed": "Det gick inte att exportera säkerhetskopian till `{destination}`:\n{error}",
+                "aborted": "Exporten av säkerhetskopian till `{destination}` avbröts."
               }
             }
           }
         }
       },
       "fileUpload": {
+        "title": "Laddar upp {files}",
+        "adminAssets": "Adminresurser",
         "waiting": "Väntar: {file}",
         "uploading": "Laddar upp: {file}",
         "uploadingFolder": "Laddar upp mapp: {folder} ({files})",
+        "failed": "Misslyckades: {file}",
+        "failedFolder": "Uppladdningen misslyckades: {folder} ({files})",
+        "paused": "Pausad: {file}",
+        "pause": "Pausa uppladdning",
+        "resume": "Återuppta uppladdning",
+        "cancel": "Avbryt uppladdning",
+        "reselect": "Välj filen igen för att återuppta",
+        "uploadAnyway": "Ladda upp ändå",
+        "openTrash": "Öppna papperskorgen",
+        "badge": {
+          "uploading": "Laddar upp",
+          "uploadingPercent": "Laddar upp {percent} %",
+          "waiting": "Väntar",
+          "paused": "Pausad",
+          "incomplete": "Ofullständig"
+        },
+        "rateLimited": "Uppladdningen har begränsats tillfälligt. Väntar...",
+        "cancelAllUploads": "Avbryt alla uppladdningar",
+        "modal": {
+          "cancelAllUploads": {
+            "content": "Vill du verkligen avbryta alla pågående uppladdningar? Delvis uppladdade filer kasseras."
+          },
+          "uploadConflict": {
+            "title": "Lös uppladdningskonflikter",
+            "description": "Följande {items} finns redan i `{directory}`.",
+            "alsoUploading": "{files} utan konflikter laddas upp oavsett.",
+            "source": "Markerad",
+            "selectedFolder": "Innehåller {files}.",
+            "destination": "Befintlig",
+            "skip": "Hoppa över",
+            "overwrite": "Skriv över",
+            "merge": "Slå ihop",
+            "mergeHint": "Befintliga filer med samma namn som någon av {files} skrivs över.",
+            "rename": "Byt namn",
+            "skipAll": "Hoppa över alla",
+            "overwriteAll": "Skriv över alla",
+            "confirm": "Ladda upp {files}"
+          }
+        },
         "toast": {
           "uploading": "Började ladda upp {files}...",
+          "checkingConflicts": "Kontrollerar om {files} redan finns...",
+          "conflictCheckFailed": "Kunde inte kontrollera befintliga filer, laddar upp ändå.",
+          "failed": "Uppladdningen misslyckades: {error}",
           "cancelledFile": "Uppladdningen avbröts `{file}`.",
-          "cancelledFolder": "Uppladdningen av `{folder}` ({files}) har avbrutits."
+          "cancelledFolder": "Uppladdningen av `{folder}` ({files}) har avbrutits.",
+          "wrongFile": "Den valda filen matchar inte `{file}`. Välj samma fil för att återuppta.",
+          "uploadingInOtherTab": "`{file}` laddas upp i en annan flik.",
+          "insufficientDisk": "Inte tillräckligt med diskutrymme: {files} behöver {needed}, men bara {free} är ledigt.",
+          "cancelledAll": "Alla uppladdningar har avbrutits.",
+          "completedServer": "{files} har laddats upp till `{server}`.",
+          "completedAssets": "{files} har laddats upp till adminresurserna.",
+          "progressServer": "Laddar upp {files} till `{server}`...",
+          "progressAssets": "Laddar upp {files} till adminresurserna...",
+          "showFiles": "Visa filer"
         }
       }
     },
