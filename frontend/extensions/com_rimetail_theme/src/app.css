@@ -53,6 +53,7 @@
 }
 
 :root:root[data-mantine-color-scheme='dark'] {
+  --rimetail-nav-active: var(--mantine-color-dark-5);
   scrollbar-color: #2a323d transparent;
   --mantine-color-blue-light: rgb(68 151 233 / 0.15);
   --mantine-color-blue-light-hover: rgb(68 151 233 / 0.22);
@@ -68,6 +69,7 @@
 }
 
 :root:root[data-mantine-color-scheme='light'] {
+  --rimetail-nav-active: #e3ebf4;
   scrollbar-color: #b3c6da transparent;
   --mantine-color-body: #eef3f9;
   --chart-series-1: #2169b3;
@@ -94,7 +96,7 @@
 
 #sidebar-content .mantine-Button-root.active,
 #sidebar-content .mantine-Button-root.active:hover {
-  background-color: light-dark(#e3ebf4, var(--mantine-color-dark-5));
+  background-color: var(--rimetail-nav-active);
   border-color: transparent;
   color: var(--mantine-color-text);
 }
