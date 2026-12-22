@@ -354,7 +354,7 @@ impl SettingsDeserializeExt for AppSettingsMetadataDeserializer {
                 .and_then(|s| s.into_optional()),
             theme_color: deserializer
                 .take_raw_setting("theme_color")
-                .unwrap_or_else(|| "#6c5ce7".into()),
+                .unwrap_or_else(|| "#4497e9".into()),
             og_image: deserializer
                 .take_raw_setting("og_image")
                 .and_then(|s| s.into_optional()),
@@ -384,7 +384,7 @@ impl SettingsDeserializeExt for AppSettingsMetadataDeserializer {
             },
             pwa_background_color: deserializer
                 .take_raw_setting("pwa_background_color")
-                .unwrap_or_else(|| "#222222".into()),
+                .unwrap_or_else(|| "#07111f".into()),
             pwa_icons: match deserializer.read_serde_setting("pwa_icons") {
                 Ok(Some(icons)) => icons,
                 _ => deserializer
