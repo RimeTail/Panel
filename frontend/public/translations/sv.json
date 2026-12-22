@@ -1,7 +1,12 @@
 {
   "items": {
     "byte": {
-      "one": "{count} Bytes"
+      "zero": "{count} byte",
+      "one": "{count} Bytes",
+      "two": "{count} byte",
+      "few": "{count} byte",
+      "many": "{count} byte",
+      "other": "{count} byte"
     },
     "user": {
       "zero": "{count} Användare",
@@ -19,8 +24,17 @@
       "many": "{count} Filer",
       "other": "{count} Filer"
     },
+    "directory": {
+      "zero": "{count} kataloger",
+      "one": "{count} katalog",
+      "two": "{count} kataloger",
+      "few": "{count} kataloger",
+      "many": "{count} kataloger",
+      "other": "{count} kataloger"
+    },
     "server": {
       "zero": "{count} Servrar",
+      "one": "{count} server",
       "two": "{count} Servrar",
       "few": "{count} Servrar",
       "many": "{count} Servrar",
@@ -49,6 +63,14 @@
       "few": "{count} Noder",
       "many": "{count} Noder",
       "other": "{count} Noder"
+    },
+    "databaseAgentHost": {
+      "zero": "{count} databasagentvärdar",
+      "one": "{count} databasagentvärd",
+      "two": "{count} databasagentvärdar",
+      "few": "{count} databasagentvärdar",
+      "many": "{count} databasagentvärdar",
+      "other": "{count} databasagentvärdar"
     },
     "allocation": {
       "zero": "{count} Nod tilldelningar",
@@ -83,7 +105,132 @@
       "other": "{count} Genvägar"
     },
     "line": {
-      "zero": "{count} Linjer"
+      "zero": "{count} Linjer",
+      "one": "{count} rad",
+      "two": "{count} rader",
+      "few": "{count} rader",
+      "many": "{count} rader",
+      "other": "{count} rader"
+    },
+    "header": {
+      "zero": "{count} rubriker",
+      "one": "{count} rubrik",
+      "two": "{count} rubriker",
+      "few": "{count} rubriker",
+      "many": "{count} rubriker",
+      "other": "{count} rubriker"
+    },
+    "backup": {
+      "zero": "{count} säkerhetskopior",
+      "one": "{count} säkerhetskopia",
+      "two": "{count} säkerhetskopior",
+      "few": "{count} säkerhetskopior",
+      "many": "{count} säkerhetskopior",
+      "other": "{count} säkerhetskopior"
+    },
+    "row": {
+      "zero": "{count} rader",
+      "one": "{count} rad",
+      "two": "{count} rader",
+      "few": "{count} rader",
+      "many": "{count} rader",
+      "other": "{count} rader"
+    },
+    "change": {
+      "zero": "{count} ändringar",
+      "one": "{count} ändring",
+      "two": "{count} ändringar",
+      "few": "{count} ändringar",
+      "many": "{count} ändringar",
+      "other": "{count} ändringar"
+    },
+    "session": {
+      "zero": "{count} sessioner",
+      "one": "{count} session",
+      "two": "{count} sessioner",
+      "few": "{count} sessioner",
+      "many": "{count} sessioner",
+      "other": "{count} sessioner"
+    },
+    "serverAllocation": {
+      "zero": "{count} allokeringar",
+      "one": "{count} allokering",
+      "two": "{count} allokeringar",
+      "few": "{count} allokeringar",
+      "many": "{count} allokeringar",
+      "other": "{count} allokeringar"
+    },
+    "database": {
+      "zero": "{count} databaser",
+      "one": "{count} databas",
+      "two": "{count} databaser",
+      "few": "{count} databaser",
+      "many": "{count} databaser",
+      "other": "{count} databaser"
+    },
+    "databaseInstance": {
+      "zero": "{count} hanterade databaser",
+      "one": "{count} hanterad databas",
+      "two": "{count} hanterade databaser",
+      "few": "{count} hanterade databaser",
+      "many": "{count} hanterade databaser",
+      "other": "{count} hanterade databaser"
+    },
+    "schedule": {
+      "zero": "{count} scheman",
+      "one": "{count} schema",
+      "two": "{count} scheman",
+      "few": "{count} scheman",
+      "many": "{count} scheman",
+      "other": "{count} scheman"
+    },
+    "subuser": {
+      "zero": "{count} underanvändare",
+      "one": "{count} underanvändare",
+      "two": "{count} underanvändare",
+      "few": "{count} underanvändare",
+      "many": "{count} underanvändare",
+      "other": "{count} underanvändare"
+    },
+    "mount": {
+      "zero": "{count} monteringar",
+      "one": "{count} montering",
+      "two": "{count} monteringar",
+      "few": "{count} monteringar",
+      "many": "{count} monteringar",
+      "other": "{count} monteringar"
+    },
+    "device": {
+      "zero": "{count} enheter",
+      "one": "{count} enhet",
+      "two": "{count} enheter",
+      "few": "{count} enheter",
+      "many": "{count} enheter",
+      "other": "{count} enheter"
+    },
+    "apiKey": {
+      "zero": "{count} API-nycklar",
+      "one": "{count} API-nyckel",
+      "two": "{count} API-nycklar",
+      "few": "{count} API-nycklar",
+      "many": "{count} API-nycklar",
+      "other": "{count} API-nycklar"
+    },
+    "oauthLink": {
+      "zero": "{count} länkade konton",
+      "one": "{count} länkat konto",
+      "two": "{count} länkade konton",
+      "few": "{count} länkade konton",
+      "many": "{count} länkade konton",
+      "other": "{count} länkade konton"
+    },
+    "commandSnippet": {
+      "zero": "{count} kommandosnuttar",
+      "one": "{count} kommandosnutt",
+      "two": "{count} kommandosnuttar",
+      "few": "{count} kommandosnuttar",
+      "many": "{count} kommandosnuttar",
+      "other": "{count} kommandosnuttar"
     }
   },
   "translations": {
@@ -91,15 +238,22 @@
       "button": {
         "create": "Skapa",
         "add": "Lägg till",
+        "retry": "Försök igen",
+        "addDefaultPort": "Lägg till :{port}",
         "save": "Spara",
         "saveAndStay": "Spara & Stanna",
         "edit": "Redigera",
+        "duplicate": "Duplicera",
         "delete": "Ta bort",
         "remove": "Ta bort",
         "enable": "Aktivera",
         "disable": "Inaktivera",
+        "disableTwoFactor": "Inaktivera tvåfaktor",
+        "verify": "Verifiera",
         "update": "Uppdatera",
+        "upgrade": "Uppgradera",
         "close": "Stäng",
+        "copy": "Kopiera",
         "cancel": "Avbryt",
         "continue": "Fortsätt",
         "skip": "Hoppa över",
@@ -110,21 +264,40 @@
         "selectAll": "Välj alla",
         "deselectAll": "Avvälj alla",
         "restore": "Återställ",
+        "discard": "Kassera",
         "download": "Ladda ner",
         "downloadAs": "Ladda ner som {format}",
+        "export": "Exportera",
         "exportAs": "Exportera som {format}",
         "recreate": "Skapa om",
+        "move": "Flytta",
+        "transfer": "Överför",
+        "reattach": "Koppla igen",
+        "reassign": "Tilldela om",
+        "detach": "Koppla från",
+        "send": "Skicka",
+        "reset": "Återställ",
+        "view": "Visa",
         "import": "Importera",
         "details": "Detaljer",
+        "loadLogs": "Läs in loggar",
+        "sendTestEmail": "Skicka testmejl",
+        "test": "Testa",
         "setPrimary": "Ange som Primär",
         "unsetPrimary": "Avlägsna Primär Status",
-        "leavePage": "Lämna sidan"
+        "leavePage": "Lämna sidan",
+        "viewDocumentation": "Visa dokumentation",
+        "undo": "Ångra",
+        "clearUserFilter": "Rensa användarfilter",
+        "deleteFailedBackups": "Radera {count} misslyckade",
+        "retryFailedDeletions": "Försök igen med {count} misslyckade raderingar"
       },
       "alert": {
         "error": "Fel",
         "warning": "Varning",
         "success": "Succé",
-        "clockOffset": "Din systemklocka är mer än 5 sekunder osynkroniserad med servern. Detta kan orsaka problem med nyckelautentisering och tvåfaktorsautentisering. Synkronisera din klocka om problem uppstår. Nuvarande förskjutning: {offset} sekund(er)."
+        "clockOffset": "Din systemklocka är mer än 5 sekunder osynkroniserad med servern. Detta kan orsaka problem med nyckelautentisering och tvåfaktorsautentisering. Synkronisera din klocka om problem uppstår. Nuvarande förskjutning: {offset} sekund(er).",
+        "passwordAuthUnavailable": "Ditt lösenord fungerar inte för den här anslutningen. Använd en SSH-nyckel i stället. Du kan lägga till en på kontots sida för SSH-nycklar."
       },
       "divider": {
         "or": "ELLER"
@@ -132,63 +305,402 @@
       "input": {
         "search": "Sök..."
       },
+      "elements": {
+        "jsonInput": {
+          "enum": {
+            "type": {
+              "string": "Sträng",
+              "number": "Tal",
+              "boolean": "Boolesk",
+              "object": "Objekt",
+              "array": "Lista",
+              "null": "Null"
+            }
+          },
+          "textMode": "Text",
+          "jsonMode": "JSON",
+          "invalidJson": "Ogiltig JSON"
+        },
+        "tagsInput": {
+          "copyAll": "Kopiera alla",
+          "pasteReplace": "Klistra in (ersätt)"
+        },
+        "eggVariableRulesInput": {
+          "editorMode": "Redigerare",
+          "textMode": "Text",
+          "addRule": "Lägg till en regel...",
+          "value": "Värde",
+          "minimum": "Minimum",
+          "maximum": "Maximum",
+          "version": "Version",
+          "variable": "Variabel",
+          "variables": "Variabler",
+          "values": "Värden",
+          "formats": "Format",
+          "pattern": "Mönster",
+          "flag": "Endast {flag}",
+          "commaSeparated": "Separera flera poster med kommatecken.",
+          "textDescription": "Separera regler med | eller nya rader.",
+          "unknownVariable": "Hänvisar till den okända variabeln {variable}."
+        },
+        "serverFileInput": {
+          "notFound": "Det finns ingen fil med det här namnet ännu.",
+          "isDirectory": "Det här är en katalog, inte en fil."
+        },
+        "nodeAllocationIpInput": {
+          "anyAddress": "Alla adresser",
+          "nodeInterfaces": "Nodens nätverksgränssnitt",
+          "inUse": "Används"
+        },
+        "ignoredFilesInput": {
+          "onePatternPerLine": "Ett mönster per rad.",
+          "countMatches": "Räkna träffar",
+          "matches": "{count} träffar",
+          "noMatches": "Inga träffar",
+          "exception": "Undantag",
+          "invalid": "Ogiltigt mönster",
+          "unavailable": "Antal ej tillgängligt",
+          "tooManyPatterns": "Träffar räknas inte automatiskt för fler än {max} mönster.",
+          "unanchoredException": "`{pattern}` matchar på alla nivåer, använd `{anchored}` för att bara matcha i rotkatalogen."
+        },
+        "cronInput": {
+          "segments": {
+            "second": "Sekund",
+            "minute": "Minut",
+            "hour": "Timme",
+            "day": "Dag",
+            "month": "Månad",
+            "weekday": "Veckodag"
+          },
+          "nextRun": "Nästa körning är {timestamp}."
+        },
+        "passwordGenerator": {
+          "tooltip": "Generera lösenord",
+          "length": "Längd",
+          "lowercase": "Gemener (a-z)",
+          "uppercase": "Versaler (A-Z)",
+          "digits": "Siffror (0-9)",
+          "symbols": "Symboler (!#$%&*)",
+          "excludeAmbiguous": "Uteslut tvetydiga tecken (I, l, 1, O, 0, o)",
+          "noCharsets": "Välj minst en teckenuppsättning.",
+          "button": {
+            "regenerate": "Generera nytt",
+            "use": "Använd lösenord"
+          }
+        },
+        "iconInput": {
+          "defaultIcon": "Standardikon",
+          "searchPlaceholder": "Sök ikoner…",
+          "noResults": "Inga ikoner matchar din sökning.",
+          "moreResults": "Visar de första {count} träffarna, förfina sökningen för att se fler.",
+          "button": {
+            "reset": "Använd standardikon"
+          }
+        },
+        "trashRetention": {
+          "days": "dagar"
+        },
+        "trashSettings": {
+          "custom": "Använd egna papperskorgsinställningar för den här servern",
+          "default": "Panelens standard: {summary}",
+          "summary": {
+            "disabled": "Inaktiverad",
+            "withThreshold": "{retention}, töms vid {threshold} % diskanvändning"
+          },
+          "retention": "Lagringstid",
+          "retentionDescription": "Hur länge raderade filer ligger kvar i papperskorgen. Ange 0 för att inaktivera papperskorgen.",
+          "usageThreshold": "Töm vid diskanvändning",
+          "usageThresholdDescription": "Rensa de äldsta posterna i papperskorgen när diskanvändningen når denna procentandel av gränsen. Ange 0 för att bara rensa papperskorgen när en skrivning skulle överskrida gränsen."
+        },
+        "backupRetention": {
+          "title": "Lagringstid",
+          "disabled": "Inga lagringsregler",
+          "description": "Behåll en lyckad säkerhetskopia när någon regel väljer den: det senaste antalet, alla säkerhetskopior inom det senaste antalet dagar, eller den nyaste säkerhetskopian i varje dygns-, vecko-, månads- eller årsperiod som innehåller säkerhetskopior. Perioderna använder UTC och veckor börjar på måndag. Missade perioder räknas inte av från antalet. Lämna en regel tom eller ange 0 för att inaktivera den. Om alla regler är inaktiverade behålls lyckade säkerhetskopior.",
+          "sourcesDescription": "Lagringstiden bedöms separat för serverfiler och varje databas. Låsta säkerhetskopior är skyddade. Lagringsregler schemalägger inga säkerhetskopior.",
+          "capacityDescription": "När serverns gräns för säkerhetskopior är nådd tas kopior som reglerna inte längre behåller bort för att ge plats. Schemalagda säkerhetskopior tar dessutom bort den äldsta olåsta kopian, medan manuella säkerhetskopior nekas.",
+          "failedDescription": "Olåsta misslyckade säkerhetskopior rensas efter 24 timmar, oavsett om de tillhör en grupp.",
+          "count": "Behåll senaste",
+          "days": "Behåll alla inom antal dagar",
+          "daily": "Behåll dagliga",
+          "weekly": "Behåll veckovisa",
+          "monthly": "Behåll månatliga",
+          "yearly": "Behåll årliga",
+          "status": {
+            "locked": "Låst",
+            "indefinite": "Behålls tills vidare",
+            "expired": "Väntar på borttagning",
+            "failed": "Rensning",
+            "keptBy": "Behålls av: {rules}.",
+            "forecastDescription": "Raderingstiden är en uppskattning baserad på säkerhetskopieringsschemat.",
+            "lockedDescription": "Låsta säkerhetskopior tas aldrig bort av lagringsregler.",
+            "indefiniteDescription": "Inga lagringsregler gäller.",
+            "expiredDescription": "Ingen regel behåller den här säkerhetskopian längre. Den tas bort vid nästa rensning.",
+            "failedDescription": "Misslyckade säkerhetskopior tas bort efter 24 timmar.",
+            "expires": "Raderas {timestamp}",
+            "expiresUnknown": "Ingen raderingsprognos"
+          }
+        }
+      },
+      "modal": {
+        "duplicate": {
+          "title": "Duplicera {resource}"
+        },
+        "unsavedChanges": {
+          "title": "Osparade ändringar",
+          "content": "Du har osparade ändringar. Vill du verkligen lämna sidan? Om du lämnar den går ändringarna förlorade."
+        },
+        "delete": {
+          "content": "Vill du verkligen radera **{name}**?"
+        },
+        "deleteFailedBackups": {
+          "title": "Bekräfta radering av misslyckade säkerhetskopior",
+          "content": "Vill du verkligen radera `{count}` misslyckade säkerhetskopior? Låsta säkerhetskopior och säkerhetskopior vars konfiguration är under underhåll behålls. Raderingen körs i bakgrunden och kan ta en stund.",
+          "alert": {
+            "forceWarning": "Tvingad radering tar bort dessa säkerhetskopior även om deras konfiguration saknas eller fjärrlagringen inte kan nås. Själva filerna kanske inte rensas helt, så att överbliven data blir kvar."
+          }
+        },
+        "retryFailedDeletions": {
+          "title": "Bekräfta nytt försök med misslyckade raderingar",
+          "content": "Vill du försöka radera `{count}` säkerhetskopior vars radering misslyckades igen? Säkerhetskopior vars konfiguration är under underhåll hoppas över. Raderingen körs i bakgrunden och kan ta en stund."
+        }
+      },
+      "toast": {
+        "duplicated": "{resource} har duplicerats.",
+        "preparingDownload": "Förbereder nedladdning...",
+        "downloadFailed": "Nedladdningen kunde inte startas.",
+        "importing": "Importerar {file}...",
+        "failedBackupDeletionStarted": "Raderar {count} misslyckade säkerhetskopior i bakgrunden.",
+        "failedDeletionRetryStarted": "Försöker igen med {count} misslyckade raderingar i bakgrunden.",
+        "requestBlockedByExtension": "Begäran blockerades av ett tillägg."
+      },
+      "settingScope": {
+        "account": "Synkronisera med kontot",
+        "device": "Endast den här enheten",
+        "useAccountValue": "Använd kontots värde",
+        "saveToAccount": "Spara värdet till mitt konto",
+        "stateAccount": "Konto",
+        "stateDevice": "Den här enheten",
+        "tooltip": {
+          "account": "Den här inställningen synkroniseras med ditt konto.",
+          "device": "Den här inställningen är ändrad enbart på den här enheten."
+        },
+        "toast": {
+          "saved": "Inställningen har sparats till ditt konto.",
+          "saveFailed": "Det gick inte att spara inställningen till ditt konto."
+        }
+      },
       "tooltip": {
         "resetToDefault": "Återställ till standard",
         "edit": "Redigera",
         "delete": "Ta bort",
-        "primary": "Primär"
+        "remove": "Ta bort",
+        "primary": "Primär",
+        "backupOnDifferentNode": "Den här säkerhetskopian finns på en annan nod än servern. Den kan inte visas via klient-API:et."
       },
       "form": {
+        "force": "Vill du tvinga igenom raderingen?",
         "name": "Namn",
+        "icon": "Ikon",
+        "newName": "Nytt namn",
         "description": "Beskrivning",
+        "author": "Skapare",
+        "type": "Typ",
         "password": "Lösenord",
         "host": "Värd",
         "username": "Användarnamn",
+        "usernameOrEmail": "Användarnamn/e-post",
+        "server": "Server",
+        "servers": "Servrar",
+        "url": "URL",
         "email": "E-post",
+        "path": "Sökväg",
+        "port": "Port",
+        "provider": "Leverantör",
         "command": "Kommando",
+        "fromAddress": "Avsändaradress",
+        "fromName": "Avsändarnamn",
+        "siteKey": "Webbplatsnyckel",
+        "secretKey": "Hemlig nyckel",
+        "apiKey": "API-nyckel",
+        "accessKey": "Åtkomstnyckel",
+        "bucket": "Bucket",
+        "region": "Region",
+        "endpoint": "Slutpunkt",
+        "publicUrl": "Publik URL",
         "firstName": "Förnamn",
         "lastName": "Efternamn",
         "language": "Språk",
+        "identifier": "Identifierare",
         "enabled": "Aktiverad",
+        "disabled": "Inaktiverad",
+        "title": "Titel",
+        "content": "Innehåll",
+        "backupConfiguration": "Konfiguration för säkerhetskopior",
         "fileName": "Filnamn",
+        "sftpPort": "SFTP-port",
+        "sftpHost": "SFTP-värd",
+        "dockerImage": "Docker-avbildning",
         "memory": "Minne",
+        "disk": "Disk",
         "serverName": "Servernamn",
         "startupCommand": "Startkommando",
         "archiveName": "Arkivnamn",
         "archiveFormat": "Arkivformat",
+        "compressionLevel": "Komprimeringsnivå",
+        "multiplexChannels": "Multiplexkanaler",
+        "multiplexChannelsDescription": "Lägg till extra HTTP-anslutningar (och därmed även trådar) för överföring av delade arkiv. Totalt antal strömmar är 1 + multiplexkanaler.",
+        "deleteSourceBackups": "Radera säkerhetskopior på källan",
+        "deleteSourceBackupsDescription": "Raderar de överförda säkerhetskopiorna på källnoden när överföringen är klar.",
+        "node": "Nod",
+        "location": "Plats",
+        "primaryAllocation": "Primär allokering",
+        "additionalAllocations": "Ytterligare allokeringar",
+        "externalId": "Externt ID",
+        "mount": "Montering",
+        "device": "Enhet",
+        "nest": "Näste",
+        "nestCreateHint": "Hittar du inget? Skapa ett nytt näste",
+        "locationCreateHint": "Hittar du ingen? Skapa en ny plats",
+        "lines": "Rader",
         "databaseHost": "Databas Host",
+        "databaseAgentHost": "Databasagentvärd",
+        "databaseInstance": "Databasinstans",
         "timezone": "Tidszon",
+        "timezoneSystem": "System",
         "protocol": "Protokoll",
         "powerAction": "Strömmåtgärd",
+        "destination": "Destination",
+        "destinationDirectory": "Målkatalog",
         "directoryName": "Katalognamn",
+        "symlinkName": "Namn på symbolisk länk",
+        "symlinkTarget": "Mål för symbolisk länk",
         "locked": "Låst",
         "portRanges": "Port Avstånd",
         "portRangesPlaceholder": "Port Avstånd (eg. 3000-4000)",
         "currentPassword": "Nuvarande Lösenord",
         "confirmPassword": "Bekräfta Lösenord",
+        "passwordRequired": "Lösenord krävs",
         "authenticationCode": "Autentiseringskod",
+        "restoreStartup": "Återställ startkommando, avbildning och variabler från den här säkerhetskopian.",
         "lineContains": "Linje innehåller",
+        "filePath": "Filsökväg",
+        "envVariable": "Miljövariabel",
+        "value": "Värde",
+        "eggs": "Ägg",
         "ignoredFiles": "Ignorerade Filer",
+        "previewIgnoredFiles": "Förhandsgranska ignorerade filer",
         "yourControlPanelPassword": "Ditt Control Panel Lösenord",
-        "truncateDirectory": "Vill du ta bort alla filer på denna server innan du utför denna åtgärd? Detta kan inte ångras."
+        "deploymentEnabled": "Driftsättning aktiverad",
+        "maintenanceEnabled": "Underhåll aktiverat",
+        "source": "Källa",
+        "target": "Mål",
+        "replaceWith": "Ersätt med",
+        "caseInsensitive": "Skiftlägesokänslig",
+        "truncateDirectory": "Vill du ta bort alla filer på denna server innan du utför denna åtgärd? Detta kan inte ångras.",
+        "rule": {
+          "invalidCharacters": "Innehåller tecken som inte är tillåtna här.",
+          "username": "3 till 48 tecken, endast bokstäver, siffror och understreck.",
+          "databaseName": "Högst 31 tecken, endast bokstäver, siffror och understreck.",
+          "databaseInstanceIdentifier": "2 till 23 tecken, endast bokstäver och siffror.",
+          "captchaSiteKey": "Endast bokstäver, siffror, bindestreck och understreck.",
+          "variableName": "Börjar med en gemen bokstav, följt av högst 63 gemener, siffror eller understreck.",
+          "hexColor": "En hexfärg, till exempel #1c7ed6.",
+          "devicePermissions": "Valfri kombination av r (läs), w (skriv) och m (mknod).",
+          "percentage": "En procentsats mellan 0 och 100.",
+          "imageSizes": "Storlekar som 512x512, flera separerade med mellanslag, eller any.",
+          "appPath": "En sökväg i panelen som börjar med ett snedstreck, till exempel /admin."
+        }
       },
       "table": {
+        "selectRow": "Markera rad",
         "pagination": {
-          "results": "Visar {start} till {end} av {total} resultat."
+          "results": "Visar {start} till {end} av {total} resultat.",
+          "perPage": "{count} / sida",
+          "perPageLabel": "Resultat per sida"
+        },
+        "empty": {
+          "title": "Inga objekt hittades",
+          "description": "Prova en annan sökning eller kom tillbaka när något har lagts till."
         },
         "columns": {
+          "id": "ID",
           "name": "Namn",
+          "author": "Skapare",
+          "type": "Typ",
+          "title": "Titel",
+          "enabled": "Aktiverad",
           "description": "Beskrivning",
           "username": "Användarnamn",
           "size": "Storlek",
           "lastUsed": "Senast Använd",
           "created": "Skapad",
+          "updated": "Uppdaterad",
           "actor": "Aktör",
           "event": "Händelse",
+          "ip": "IP",
           "when": "När",
           "command": "Kommando",
-          "notes": "Anteckningar"
+          "location": "Plats",
+          "node": "Nod",
+          "owner": "Ägare",
+          "added": "Tillagd",
+          "backupConfiguration": "Konfiguration för säkerhetskopior",
+          "status": "Status",
+          "allocation": "Allokering",
+          "notes": "Anteckningar",
+          "source": "Källa",
+          "target": "Mål",
+          "checksum": "Kontrollsumma",
+          "files": "Filer",
+          "server": "Server",
+          "address": "Adress",
+          "eggs": "Ägg",
+          "nodes": "Noder",
+          "servers": "Servrar",
+          "users": "Användare",
+          "databases": "Databaser",
+          "template": "Mall",
+          "version": "Version",
+          "host": "Värd"
         }
+      },
+      "bulkActions": {
+        "success": "{items} har {action}.",
+        "partial": "{successfulItems} har {action}. {failedItems} misslyckades.",
+        "successWithSkipped": "{items} har {action}. {skippedItems} hoppades över.",
+        "nothingToDo": "Inget i markeringen kan ändras med den åtgärden.",
+        "verb": {
+          "deleted": "raderats",
+          "removed": "tagits bort",
+          "triggered": "utlösts",
+          "locked": "låsts",
+          "unlocked": "låsts upp",
+          "moved": "flyttats",
+          "enabled": "aktiverats",
+          "disabled": "inaktiverats",
+          "attached": "kopplats",
+          "detached": "kopplats från",
+          "started": "startats",
+          "stopped": "stoppats",
+          "restarted": "startats om",
+          "killed": "tvångsstoppats"
+        }
+      },
+      "tabs": {
+        "general": "Allmänt"
+      },
+      "stat": {
+        "cpu": "CPU",
+        "cpuLoad": "CPU-belastning",
+        "memoryUsage": "Minnesanvändning",
+        "memoryLoad": "Minnesbelastning",
+        "diskUsage": "Diskanvändning",
+        "network": "Nätverk",
+        "inbound": "Inkommande",
+        "outbound": "Utgående",
+        "uptime": "Drifttid",
+        "resources": "Resurser",
+        "limit": "Gräns {limit}"
       },
       "badge": {
         "active": "Aktiv",
@@ -197,7 +709,51 @@
         "disabled": "Inaktiverad",
         "successful": "Lyckad",
         "failed": "Misslyckad",
-        "installed": "Installerad"
+        "installed": "Installerad",
+        "updateAvailable": "Uppdatering tillgänglig",
+        "systemBackup": "System",
+        "restarting": "Startar om"
+      },
+      "label": {
+        "noSubdirectories": "Inga underkataloger",
+        "page": "Sida {page}",
+        "emptyDirectory": "Katalogen är tom",
+        "ignored": "Ignoreras",
+        "partiallyIgnored": "Ignoreras delvis",
+        "showingFirstEntries": "Visar de första {count} posterna"
+      },
+      "databaseAgentHost": {
+        "deployment": {
+          "available": "Driftsättning aktiverad",
+          "nearlyFull": "Nästan full",
+          "full": "Ingen kapacitet",
+          "disabled": "Driftsättning inaktiverad",
+          "maintenance": "Under underhåll",
+          "typesDisabled": "Inga typer aktiverade",
+          "memoryUsage": "Minne: {used} / {limit}",
+          "memoryUsageUnlimited": "Minne: {used} används, ingen värdgräns",
+          "diskUsage": "Disk: {used} / {limit}",
+          "diskUsageUnlimited": "Disk: {used} används, ingen värdgräns"
+        }
+      },
+      "node": {
+        "deployment": {
+          "available": "Driftsättning aktiverad",
+          "nearlyFull": "Nästan full",
+          "full": "Ingen kapacitet",
+          "disabled": "Driftsättning inaktiverad",
+          "maintenance": "Under underhåll",
+          "memoryUsage": "Minne: {used} / {limit}",
+          "memoryUsageUnlimited": "Minne: {used} används, ingen nodgräns",
+          "diskUsage": "Disk: {used} / {limit}",
+          "diskUsageUnlimited": "Disk: {used} används, ingen nodgräns"
+        },
+        "allowedSources": {
+          "checking": "Kontrollerar nod",
+          "notAllowed": "Tillåts inte på noden",
+          "mountNotAllowed": "Nodens `allowed_mounts` omfattar inte monteringens källa, så wings hoppar över den när servern startas.",
+          "deviceNotAllowed": "Nodens `allowed_devices` omfattar inte enhetens källa (eller så är dess behörigheter ogiltiga), så wings hoppar över den när servern startas."
+        }
       },
       "server": {
         "noAllocation": "Ingen Allokering",
@@ -207,7 +763,29 @@
           "nodeMaintenance": "Noden är under underhåll",
           "restoringBackup": "Återställer Backup",
           "installing": "Installerar",
-          "installFailed": "Installationen misslyckades"
+          "installFailed": "Installationen misslyckades",
+          "backupRestoreFailed": "Återställningen misslyckades",
+          "resourcesUnavailable": "Resursanvändning ej tillgänglig"
+        }
+      },
+      "systemBackupPolicyRun": {
+        "state": {
+          "running": "Körs",
+          "cancelling": "Avbryter",
+          "cancelled": "Avbruten",
+          "succeeded": "Lyckades",
+          "partiallySucceeded": "Lyckades delvis",
+          "failed": "Misslyckades",
+          "nothingToBackUp": "Inget att säkerhetskopiera"
+        }
+      },
+      "systemBackupPolicyRunTarget": {
+        "state": {
+          "pending": "Väntar",
+          "running": "Körs",
+          "successful": "Lyckad",
+          "failed": "Misslyckades",
+          "skipped": "Överhoppad"
         }
       },
       "enum": {
@@ -221,6 +799,7 @@
         },
         "serverState": {
           "unknown": "Okänd",
+          "offline": "Offline",
           "running": "Kör",
           "starting": "Startar",
           "stopping": "Stoppas"
@@ -236,8 +815,47 @@
           "finished": "Avslutad",
           "failed": "Misslyckad"
         },
+        "backupRetentionRule": {
+          "count": "Senaste",
+          "days": "Nyligen",
+          "daily": "Dagligen",
+          "weekly": "Varje vecka",
+          "monthly": "Varje månad",
+          "yearly": "Varje år"
+        },
+        "serverBackupKind": {
+          "server": "Server",
+          "databaseInstance": "Databas"
+        },
+        "systemBackupPolicyRunTargetStatus": {
+          "pending": "Väntar",
+          "dispatched": "Skickad",
+          "skipped": "Överhoppad",
+          "failed": "Misslyckades"
+        },
+        "systemBackupPolicyRunTargetReason": {
+          "nodeMaintenance": "Noden är under underhåll",
+          "backupConfigurationMaintenance": "Säkerhetskopieringens konfiguration är under underhåll",
+          "databaseAgentHostMaintenance": "Databasagentvärden är under underhåll",
+          "databaseInstanceStopped": "Databasinstansen körs inte",
+          "serverBusy": "Servern är upptagen (installerar, återställer eller överförs)",
+          "metadataFailed": "Kunde inte hämta säkerhetskopians metadata",
+          "noBackupConfiguration": "Ingen konfiguration för säkerhetskopior",
+          "unsupportedBackupDisk": "Konfigurationen stöder inte säkerhetskopiering av databaser",
+          "targetRemoved": "Togs bort innan den säkerhetskopierades",
+          "createFailed": "Säkerhetskopian kunde inte skapas",
+          "policyDisabled": "Policyn är inaktiverad",
+          "superseded": "Nästa schemalagda körning startade först",
+          "cancelled": "Körningen avbröts"
+        },
+        "serverFirewallRuleAction": {
+          "allow": "Tillåt",
+          "deny": "Neka"
+        },
         "connectionStatus": {
-          "connected": "Ansluten"
+          "connected": "Ansluten",
+          "connecting": "Ansluter...",
+          "offline": "Offline"
         },
         "serverAutoStartBehavior": {
           "always": "Alltid",
@@ -248,14 +866,32 @@
           "started": "Startad",
           "stopped": "Stoppad",
           "restarted": "Omstartad",
-          "killed": "Dödad"
+          "killed": "Dödad",
+          "suspended": "Suspenderade",
+          "unsuspended": "Hävde suspenderingen av",
+          "clearedState": "Rensade statusen för",
+          "deleted": "Raderade"
+        },
+        "compressionLevel": {
+          "bestSpeed": "Högsta hastighet",
+          "goodSpeed": "Bra hastighet",
+          "goodCompression": "Bra komprimering",
+          "bestCompression": "Bästa komprimering"
         }
       },
       "unlimited": "Obegränsad",
+      "readOnly": "Skrivskyddad",
+      "na": "Ej tillämpligt",
       "never": "Aldrig",
+      "none": "Ingen",
+      "unknown": "Okänd",
+      "moreItems": "+{count} till",
       "yes": "Ja",
       "no": "Nej",
       "web": "Webb",
+      "default": "Standard",
+      "custom": "Anpassad",
+      "system": "System",
       "schedule": "Schema",
       "impersonatedBy": "Imiterad av {username}"
     },
