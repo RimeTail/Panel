@@ -3,17 +3,17 @@ import { Extension, ExtensionContext } from 'shared';
 import Anchor from '@/elements/typography/Anchor.tsx';
 import summit from './images/summit.webp';
 
-const navy: MantineColorsTuple = [
-  '#eaf2fb',
-  '#cbd9ea',
-  '#a3b6cc',
-  '#7088a5',
-  '#294261',
-  '#1b3352',
-  '#0f1f34',
-  '#07111f',
-  '#050c17',
-  '#030810',
+const night: MantineColorsTuple = [
+  '#e9eef4',
+  '#c9d2dd',
+  '#a0acba',
+  '#75818f',
+  '#2a323d',
+  '#1f2630',
+  '#131920',
+  '#0b0f14',
+  '#070a0e',
+  '#040609',
 ];
 
 const frost: MantineColorsTuple = [
@@ -57,11 +57,12 @@ class RimeTailTheme extends Extension {
 
   public initializeMantineTheme(_ctx: ExtensionContext): MantineThemeOverride {
     return {
-      colors: { dark: navy, blue: frost },
+      colors: { dark: night, blue: frost },
       primaryColor: 'blue',
       fontFamily: bodyFont,
-      headings: { fontFamily: displayFont },
+      headings: { fontFamily: displayFont, fontWeight: '600' },
       defaultRadius: 'md',
+      components: { ThemeIcon: { defaultProps: { variant: 'light', color: 'gray' } } },
     };
   }
 }

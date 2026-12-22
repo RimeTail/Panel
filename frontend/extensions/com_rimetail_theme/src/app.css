@@ -44,6 +44,8 @@
 
 :root:root {
   --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-weight-bold: 600;
+  font-variant-numeric: tabular-nums;
   --color-server-status-running: #5cc79a;
   --color-server-status-offline: #ef6b6b;
   --color-server-status-starting: #f2c14e;
@@ -51,14 +53,14 @@
 }
 
 :root:root[data-mantine-color-scheme='dark'] {
-  scrollbar-color: #294261 transparent;
+  scrollbar-color: #2a323d transparent;
   --mantine-color-blue-light: rgb(68 151 233 / 0.15);
   --mantine-color-blue-light-hover: rgb(68 151 233 / 0.22);
   --mantine-color-blue-outline-hover: rgb(68 151 233 / 0.08);
-  --mantine-color-dark-light: rgb(41 66 97 / 0.3);
-  --mantine-color-dark-light-hover: rgb(41 66 97 / 0.45);
+  --mantine-color-dark-light: rgb(42 50 61 / 0.4);
+  --mantine-color-dark-light-hover: rgb(42 50 61 / 0.6);
   --chart-grid-color: rgb(234 242 251 / 0.1);
-  --chart-tick-color: #a3b6cc;
+  --chart-tick-color: #a0acba;
   --chart-series-1: #64acf0;
   --chart-series-2: #f2c14e;
   --chart-series-3: #a99bf5;
@@ -78,7 +80,7 @@
   pointer-events: none;
   background-position: center bottom;
   background-size: cover;
-  opacity: 0.75;
+  opacity: 0.4;
 }
 
 .rimetail-auth-background ~ * {
@@ -88,4 +90,29 @@
 
 :root[data-mantine-color-scheme='light'] .rimetail-auth-background {
   opacity: 0.12;
+}
+
+#sidebar-content .mantine-Button-root.active,
+#sidebar-content .mantine-Button-root.active:hover {
+  background-color: light-dark(#e3ebf4, var(--mantine-color-dark-5));
+  border-color: transparent;
+  color: var(--mantine-color-text);
+}
+
+#sidebar-content .mantine-Button-root.active svg {
+  color: var(--mantine-color-anchor);
+}
+
+#sidebar-content .mantine-Divider-root[data-with-label] {
+  margin-block: 20px 4px;
+  padding-left: 18px;
+}
+
+#sidebar-content .mantine-Divider-label::before,
+#sidebar-content .mantine-Divider-label::after {
+  display: none;
+}
+
+.animate-pulse:not(.bg-server-status-starting, .bg-server-status-stopping, [data-icon^='hourglass']) {
+  animation: none;
 }
