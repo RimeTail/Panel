@@ -1,0 +1,74 @@
+name: RimeTail image
+
+on:
+  push:
+    branches: [rimetail]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: rimetail-image
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      IMAGE: ghcr.io/rimetail/panel
+      SQLX_OFFLINE: "true"
+      RUSTFLAGS: "-C target-feature=+crt-static"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 11
+          run_install: false
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:translations
+          pnpm build:ci
+
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30
+        with:
+          toolchain: stable
+          target: x86_64-unknown-linux-musl
+          cache: false
+          rustflags: ""
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: rimetail-musl
+
+      - name: Install cross
+        run: RUSTFLAGS="" cargo install cross --git https://github.com/cross-rs/cross --rev 8c1a8aa4b661711f4b7b6ac07c2e8929ce2f7d27 --locked
+
+      - name: Build panel
+        run: |
+          cross build --release --target x86_64-unknown-linux-musl -p panel-rs
+          install -D target/x86_64-unknown-linux-musl/release/panel-rs .docker/amd64/panel-rs
+
+      - name: Publish image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(sed -n 's/^package.version = "\(.*\)"/\1/p' Cargo.toml)
+          test -n "$version"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f docker/Dockerfile \
+            --build-arg TARGETPLATFORM=linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:latest" -t "$IMAGE:$version-${GITHUB_SHA::7}" .
+          docker push --all-tags "$IMAGE"
