@@ -555,10 +555,18 @@
           "login": "Logga in",
           "loginWith": "Logga in med {name}"
         },
+        "alert": {
+          "urlMismatch": "Applikationens URL matchar inte den aktuella URL:en. Förväntad: `{appUrl}`, aktuell: `{currentUrl}`."
+        },
         "login": {
           "error": {
             "usernameRequired": "Vänligen ange ett användarnamn",
-            "registrationDisabled": "Inget matchande konto kunde hittas och registreringen är för närvarande inaktiverad."
+            "registrationDisabled": "Inget matchande konto kunde hittas och registreringen är för närvarande inaktiverad.",
+            "userAlreadyExists": "Det finns redan ett konto med detta användarnamn eller denna e-postadress. Logga in på ett annat sätt först och anslut sedan leverantören under Konto → OAuth-länkar.",
+            "oauthFailed": "Inloggningen med leverantören misslyckades ({code}). Försök igen.",
+            "accountPasswordLoginDisabled": "Lösenordsinloggning är avstängd för det här kontot. Logga in med en säkerhetsnyckel eller något av alternativen nedan.",
+            "securityKeyRequired": "Det här kontot kräver tvåfaktorsautentisering. Logga in med en säkerhetsnyckel i stället.",
+            "passwordLoginDisabled": "Lösenordsinloggning är avstängd på den här panelen. Använd något av alternativen nedan."
           },
           "passkey": {
             "error": {
@@ -570,18 +578,25 @@
               "notSupportedType": "Din webbläsare eller enhet stöder inte denna typ av passnyckel.",
               "securityError": "Passnycklar kan endast användas via HTTPS och med en giltig domän.",
               "authenticatorError": "Något gick fel med autentiseraren.",
-              "constraintError": "Autentiseraren kunde inte uppfylla de obligatoriska begränsningarna."
+              "constraintError": "Autentiseraren kunde inte uppfylla de obligatoriska begränsningarna.",
+              "noUsernamelessKey": "Ingen passkey som kan användas utan användarnamn hittades på den här enheten. Om du har en som skapades utan \"Tillåt inloggning utan användarnamn\" anger du användarnamnet först, så fungerar den som vanligt."
             }
           },
           "step": {
             "username": {
               "title": "Logga in",
+              "subtitle": "Ange ditt användarnamn eller din e-postadress för att fortsätta",
+              "subtitleProviderOnly": "Välj en leverantör för att fortsätta",
+              "form": {
+                "usernameOrEmailPlaceholder": "Ditt användarnamn eller din e-postadress"
+              },
               "link": {
                 "forgotPassword": "Glömt lösenord",
                 "notRegistered": "Inte registrerad?",
                 "createAccount": "Skapa konto"
               },
               "button": {
+                "passkeyLogin": "Logga in med en passkey",
                 "oauthLogin": "OAuth-inloggning"
               }
             },
@@ -602,7 +617,8 @@
               "button": {
                 "signIn": "Logga in",
                 "forgotPassword": "Glömt lösenord"
-              }
+              },
+              "providerHint": "Registrerade du dig via en leverantör? Logga in med den i stället."
             },
             "totp": {
               "title": "Tvåfaktorsautentisering",
@@ -612,6 +628,16 @@
                 "verify": "Verifiera koden",
                 "useRecoveryCode": "Använd återställningskod",
                 "useTotp": "Använd TOTP"
+              }
+            },
+            "email": {
+              "subtitle": "Vi kan mejla dig en engångskod för att slutföra inloggningen.",
+              "enterCode": "Ange den sexsiffriga koden som vi skickade till din e-postadress",
+              "button": {
+                "useEmail": "Mejla mig en kod",
+                "sendCode": "Skicka kod",
+                "resend": "Skicka kod igen",
+                "resendIn": "Skicka kod igen ({seconds} s)"
               }
             },
             "totpRecovery": {
@@ -626,6 +652,13 @@
         "register": {
           "title": "Registrera",
           "subtitle": "Ange dina uppgifter för att registrera dig",
+          "form": {
+            "usernamePlaceholder": "Ditt användarnamn",
+            "emailPlaceholder": "du@example.com",
+            "firstNamePlaceholder": "Ditt förnamn",
+            "lastNamePlaceholder": "Ditt efternamn",
+            "passwordPlaceholder": "Ange ett starkt lösenord"
+          },
           "button": {
             "register": "Registrera"
           }
@@ -633,16 +666,32 @@
         "forgotPassword": {
           "title": "Glömt lösenord",
           "subtitle": "Ange din e-postadress för att få instruktioner om hur du resetar ditt lösenord",
+          "form": {
+            "emailPlaceholder": "du@example.com"
+          },
           "button": {
             "request": "Begär lösenordsåterställning"
           },
           "success": "Ett e-postmeddelande har skickats till dig med instruktioner om hur du resetar ditt lösenord."
         },
+        "verifyEmail": {
+          "title": "Verifiera e-post",
+          "success": "Din e-postadress **{email}** har verifierats.",
+          "failed": "Verifieringslänken är ogiltig eller har gått ut. Begär en ny och försök igen.",
+          "button": {
+            "continue": "Fortsätt"
+          }
+        },
         "resetPassword": {
           "title": "Återställ lösenord",
           "subtitle": "Ange ditt nya lösenord",
+          "form": {
+            "passwordPlaceholder": "Ange ett starkt lösenord",
+            "confirmPasswordPlaceholder": "Ange ditt lösenord igen"
+          },
           "button": {
-            "reset": "Återställ Lösenord"
+            "reset": "Återställ Lösenord",
+            "requestNewLink": "Begär en ny länk"
           },
           "toast": {
             "success": "Lösenordet har återställts."
@@ -655,20 +704,35 @@
       },
       "account": {
         "home": {
+          "empty": {
+            "title": "Inga servrar",
+            "description": "Kontot har inga servrar ännu. Servrar som skapas för kontot eller delas med det som underanvändare visas här."
+          },
+          "emptyGroup": "Gruppen är tom. Dra hit en server för att lägga till den.",
           "title": "Servrar",
           "tooltip": {
             "removeFromGroup": "Ta bort från gruppen",
             "addToGroup": "Lägg till i grupp",
+            "addServerToGroup": "Lägg till servrar i grupp",
             "groupActions": "Gruppadministrering",
             "noGroups": "Inga grupper tillgängliga att lägga till server i",
-            "noGroup": "Denna server är inte i någon grupp"
+            "noGroup": "Denna server är inte i någon grupp",
+            "foreign": "Servern ägs av en annan användare. Du har åtkomst till den som underanvändare eller administratör"
           },
           "tabs": {
             "groupedServers": {
               "title": "Grupperade servrar",
               "page": {
+                "empty": {
+                  "title": "Inga servergrupper",
+                  "description": "Varje server visas för sig. Skapa en grupp för att sortera servrar i avsnitt och ändra ordning genom att dra dem.",
+                  "descriptionReadOnly": "Varje server visas för sig."
+                },
                 "button": {
                   "createGroup": "Skapa grupp"
+                },
+                "tooltip": {
+                  "limitReached": "Du är begränsad till {max} servergrupper."
                 },
                 "modal": {
                   "createServerGroup": {
@@ -691,7 +755,33 @@
                     }
                   },
                   "addServerToGroup": {
-                    "noServers": "Alla servrar finns redan i den här gruppen."
+                    "title": "Lägg till servrar i {group}",
+                    "noServers": "Alla servrar finns redan i den här gruppen.",
+                    "toast": {
+                      "added": "{servers} har lagts till i gruppen."
+                    }
+                  },
+                  "removeServerFromGroup": {
+                    "title": "Bekräfta borttagning av server",
+                    "content": "Vill du verkligen ta bort **{server}** från **{group}**?",
+                    "toast": {
+                      "removed": "Servern har tagits bort från gruppen."
+                    }
+                  }
+                },
+                "drag": {
+                  "blocked": {
+                    "alreadyInGroup": {
+                      "title": "Finns redan i den här gruppen",
+                      "description": "Servern ingår redan i {group}."
+                    },
+                    "groupFull": {
+                      "title": "Gruppen är full",
+                      "description": "En grupp kan inte innehålla fler än {max} servrar."
+                    }
+                  },
+                  "toast": {
+                    "moved": "Servern har flyttats till {group}."
                   }
                 }
               }
@@ -722,28 +812,58 @@
             "groupActions": "Gruppåtgärder"
           }
         },
+        "admin": {
+          "title": "Admin"
+        },
         "account": {
           "title": "Konto",
           "alert": {
             "requireTwoFactor": {
-              "title": "Tvåfaktorsautentisering krävs"
+              "title": "Tvåfaktorsautentisering krävs",
+              "description": "Tvåfaktorsautentisering krävs för ditt konto. Konfigurera någon av följande metoder för att fortsätta använda panelen: {methods}.",
+              "descriptionNoMethods": "Tvåfaktorsautentisering krävs för ditt konto, men ingen av de godkända metoderna är tillgänglig just nu. Kontakta en administratör."
+            },
+            "verifyEmail": {
+              "title": "E-postverifiering krävs",
+              "description": "Verifiera **{email}** för att fortsätta använda panelen. Leta efter verifieringslänken i din inkorg.",
+              "sent": "Verifieringsmejl har skickats till {email}.",
+              "button": {
+                "resend": "Skicka verifieringsmejl igen"
+              }
+            },
+            "frozen": {
+              "title": "Kontot är fryst",
+              "description": "Ditt konto har frysts. Du kan inte göra ändringar i kontot förrän det har låsts upp. Kontakta en administratör för mer information."
             }
           },
           "containers": {
             "password": {
               "title": "Lösenord",
+              "button": {
+                "logOutOthers": "Logga ut andra"
+              },
               "toast": {
                 "updated": "Lösenord uppdaterat framgångsrikt."
               },
               "form": {
                 "newPassword": "Nytt Lösenord",
                 "confirmNewPassword": "Bekräfta Nytt Lösenord"
+              },
+              "modal": {
+                "logOutOtherSessions": {
+                  "title": "Logga ut andra sessioner",
+                  "content": "Ditt lösenord har uppdaterats. Vill du logga ut alla sessioner utom den du använder nu? Alla andra enheter som är inloggade på ditt konto måste logga in igen.",
+                  "toast": {
+                    "deleted": "{sessions} har raderats."
+                  }
+                }
               }
             },
             "email": {
               "title": "E-post",
               "toast": {
-                "updated": "E-post uppdaterat framgångsrikt."
+                "updated": "E-post uppdaterat framgångsrikt.",
+                "pending": "En bekräftelselänk har skickats till {email}. Adressen ändras när du öppnar den."
               },
               "form": {
                 "newEmail": "Ny E-post"
@@ -771,9 +891,63 @@
                 }
               },
               "button": {
-                "setupTwoFactor": "Konfigurera Tvåfaktorsautentisering"
+                "setupTwoFactor": "Konfigurera Tvåfaktorsautentisering",
+                "enableEmail": "Aktivera e-post",
+                "disableEmail": "Inaktivera e-post",
+                "securityKeys": "Säkerhetsnycklar"
               },
-              "twoFactorLastUsed": "Senast använd: {timestamp}"
+              "twoFactorLastUsed": "Senast använd: {timestamp}",
+              "none": "Ingen andra faktor är konfigurerad för ditt konto ännu.",
+              "requirementMet": "Ditt konto uppfyller tvåfaktorskravet.",
+              "requirementUnmet": "Ditt konto uppfyller inte tvåfaktorskravet ännu.",
+              "notAccepted": "Den här metoden räknas inte mot tvåfaktorskravet.",
+              "lastAcceptedMethod": "Det här är din enda metod som räknas mot kravet på tvåfaktorsautentisering. När den är borttagen kan du bara använda kontosidan tills du konfigurerar en annan godkänd metod.",
+              "enum": {
+                "twoFactorMethod": {
+                  "totp": "Autentiseringsapp",
+                  "securityKey": "Säkerhetsnyckel",
+                  "email": "E-post"
+                }
+              }
+            },
+            "emailTwoFactor": {
+              "toast": {
+                "disabled": "Tvåfaktor via e-post har inaktiverats."
+              },
+              "tooltip": {
+                "unavailable": "Tvåfaktor via e-post är inte tillgängligt eftersom panelen inte kan skicka kodmejlet just nu. Kontakta en administratör."
+              },
+              "modal": {
+                "enable": {
+                  "title": "Aktivera tvåfaktor via e-post",
+                  "description": "En engångskod skickas till **{email}** varje gång du loggar in. Alla med åtkomst till den inkorgen kan logga in som du."
+                },
+                "disable": {
+                  "title": "Inaktivera tvåfaktor via e-post",
+                  "description": "Om du inaktiverar tvåfaktor via e-post blir ditt konto mindre säkert."
+                }
+              }
+            },
+            "passwordLogin": {
+              "title": "Lösenordsinloggning",
+              "enabled": "Du kan logga in med ditt lösenord.",
+              "disabled": "Lösenordsinloggning är avstängd. Endast dina säkerhetsnycklar kan logga in dig.",
+              "toast": {
+                "updated": "Lösenordsinloggningen har uppdaterats."
+              },
+              "tooltip": {
+                "needsSecurityKey": "Lägg till en säkerhetsnyckel innan du stänger av lösenordsinloggning."
+              },
+              "modal": {
+                "disable": {
+                  "title": "Inaktivera lösenordsinloggning",
+                  "description": "Ditt lösenord kommer inte längre att fungera för inloggning någonstans, inklusive SFTP. Endast dina säkerhetsnycklar fungerar, så kontrollera att du kan använda en innan du fortsätter."
+                },
+                "enable": {
+                  "title": "Aktivera lösenordsinloggning",
+                  "description": "Du kommer att kunna logga in med ditt lösenord igen."
+                }
+              }
             },
             "account": {
               "title": "Kontodetaljer",
@@ -781,27 +955,50 @@
                 "updated": "Kontodetaljer uppdaterade framgångsrikt."
               }
             },
+            "preferences": {
+              "title": "Inställningar",
+              "form": {
+                "toastPosition": "Position för aviseringar",
+                "startOnGroupedServers": "Starta på sidan Grupperade servrar",
+                "redactAddresses": "Dölj serveradresser (i möjligaste mån, för skärmdelning)"
+              }
+            },
             "avatar": {
+              "title": "Avatar",
               "toast": {
                 "updated": "Avataren har uppdaterats.",
-                "removed": "Avatar borttagen framgångsrikt."
+                "removed": "Avatar borttagen framgångsrikt.",
+                "loadFailed": "Förhandsgranskningen kunde inte läsas in. Kontrollera att filen är en giltig bild."
+              },
+              "form": {
+                "avatar": "Avatar"
               }
             }
           }
         },
         "securityKeys": {
           "title": "Säkerhetsnycklar",
+          "subtitle": "{current} av högst {max} säkerhetsnycklar skapade.",
           "table": {
             "columns": {
               "credentialId": "Autentiserings-ID"
             }
           },
           "tooltip": {
-            "secureContextRequired": "Ett säkert sammanhang (HTTPS) krävs för att använda säkerhetsnycklar."
+            "secureContextRequired": "Ett säkert sammanhang (HTTPS) krävs för att använda säkerhetsnycklar.",
+            "limitReached": "Du är begränsad till {max} säkerhetsnycklar.",
+            "disabled": "Säkerhetsnycklar har inaktiverats av en administratör.",
+            "lastKeyPasswordLoginOff": "Det här är din sista säkerhetsnyckel och lösenordsinloggning är avstängd. Aktivera lösenordsinloggning på kontosidan innan du tar bort den.",
+            "lastKeyPasswordLoginDisabled": "Det här är din sista säkerhetsnyckel och lösenordsinloggning är inaktiverad på den här panelen. Om du tar bort den blir du utelåst."
+          },
+          "alert": {
+            "disabled": "Säkerhetsnycklar har inaktiverats av en administratör. Dina befintliga nycklar visas nedan och kan fortfarande tas bort, men de kan inte användas för inloggning och inga nya kan skapas."
           },
           "modal": {
             "createSecurityKey": {
               "title": "Skapa Säkerhetsnyckel",
+              "allowUsernamelessLogin": "Tillåt inloggning utan användarnamn",
+              "allowUsernamelessLoginDescription": "Sparar din passkey på enheten så att du kan välja den i en lista i stället för att skriva användarnamnet. Fysiska säkerhetsnycklar har begränsat utrymme och kan neka. Om det misslyckas stänger du av detta och försöker igen.",
               "toast": {
                 "created": "Säkerhetsnyckel skapad framgångsrikt.",
                 "aborted": "Skapande av säkerhetsnyckel avbrutet."
@@ -824,9 +1021,16 @@
         },
         "sessions": {
           "title": "Sessioner",
+          "button": {
+            "deleteOthers": "Logga ut andra"
+          },
+          "tooltip": {
+            "noOtherSessions": "Det finns inga andra sessioner att logga ut."
+          },
           "table": {
             "columns": {
-              "thisDevice": "Denna Enhet?"
+              "thisDevice": "Denna Enhet?",
+              "userAgent": "Webbläsare"
             }
           },
           "modal": {
@@ -836,6 +1040,13 @@
               "toast": {
                 "deleted": "Session borttagen framgångsrikt."
               }
+            },
+            "deleteOtherSessions": {
+              "title": "Bekräfta radering av sessioner",
+              "content": "Vill du verkligen logga ut alla sessioner utom den du använder nu? Alla andra enheter som är inloggade på ditt konto måste logga in igen.",
+              "toast": {
+                "deleted": "{sessions} har raderats."
+              }
             }
           }
         },
@@ -844,6 +1055,30 @@
           "subtitle": "Använd dessa kortkommandon för att navigera och interagera med panelen mer effektivt.",
           "detectedMac": "macOS upptäckt",
           "detectedWindows": "Windows/Linux upptäckt",
+          "label": {
+            "disabled": "Inaktiverad",
+            "modified": "Ändrad",
+            "recording": "Tryck på tangenter..."
+          },
+          "button": {
+            "rebind": "Ändra tangent",
+            "resetAll": "Återställ alla",
+            "copy": "Kopiera alla",
+            "paste": "Klistra in"
+          },
+          "toast": {
+            "imported": "Uppdaterade {shortcuts}.",
+            "importedNone": "Inga kortkommandon ändrades.",
+            "importErrors": "Ignorerade {unknown} och {invalid}.",
+            "resetAll": "Alla kortkommandon har återställts till standard.",
+            "conflict": "Tangentkombinationen används även av: {shortcuts}."
+          },
+          "general": {
+            "title": "Allmänt",
+            "undo": "Ångra den senaste åtgärden",
+            "quickActions": "Öppna snabbåtgärder",
+            "save": "Spara det aktuella formuläret"
+          },
           "fileManager": {
             "title": "Filhanteraren",
             "selectAll": "Välj alla filer",
@@ -857,20 +1092,31 @@
             "moveDownSelection": "Flytta ner vald fil",
             "renameFile": "Döp om fil",
             "deselectAll": "Avmarkera alla filer",
-            "deleteFiles": "Ta bort valda filer"
+            "deleteFiles": "Ta bort valda filer",
+            "closeEditorTab": "Stäng den aktiva redigerarfliken",
+            "nextEditorTab": "Nästa redigerarflik",
+            "previousEditorTab": "Föregående redigerarflik",
+            "increaseEditorFontSize": "Öka redigerarens teckenstorlek",
+            "decreaseEditorFontSize": "Minska redigerarens teckenstorlek",
+            "resetEditorFontSize": "Återställ redigerarens teckenstorlek"
           },
           "table": {
             "title": "Tabellnavigering",
             "previousPage": "Föregående sida",
             "nextPage": "Nästa sida",
             "firstPage": "örsta sida",
-            "lastPage": "Sista sida"
+            "lastPage": "Sista sida",
+            "selectAll": "Markera alla rader",
+            "deselectAll": "Avmarkera alla rader"
           },
           "console": {
             "title": "Serverkonsol",
             "searchContent": "Sök i konsolens utdata",
             "previousCommand": "Föregående kommando i historik",
-            "nextCommand": "Nästa kommando i historik"
+            "nextCommand": "Nästa kommando i historik",
+            "increaseFontSize": "Öka konsolens teckenstorlek",
+            "decreaseFontSize": "Minska konsolens teckenstorlek",
+            "resetFontSize": "Återställ konsolens teckenstorlek"
           },
           "serverList": {
             "selectServer": "Håll S nedtryckt och klicka för att välja/avmarkera server"
@@ -878,6 +1124,10 @@
         },
         "sshKeys": {
           "title": "SSH-nycklar",
+          "subtitle": "{current} av högst {max} SSH-nycklar skapade.",
+          "tooltip": {
+            "limitReached": "Du är begränsad till {max} SSH-nycklar."
+          },
           "table": {
             "columns": {
               "fingerprint": "Fingeravtryck"
@@ -908,6 +1158,10 @@
                 "created": "{sshKeys} skapade."
               }
             },
+            "deleteSshKeys": {
+              "title": "Bekräfta radering av SSH-nycklar",
+              "content": "Vill du verkligen radera **{sshKeys}** från ditt konto?"
+            },
             "deleteSshKey": {
               "title": "Bekräfta borttagning av SSH-nyckel",
               "content": "Är du säker på att du vill ta bort **{name}** från ditt konto?",
@@ -919,6 +1173,39 @@
         },
         "commandSnippets": {
           "title": "Kommandosnuttar",
+          "subtitle": "{current} av högst {max} kommandosnuttar skapade.",
+          "tooltip": {
+            "limitReached": "Du är begränsad till {max} kommandosnuttar."
+          },
+          "table": {
+            "columns": {
+              "appliesTo": "Gäller för"
+            }
+          },
+          "form": {
+            "eggsPlaceholder": "Välj ägg",
+            "matcher": "Gäller för",
+            "matcherDescription": "Avgör vilka servrar kommandosnutten är tillgänglig på, utifrån deras ägg.",
+            "matcherType": "Matchningstyp"
+          },
+          "matcher": {
+            "allMustMatch": "Alla matchare måste matcha:",
+            "anyMustMatch": "Någon matchare måste matcha:",
+            "mustNotMatch": "Matcharen får inte matcha:"
+          },
+          "button": {
+            "addMatcher": "Lägg till matchare"
+          },
+          "enum": {
+            "matcherType": {
+              "never": "Aldrig (inte tillgänglig någonstans)",
+              "all": "Alla (tillgänglig på alla servrar)",
+              "and": "OCH (alla måste matcha)",
+              "or": "ELLER (någon måste matcha)",
+              "not": "INTE (får inte matcha)",
+              "eggs": "Ägg"
+            }
+          },
           "modal": {
             "createCommandSnippet": {
               "title": "Skapa kommandosnutt",
@@ -932,11 +1219,21 @@
                 "updated": "Kommandosnutt uppdaterad."
               }
             },
+            "deleteCommandSnippets": {
+              "title": "Bekräfta radering av kommandosnuttar",
+              "content": "Vill du verkligen radera **{commandSnippets}** från ditt konto?"
+            },
             "deleteCommandSnippet": {
               "title": "Bekräfta borttagning av kommandosnutt",
               "content": "Är du säker på att du vill ta bort **{name}** från ditt konto?",
               "toast": {
                 "removed": "Kommandosnutt borttagen."
+              }
+            },
+            "duplicateCommandSnippet": {
+              "title": "Duplicera kommandosnutt",
+              "toast": {
+                "duplicated": "Kommandosnutten har duplicerats."
               }
             }
           }
@@ -952,7 +1249,28 @@
               "providerName": "Leverantörens namn"
             }
           },
+          "alert": {
+            "lastLoginMethod": {
+              "title": "OAuth är ditt enda sätt att logga in",
+              "description": "Ditt konto har varken lösenord eller säkerhetsnyckel, så minst en OAuth-länk måste finnas kvar. {passwordLink} för att kunna ta bort den.",
+              "passwordLink": "Ange ett lösenord för ditt konto"
+            }
+          },
+          "tooltip": {
+            "lastLoginMethod": "Det här är ditt sista sätt att logga in. Ange ett lösenord för kontot innan du tar bort det.",
+            "notManageable": "Leverantören tillåter inte att du själv tar bort anslutningen. Kontakta en administratör.",
+            "notLinkable": "En administratör har stängt av möjligheten att ansluta till leverantören från den här sidan.",
+            "nothingToConnect": "Det finns inga andra leverantörer du kan ansluta till."
+          },
           "modal": {
+            "deleteOAuthLinks": {
+              "title": "Bekräfta radering av OAuth-länkar",
+              "content": "Vill du verkligen radera **{oauthLinks}** från ditt konto?",
+              "alert": {
+                "skipped": "{oauthLinks} hoppas över. Länkar till leverantörer som inte tillåter bortkoppling kan inte tas bort.",
+                "keptLast": "En länk behålls eftersom den är ditt sista sätt att logga in. Ange ett lösenord för kontot för att ta bort den."
+              }
+            },
             "deleteOAuthLink": {
               "title": "Bekräfta borttagning av OAuth-länk",
               "content": "Är du säker på att du vill ta bort **{provider}**-anslutningen från ditt konto?",
@@ -964,8 +1282,14 @@
         },
         "apiKeys": {
           "title": "API-nycklar",
+          "subtitle": "{current} av högst {max} API-nycklar skapade.",
           "button": {
-            "apiDocumentation": "API dokumentation"
+            "apiDocumentation": "API dokumentation",
+            "copyUuid": "Kopiera UUID"
+          },
+          "tooltip": {
+            "limitReached": "Du är begränsad till {max} API-nycklar.",
+            "keyStartOnly": "Endast början av nyckeln visas. Hela nyckeln visas bara en gång när den skapas eller återskapas."
           },
           "table": {
             "columns": {
@@ -973,6 +1297,10 @@
               "permissions": "Användar-/Server-/Admin-behörigheter",
               "expires": "Upphör att gälla"
             }
+          },
+          "toast": {
+            "enabled": "API-nyckeln har aktiverats.",
+            "disabled": "API-nyckeln har inaktiverats."
           },
           "modal": {
             "createApiKey": {
@@ -987,6 +1315,12 @@
                 "updated": "API-nyckel uppdaterad."
               }
             },
+            "duplicateApiKey": {
+              "title": "Duplicera API-nyckel",
+              "toast": {
+                "duplicated": "API-nyckeln har duplicerats."
+              }
+            },
             "recreateApiKey": {
               "title": "Återskapa API-nyckel",
               "content": "Återskapandet av en API-nyckel kommer att generera en ny nyckel och ogiltigförklara den gamla. Är du säker på att du vill återskapa API-nyckeln **{name}**?",
@@ -994,12 +1328,22 @@
                 "recreated": "API-nyckel återskapad."
               }
             },
+            "deleteApiKeys": {
+              "title": "Bekräfta radering av API-nycklar",
+              "content": "Vill du verkligen radera **{apiKeys}** från ditt konto?"
+            },
             "deleteApiKey": {
               "title": "Bekräfta borttagning av API-nyckel",
               "content": "Är du säker på att du vill ta bort **{name}** från ditt konto?",
               "toast": {
                 "removed": "API-nyckel borttagen."
               }
+            },
+            "apiKeyToken": {
+              "titleCreated": "API-nyckel skapad",
+              "titleRecreated": "API-nyckel återskapad",
+              "descriptionCreated": "Din nya API-nyckel har skapats. Kopiera den nu, eftersom den inte visas igen.",
+              "descriptionRecreated": "Din API-nyckel har återskapats. Kopiera den nya nyckeln nu, eftersom den inte visas igen."
             }
           },
           "form": {
@@ -1007,6 +1351,36 @@
             "userPermissions": "Användarbehörigheter",
             "serverPermissions": "Serverbehörigheter",
             "adminPermissions": "Adminbehörigheter"
+          },
+          "create": {
+            "title": "Skapa API-nyckel",
+            "subtitle": "En applikation begär att en API-nyckel skapas för ditt konto.",
+            "alert": {
+              "adminPermissions": "API-nyckeln begär **adminbehörigheter**. Alla som har nyckeln kan utföra administrativa åtgärder på panelen i ditt namn. Fortsätt bara om du litar helt på applikationen.",
+              "callbackUrl": "När den nya API-nyckeln har skapats skickas den till **{url}**.",
+              "limitReached": "Du har redan det högsta antalet, **{max}**, API-nycklar. Radera en under API-nycklar innan du skapar en ny.",
+              "droppedPermissions": "Applikationen bad också om dessa behörigheter, som är okända eller inte tillgängliga för ditt konto och därför inte beviljas: {permissions}"
+            },
+            "noPermissions": "API-nyckeln får inga behörigheter.",
+            "keyCreated": "Din nya API-nyckel har skapats. Kopiera den nu, eftersom den inte visas igen.",
+            "button": {
+              "goToApiKeys": "Gå till API-nycklar"
+            }
+          },
+          "update": {
+            "title": "Uppdatera API-nyckel",
+            "subtitle": "En applikation begär ändringar av behörigheterna för en av dina API-nycklar.",
+            "alert": {
+              "replaceMode": "Begäran **ersätter** API-nyckelns behörigheter. Behörigheter markerade som borttagna återkallas.",
+              "callbackUrl": "Efter uppdateringen skickas du tillbaka till **{url}**."
+            },
+            "badge": {
+              "added": "Tillagd",
+              "existing": "Beviljad",
+              "removed": "Borttagen"
+            },
+            "noChanges": "Begäran ändrar inte API-nyckelns behörigheter.",
+            "keyUpdated": "API-nyckelns behörigheter har uppdaterats."
           }
         },
         "activity": {
