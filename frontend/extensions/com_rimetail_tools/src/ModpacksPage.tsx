@@ -10,6 +10,7 @@ import updateDockerImage from '@/api/server/startup/updateDockerImage.ts';
 import updateVariables from '@/api/server/startup/updateVariables.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
+import EmptyState from '@/elements/feedback/EmptyState.tsx';
 import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Select from '@/elements/input/Select.tsx';
@@ -21,7 +22,7 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { fetchPackVersions, type ModrinthProject, searchModpacks } from './modrinth.ts';
 import ProjectBrowser from './ProjectBrowser.tsx';
-import { javaFor, pickJavaImage } from './software.ts';
+import { isModpackEgg, javaFor, pickJavaImage } from './software.ts';
 import { useText } from './text.ts';
 
 const MODS_DIRECTORY = 'mods';
@@ -59,6 +60,7 @@ function InstallPackModal({
     if (!selected) return;
 
     setInstalling(true);
+    let removedMods = false;
     try {
       const java = javaFor(selected.game_versions.at(-1) ?? '');
       const image = pickJavaImage(server.egg.dockerImages, java);
@@ -73,8 +75,11 @@ function InstallPackModal({
         { envVariable: 'VERSION_ID', value: selected.id },
       ]);
       if (!wipe) {
-        const [mods] = await statFiles(server.uuid, '/', [MODS_DIRECTORY]).catch(() => []);
-        if (mods) await deleteFiles(server.uuid, '/', [MODS_DIRECTORY]);
+        const [mods] = await statFiles(server.uuid, '/', [MODS_DIRECTORY]);
+        if (mods) {
+          await deleteFiles(server.uuid, '/', [MODS_DIRECTORY]);
+          removedMods = true;
+        }
       }
       await installServer(server.uuid, { truncateDirectory: wipe, startOnCompletion: false });
       addToast(text('packInstalling', { name: project.title }), 'success');
@@ -82,6 +87,7 @@ function InstallPackModal({
       updateServer({ status: 'installing' });
     } catch (error) {
       addToast(httpErrorToHuman(error), 'error');
+      if (removedMods) addToast(text('modsInTrash'), 'warning');
       setInstalling(false);
     }
   };
@@ -144,7 +150,16 @@ function InstallPackModal({
 export default function ModpacksPage() {
   const text = useText();
   const canInstall = useServerCan(['startup.update', 'settings.install', 'files.read', 'files.delete'], false);
+  const supported = useServerStore((state) => isModpackEgg(state.server.egg.name));
   const [choice, setChoice] = useState<{ project: ModrinthProject; gameVersion: string | null } | null>(null);
+
+  if (!supported) {
+    return (
+      <ServerContentContainer title={text('modpacks')}>
+        <EmptyState icon={faBoxOpen} title={text('unsupported')} description={text('unsupportedPageHint')} />
+      </ServerContentContainer>
+    );
+  }
 
   return (
     <ServerContentContainer title={text('modpacks')}>

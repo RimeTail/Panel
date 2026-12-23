@@ -71,7 +71,7 @@ export function groupWorlds(names: string[], activeName: string): World[] {
 }
 
 async function readProperties(uuid: string): Promise<string> {
-  const [file] = await statFiles(uuid, '/', [PROPERTIES_FILE.slice(1)]).catch(() => []);
+  const [file] = await statFiles(uuid, '/', [PROPERTIES_FILE.slice(1)]);
 
   return file?.file ? (await getFileContent(uuid, PROPERTIES_FILE)).text() : '';
 }
@@ -164,10 +164,10 @@ export async function uploadWorld(
   onProgress: (percent: number) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const [existing] = await statFiles(uuid, '/', [name]).catch(() => []);
+  const [existing] = await statFiles(uuid, '/', [name]);
   if (existing) throw new Error(`${name} already exists.`);
 
-  const [leftover] = await statFiles(uuid, '/', [UPLOAD_DIRECTORY]).catch(() => []);
+  const [leftover] = await statFiles(uuid, '/', [UPLOAD_DIRECTORY]);
   if (leftover) await deleteFiles(uuid, '/', [UPLOAD_DIRECTORY], true);
   await createDirectory(uuid, '/', UPLOAD_DIRECTORY);
 
@@ -179,7 +179,9 @@ export async function uploadWorld(
     for (let offset = 0; offset < file.size;) {
       const chunk = file.slice(offset, offset + CHUNK_BYTES);
       const isLast = offset + chunk.size >= file.size;
-      offset = await patchUploadChunk(target, chunk, offset, file.size, isLast, signal);
+      const received = await patchUploadChunk(target, chunk, offset, file.size, isLast, signal);
+      if (received <= offset) throw new Error('The upload stopped. Try again.');
+      offset = received;
       onProgress(Math.round((offset / file.size) * 100));
     }
 
@@ -193,8 +195,9 @@ export async function uploadWorld(
     }
 
     const folders = await listFolders(uuid, root);
-    const [world] = groupWorlds(await keepWorldFolders(uuid, root, folders), '');
+    const [world, ...others] = groupWorlds(await keepWorldFolders(uuid, root, folders), '');
     if (!world) throw new Error('No level.dat found. The archive must contain a world folder.');
+    if (others.length > 0) throw new Error('The archive contains more than one world. Upload them one at a time.');
 
     const moves = [world.name, ...DIMENSION_SUFFIXES.map((suffix) => world.name + suffix)]
       .filter((folder) => folders.includes(folder))

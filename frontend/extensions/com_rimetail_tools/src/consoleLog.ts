@@ -12,8 +12,8 @@ const ANALYSE_URL = 'https://api.mclo.gs/1/analyse';
 const MAX_UPLOAD_LINES = 25_000;
 
 const timestampPattern = /^\s*(?:>\s*)?\[?(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d/;
-const errorPattern = /[[/ ](?:ERROR|SEVERE|FATAL)\b[^\]]*\]|^(?:Error|Exception in thread)\b/;
-const warningPattern = /[[/ ](?:WARN|WARNING)\b[^\]]*\]|^(?:WARNING|WARN)\b/;
+const errorPattern = /[[/ ](?:ERROR|SEVERE|FATAL)\b[^[\]]*\]|^(?:Error|Exception in thread)\b/;
+const warningPattern = /[[/ ](?:WARN|WARNING)\b[^[\]]*\]|^(?:WARNING|WARN)\b/;
 const stackTracePattern =
   /^\s+at \S|^\s*\.\.\. \d+ more|^Caused by: |^\s*Suppressed: |^[\w$.]+(?:Exception|Error)(?::|$)/;
 
@@ -83,7 +83,7 @@ async function sendLog<T>(url: string, lines: string[]): Promise<T> {
 
 export async function uploadLog(lines: string[]): Promise<string> {
   const { url } = await sendLog<{ url?: string }>(UPLOAD_URL, lines);
-  if (!url) throw new Error('mclo.gs sent no link.');
+  if (!url?.startsWith('https://mclo.gs/')) throw new Error('mclo.gs sent no link.');
 
   return url;
 }

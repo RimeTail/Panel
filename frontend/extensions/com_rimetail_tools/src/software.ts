@@ -25,6 +25,7 @@ interface Download {
 
 const MARKER_FILE = '.rimetail-software.json';
 const INCOMING_FILE = '.rimetail-server.jar.download';
+const PREVIOUS_FILE = '.rimetail-server.jar.old';
 
 const paperAddons: AddonKind = { directory: 'plugins', loaders: ['paper', 'spigot', 'bukkit'] };
 const purpurAddons: AddonKind = { directory: 'plugins', loaders: ['purpur', 'paper', 'spigot', 'bukkit'] };
@@ -215,6 +216,29 @@ export async function readInstalledSoftware(uuid: string): Promise<InstalledSoft
   }
 }
 
+async function renameFile(uuid: string, from: string, to: string): Promise<void> {
+  const { renamed } = await renameFiles({ uuid, root: '/', files: [{ from, to }] });
+  if (renamed !== 1) throw new Error(`${from} could not be renamed to ${to}.`);
+}
+
+async function replaceServerFile(uuid: string, jarFile: string): Promise<void> {
+  const existing = await statFiles(uuid, '/', [jarFile, PREVIOUS_FILE]);
+  const hasCurrent = existing.some((entry) => entry.name === jarFile && entry.file);
+  if (hasCurrent) {
+    if (existing.some((entry) => entry.name === PREVIOUS_FILE)) await deleteFiles(uuid, '/', [PREVIOUS_FILE]);
+    await renameFile(uuid, jarFile, PREVIOUS_FILE);
+  }
+
+  try {
+    await renameFile(uuid, INCOMING_FILE, jarFile);
+  } catch (error) {
+    if (hasCurrent) await renameFile(uuid, PREVIOUS_FILE, jarFile);
+    throw error;
+  }
+
+  if (hasCurrent) await deleteFiles(uuid, '/', [PREVIOUS_FILE]).catch(() => undefined);
+}
+
 export async function installSoftware(
   uuid: string,
   jarFile: string,
@@ -228,12 +252,7 @@ export async function installSoftware(
   if (!incoming?.file || incoming.size === 0)
     throw new Error('The download is empty. The old server file is untouched.');
 
-  const [current] = await statFiles(uuid, '/', [jarFile]);
-  if (current?.file) await deleteFiles(uuid, '/', [jarFile]);
-
-  const { renamed } = await renameFiles({ uuid, root: '/', files: [{ from: INCOMING_FILE, to: jarFile }] });
-  if (renamed !== 1) throw new Error(`${INCOMING_FILE} could not be renamed to ${jarFile}.`);
-
+  await replaceServerFile(uuid, jarFile);
   await saveFileContent(uuid, `/${MARKER_FILE}`, JSON.stringify({ software, version } satisfies InstalledSoftware));
 
   return { java: download.java };

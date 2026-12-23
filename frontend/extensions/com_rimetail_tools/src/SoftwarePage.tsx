@@ -69,8 +69,9 @@ export default function SoftwarePage() {
   });
 
   useEffect(() => {
-    setVersion(versions.data?.[0] ?? null);
-  }, [versions.data]);
+    const running = installed.data?.software === software ? installed.data.version : null;
+    setVersion(versions.data?.find((candidate) => candidate === running) ?? versions.data?.[0] ?? null);
+  }, [versions.data, installed.data, software]);
 
   const stopped = powerState === 'offline';
   const targetName = `${softwareNames[software]} ${version ?? ''}`.trim();

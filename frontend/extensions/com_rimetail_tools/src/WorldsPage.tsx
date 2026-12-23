@@ -22,6 +22,7 @@ import { downloadUrl } from '@/lib/network/url.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
+import { hasWorlds } from './software.ts';
 import { useText } from './text.ts';
 import {
   activateWorld,
@@ -131,7 +132,8 @@ export default function WorldsPage() {
   const [deleting, setDeleting] = useState<World | null>(null);
   const [seed, setSeed] = useState('');
 
-  const worlds = useQuery({ queryKey: worldsKey(uuid), queryFn: () => listWorlds(uuid) });
+  const supported = useServerStore((state) => hasWorlds(state.server.egg.name));
+  const worlds = useQuery({ queryKey: worldsKey(uuid), queryFn: () => listWorlds(uuid), enabled: supported });
 
   const finish = async (message: string) => {
     await queryClient.invalidateQueries({ queryKey: worldsKey(uuid) });
@@ -155,6 +157,14 @@ export default function WorldsPage() {
       addToast(httpErrorToHuman(error), 'error');
     }
   };
+
+  if (!supported) {
+    return (
+      <ServerContentContainer title={text('worlds')}>
+        <EmptyState icon={faEarthEurope} title={text('unsupported')} description={text('unsupportedPageHint')} />
+      </ServerContentContainer>
+    );
+  }
 
   return (
     <ServerContentContainer

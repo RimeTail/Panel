@@ -82,8 +82,8 @@ function InstallModal({
 
     setInstalling(true);
     try {
-      const existing = await statFiles(uuid, `/${kind.directory}`, [file.filename]).catch(() => []);
-      if (existing.length > 0) {
+      const existing = await listAddonFiles(uuid, kind.directory);
+      if (existing.some(({ name }) => name === file.filename || name === file.filename + DISABLED_SUFFIX)) {
         addToast(text('replaceNotice', { name: file.filename }), 'warning');
         return;
       }
@@ -181,6 +181,12 @@ function InstalledAddons({ kind }: { kind: AddonKind }) {
     queryFn: () => listAddonFiles(uuid, kind.directory),
   });
 
+  const rename = async (from: string, to: string) => {
+    if (files.data?.some(({ name }) => name === to)) throw new Error(text('replaceNotice', { name: to }));
+    const { renamed } = await renameFiles({ uuid, root: `/${kind.directory}`, files: [{ from, to }] });
+    if (renamed !== 1) throw new Error(`${from} could not be renamed.`);
+  };
+
   const change = async (name: string, action: () => Promise<unknown>, message: string) => {
     setBusyFile(name);
     try {
@@ -233,13 +239,7 @@ function InstalledAddons({ kind }: { kind: AddonKind }) {
                   variant='default'
                   disabled={!canRename || busyFile !== null}
                   loading={busyFile === name}
-                  onClick={() =>
-                    change(
-                      name,
-                      () => renameFiles({ uuid, root, files: [{ from: name, to: target }] }),
-                      text('changedToast'),
-                    )
-                  }
+                  onClick={() => change(name, () => rename(name, target), text('changedToast'))}
                 >
                   {text(disabled ? 'enable' : 'disable')}
                 </Button>

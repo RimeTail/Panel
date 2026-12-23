@@ -31,6 +31,7 @@ const english = {
   noAddons: 'Vanilla has no plugins',
   noAddonsHint: 'Switch to Paper, Purpur, Folia or Fabric under Software first.',
   unsupported: 'Not available for this server type',
+  unsupportedPageHint: 'Use the Files page instead.',
   unsupportedHint: 'Change the version under Startup instead.',
   current: 'Current',
   softwareHint: 'Pick what the server runs on. Worlds, settings and plugins stay in place.',
@@ -77,6 +78,7 @@ const english = {
   memoryHint:
     'It crashed {count} times in the last {days} days because the memory was full. Lower the view distance or remove heavy plugins and mods. If that does not help, move to a bigger plan.',
   memoryUpgrade: 'See bigger plans',
+  modsInTrash: 'Your old mods are in the trash. You can restore them there.',
   worlds: 'Worlds',
   address: 'Address',
   addressTitle: 'Your own address',
@@ -145,6 +147,7 @@ const swedish: typeof english = {
   noAddons: 'Vanilla har inga plugins',
   noAddonsHint: 'Byt först till Paper, Purpur, Folia eller Fabric under Programvara.',
   unsupported: 'Finns inte för den här servertypen',
+  unsupportedPageHint: 'Använd sidan Filer i stället.',
   unsupportedHint: 'Ändra versionen under Uppstart i stället.',
   current: 'Nuvarande',
   softwareHint: 'Välj vad servern ska köra. Världar, inställningar och plugins finns kvar.',
@@ -191,6 +194,7 @@ const swedish: typeof english = {
   memoryHint:
     'Den har kraschat {count} gånger de senaste {days} dagarna för att minnet var fullt. Sänk siktavståndet eller ta bort tunga plugins och moddar. Hjälper inte det kan du byta till ett större paket.',
   memoryUpgrade: 'Se större paket',
+  modsInTrash: 'Dina gamla moddar ligger i papperskorgen. Du kan återställa dem där.',
   worlds: 'Världar',
   address: 'Adress',
   addressTitle: 'Din egen adress',
