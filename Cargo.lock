@@ -1577,15 +1577,19 @@ dependencies = [
  "anyhow",
  "async-trait",
  "axum",
+ "compact_str 0.10.0",
  "reqwest",
+ "rule-validator",
  "serde",
  "serde_json",
  "shared",
+ "sqlx",
  "tokio",
  "tracing",
  "utoipa",
  "utoipa-axum",
  "uuid",
+ "wings-api",
 ]
 
 [[package]]

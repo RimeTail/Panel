@@ -9,21 +9,30 @@ use std::time::Duration;
 
 mod dns;
 mod routes;
+mod split;
+mod split_routes;
 
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(600);
+const FOLLOW_INTERVAL: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
 pub struct ExtensionStruct;
 
 #[async_trait::async_trait]
 impl Extension for ExtensionStruct {
+    async fn initialize(&mut self, _state: State) {
+        split::register_handlers();
+    }
+
     async fn initialize_router(
         &mut self,
         state: State,
         builder: ExtensionRouteBuilder,
     ) -> ExtensionRouteBuilder {
         builder.add_client_server_api_router(|router| {
-            router.nest("/rimetail-subdomain", routes::router(&state))
+            router
+                .nest("/rimetail-subdomain", routes::router(&state))
+                .nest("/rimetail-split", split_routes::router(&state))
         })
     }
 
@@ -44,6 +53,13 @@ impl Extension for ExtensionStruct {
         _state: State,
         builder: BackgroundTaskBuilder,
     ) -> BackgroundTaskBuilder {
+        builder
+            .add_task("rimetail_split_follow", async |state: State| {
+                tokio::time::sleep(FOLLOW_INTERVAL).await;
+                split::follow_parents(&state).await
+            })
+            .await;
+
         if dns::Zone::configured().is_some() {
             builder
                 .add_task("rimetail_subdomain_cleanup", async |state: State| {
