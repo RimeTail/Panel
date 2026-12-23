@@ -1,7 +1,7 @@
 import { faMagnifyingGlassMinus, faMagnifyingGlassPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Slider } from '@mantine/core';
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
@@ -40,7 +40,7 @@ export default function IconCropModal({
 }) {
   const text = useText();
   const { addToast } = useToast();
-  const preview = useRef<HTMLCanvasElement>(null);
+  const [preview, setPreview] = useState<HTMLCanvasElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState<Position>({ x: 0, y: 0 });
   const [saving, setSaving] = useState(false);
@@ -54,7 +54,7 @@ export default function IconCropModal({
   const y = clamp(offset.y, (height - CROP_SIZE) / 2);
 
   useEffect(() => {
-    const context = preview.current?.getContext('2d');
+    const context = preview?.getContext('2d');
     if (!context) return;
     const visible = CROP_SIZE / scale;
     context.clearRect(0, 0, ICON_SIZE, ICON_SIZE);
@@ -71,7 +71,7 @@ export default function IconCropModal({
       ICON_SIZE,
       ICON_SIZE,
     );
-  }, [image, scale, width, height, x, y, pixelated]);
+  }, [preview, image, scale, width, height, x, y, pixelated]);
 
   const changeZoom = (value: number) => {
     const next = Math.min(Math.max(value, 1), MAX_ZOOM);
@@ -95,7 +95,7 @@ export default function IconCropModal({
     setSaving(true);
     try {
       const icon = await new Promise<Blob | null>((resolve) =>
-        preview.current ? preview.current.toBlob(resolve, 'image/png') : resolve(null),
+        preview ? preview.toBlob(resolve, 'image/png') : resolve(null),
       );
       if (!icon) throw new Error(text('iconUnreadable'));
       await onSave(icon);
@@ -166,7 +166,7 @@ export default function IconCropModal({
             {text('iconPreview')}
           </Text>
           <canvas
-            ref={preview}
+            ref={setPreview}
             width={ICON_SIZE}
             height={ICON_SIZE}
             className='size-16 rounded-sm'
