@@ -33,10 +33,25 @@ import {
 import ProjectBrowser from './ProjectBrowser.tsx';
 import { type AddonKind, addonsFor, hasSpigotPlugins, pullAndWait, readInstalledSoftware } from './software.ts';
 import { installedSoftwareKey } from './SoftwarePage.tsx';
-import { isTestedWith, type SpigotProject, searchSpigot, spigotDownload, spigotFileName } from './spigot.ts';
-import { useText } from './text.ts';
+import {
+  isTestedWith,
+  searchEverywhere,
+  searchSpigot,
+  type SpigotProject,
+  spigotDownload,
+  spigotFileName,
+} from './spigot.ts';
+import { type TextKey, useText } from './text.ts';
 
 const DISABLED_SUFFIX = '.disabled';
+
+type AddonSource = 'all' | 'modrinth' | 'spigot';
+
+const searchLabels: Record<AddonSource, TextKey> = {
+  all: 'searchEverywhere',
+  modrinth: 'searchAddons',
+  spigot: 'searchSpigot',
+};
 
 const addonFilesKey = (uuid: string, directory: string) => ['rimetail', 'addons', uuid, directory];
 
@@ -204,53 +219,56 @@ function SpigotInstallModal({
   );
 }
 
-function BrowseSpigot({ kind, defaultVersion }: { kind: AddonKind; defaultVersion: string | null }) {
+const isSpigotProject = (project: ModrinthProject): project is SpigotProject => 'testedVersions' in project;
+
+function BrowseAddons({
+  source,
+  kind,
+  defaultVersion,
+}: {
+  source: AddonSource;
+  kind: AddonKind;
+  defaultVersion: string | null;
+}) {
   const text = useText();
   const canInstall = useServerCan(['files.create', 'files.read'], false);
-  const [project, setProject] = useState<SpigotProject | null>(null);
-
-  return (
-    <>
-      <Text size='sm' c='dimmed' mb='sm'>
-        {text('spigotHint')}
-      </Text>
-      <ProjectBrowser
-        icon={faPuzzlePiece}
-        cacheKey='spigot'
-        defaultVersion={null}
-        canInstall={canInstall}
-        placeholder={text('searchSpigot')}
-        hasVersionFilter={false}
-        search={(query, _gameVersion, page, signal) => searchSpigot(query, page, signal)}
-        onInstall={(choice) => setProject(choice as SpigotProject)}
-      />
-      {project && (
-        <SpigotInstallModal
-          project={project}
-          kind={kind}
-          gameVersion={defaultVersion}
-          onClose={() => setProject(null)}
-        />
-      )}
-    </>
-  );
-}
-
-function BrowseAddons({ kind, defaultVersion }: { kind: AddonKind; defaultVersion: string | null }) {
-  const canInstall = useServerCan(['files.create', 'files.read'], false);
   const [choice, setChoice] = useState<{ project: ModrinthProject; gameVersion: string | null } | null>(null);
+  const close = () => setChoice(null);
+
+  const search = (query: string, gameVersion: string | null, page: number, signal: AbortSignal) => {
+    if (source === 'spigot') return searchSpigot(query, page, signal);
+    if (source === 'modrinth') return searchProjects(query, kind, gameVersion, page, signal);
+    return searchEverywhere(query, kind, gameVersion, page, signal);
+  };
 
   return (
     <>
+      {source !== 'modrinth' && (
+        <Text size='sm' c='dimmed' mb='sm'>
+          {text('spigotHint')}
+        </Text>
+      )}
       <ProjectBrowser
         icon={faPuzzlePiece}
-        cacheKey={kind.loaders.join()}
-        defaultVersion={defaultVersion}
+        cacheKey={`${source}:${kind.loaders.join()}`}
+        defaultVersion={source === 'spigot' ? null : defaultVersion}
         canInstall={canInstall}
-        search={(query, gameVersion, page, signal) => searchProjects(query, kind, gameVersion, page, signal)}
+        placeholder={text(searchLabels[source])}
+        hasVersionFilter={source !== 'spigot'}
+        search={search}
         onInstall={(project, gameVersion) => setChoice({ project, gameVersion })}
       />
-      {choice && <InstallModal {...choice} kind={kind} onClose={() => setChoice(null)} />}
+      {choice &&
+        (isSpigotProject(choice.project) ? (
+          <SpigotInstallModal
+            project={choice.project}
+            kind={kind}
+            gameVersion={choice.gameVersion ?? defaultVersion}
+            onClose={close}
+          />
+        ) : (
+          <InstallModal {...choice} kind={kind} onClose={close} />
+        ))}
     </>
   );
 }
@@ -367,13 +385,15 @@ function InstalledAddons({ kind }: { kind: AddonKind }) {
 export default function AddonsPage() {
   const text = useText();
   const server = useServerStore((state) => state.server);
-  const [view, setView] = useState<'modrinth' | 'spigot' | 'installed'>('modrinth');
+  const [view, setView] = useState<AddonSource | 'installed'>('all');
 
   const installed = useQuery({
     queryKey: installedSoftwareKey(server.uuid),
     queryFn: () => readInstalledSoftware(server.uuid),
   });
   const kind = addonsFor(server.egg.name, installed.data ?? null);
+  const hasSpigot = kind !== null && hasSpigotPlugins(kind);
+  const shown = hasSpigot || view === 'installed' ? view : 'modrinth';
 
   return (
     <ServerContentContainer
@@ -381,11 +401,12 @@ export default function AddonsPage() {
       contentRight={
         kind && (
           <SegmentedControl
-            value={view}
+            value={shown}
             onChange={(value) => setView(value as typeof view)}
             data={[
+              ...(hasSpigot ? [{ value: 'all', label: text('groupAll') }] : []),
               { value: 'modrinth', label: 'Modrinth' },
-              ...(hasSpigotPlugins(kind) ? [{ value: 'spigot', label: 'SpigotMC' }] : []),
+              ...(hasSpigot ? [{ value: 'spigot', label: 'SpigotMC' }] : []),
               { value: 'installed', label: text('installed') },
             ]}
           />
@@ -396,10 +417,13 @@ export default function AddonsPage() {
         <Spinner.Centered />
       ) : !kind ? (
         <EmptyState icon={faPuzzlePiece} title={text('noAddons')} description={text('noAddonsHint')} />
-      ) : view === 'spigot' && hasSpigotPlugins(kind) ? (
-        <BrowseSpigot kind={kind} defaultVersion={installed.data?.version ?? null} />
-      ) : view !== 'installed' ? (
-        <BrowseAddons key={kind.loaders.join()} kind={kind} defaultVersion={installed.data?.version ?? null} />
+      ) : shown !== 'installed' ? (
+        <BrowseAddons
+          key={`${shown}:${kind.loaders.join()}`}
+          source={shown}
+          kind={kind}
+          defaultVersion={installed.data?.version ?? null}
+        />
       ) : (
         <InstalledAddons kind={kind} />
       )}

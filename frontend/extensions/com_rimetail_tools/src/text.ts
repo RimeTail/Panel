@@ -114,6 +114,8 @@ const english = {
   deleteWorldTitle: 'Remove {name}?',
   trashWarning: 'It goes to the file trash, where it stays until the trash is cleared.',
   searchSpigot: 'Search SpigotMC',
+  searchEverywhere: 'Search Modrinth and SpigotMC',
+  sourceUnavailable: '{name} does not answer right now. Its plugins are missing here.',
   openPage: 'Open page',
   spigotHint:
     'Plugins from SpigotMC. Paid plugins and plugins hosted elsewhere open on their own page: download the .jar there and upload it under Files.',
@@ -329,6 +331,8 @@ const swedish: typeof english = {
   deleteWorldTitle: 'Ta bort {name}?',
   trashWarning: 'Den hamnar i papperskorgen och ligger kvar tills papperskorgen töms.',
   searchSpigot: 'Sök på SpigotMC',
+  searchEverywhere: 'Sök på Modrinth och SpigotMC',
+  sourceUnavailable: '{name} svarar inte just nu. Dess plugins saknas här.',
   openPage: 'Öppna sidan',
   spigotHint:
     'Plugins från SpigotMC. Betalda plugins och plugins som ligger någon annanstans öppnas på sin egen sida: ladda ner .jar-filen där och ladda upp den under Filer.',

@@ -105,6 +105,11 @@ export default function ProjectBrowser({
         <EmptyState icon={icon} title={text('noneFound')} description={text('noneFoundHint')} />
       ) : (
         <>
+          {results.data.unavailable && (
+            <Text size='sm' c='yellow' mb='sm'>
+              {text('sourceUnavailable', { name: results.data.unavailable })}
+            </Text>
+          )}
           <div className='grid grid-cols-1 xl:grid-cols-2 gap-3 mb-4'>
             {results.data.hits.map((hit) => (
               <Card key={hit.project_id} p='sm'>
@@ -127,6 +132,7 @@ export default function ProjectBrowser({
                     <Text size='xs' c='dimmed'>
                       {hit.author && `${text('by')} ${hit.author}, `}
                       {hit.downloads.toLocaleString()} {text('downloads')}
+                      {hit.source && `, ${hit.source}`}
                     </Text>
                   </div>
                   {hit.installable === false ? (

@@ -13,6 +13,7 @@ export interface ModrinthProject {
   icon_url: string | null;
   page_url?: string;
   installable?: boolean;
+  source?: string;
 }
 
 export interface ModrinthFile {
@@ -37,6 +38,7 @@ export interface ModrinthVersion {
 export interface SearchResult {
   hits: ModrinthProject[];
   total_hits: number;
+  unavailable?: string;
 }
 
 async function search(

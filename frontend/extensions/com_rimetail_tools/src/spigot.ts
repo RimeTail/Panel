@@ -1,4 +1,5 @@
-import { type ModrinthProject, PAGE_SIZE, type SearchResult } from './modrinth.ts';
+import type { AddonKind } from './software.ts';
+import { type ModrinthProject, PAGE_SIZE, type SearchResult, searchProjects } from './modrinth.ts';
 
 const API = 'https://api.spiget.org/v2';
 const FIELDS = 'id,name,tag,external,premium,file,icon,testedVersions,downloads';
@@ -19,6 +20,10 @@ export interface SpigotProject extends ModrinthProject {
   testedVersions: string[];
 }
 
+interface SpigotResult extends SearchResult {
+  hits: SpigotProject[];
+}
+
 function toProject(resource: SpigotResource): SpigotProject {
   return {
     project_id: String(resource.id),
@@ -34,7 +39,7 @@ function toProject(resource: SpigotResource): SpigotProject {
   };
 }
 
-export async function searchSpigot(query: string, page: number, signal: AbortSignal): Promise<SearchResult> {
+export async function searchSpigot(query: string, page: number, signal: AbortSignal): Promise<SpigotResult> {
   const parameters = new URLSearchParams({
     size: String(PAGE_SIZE),
     page: String(page),
@@ -73,3 +78,53 @@ export function spigotFileName(title: string): string {
 
 export const isTestedWith = (testedVersions: string[], gameVersion: string): boolean =>
   testedVersions.some((version) => gameVersion === version || gameVersion.startsWith(`${version}.`));
+
+const comparableTitle = (title: string): string =>
+  spigotFileName(title)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+export function mergeProjects(modrinth: ModrinthProject[], spigot: SpigotProject[], byDownloads: boolean) {
+  const known = new Set(modrinth.map((project) => comparableTitle(project.title)));
+  const lists = [
+    modrinth.map((project) => ({ ...project, source: 'Modrinth' })),
+    spigot
+      .filter((project) => !known.has(comparableTitle(project.title)))
+      .map((project) => ({ ...project, source: 'SpigotMC' })),
+  ];
+  if (byDownloads) return lists.flat().sort((left, right) => right.downloads - left.downloads);
+
+  const longest = Math.max(...lists.map((list) => list.length));
+
+  return Array.from({ length: longest }, (_, index) => lists.flatMap((list) => list.slice(index, index + 1))).flat();
+}
+
+export async function searchEverywhere(
+  query: string,
+  kind: AddonKind,
+  gameVersion: string | null,
+  page: number,
+  signal: AbortSignal,
+): Promise<SearchResult> {
+  const [modrinth, spigot] = await Promise.allSettled([
+    searchProjects(query, kind, gameVersion, page, signal),
+    searchSpigot(query, page, signal),
+  ]);
+  signal.throwIfAborted();
+  if (modrinth.status === 'rejected' && spigot.status === 'rejected') throw modrinth.reason;
+
+  const spigotHits = spigot.status === 'fulfilled' ? spigot.value.hits : [];
+
+  return {
+    hits: mergeProjects(
+      modrinth.status === 'fulfilled' ? modrinth.value.hits : [],
+      gameVersion ? spigotHits.filter((project) => isTestedWith(project.testedVersions, gameVersion)) : spigotHits,
+      !query,
+    ),
+    total_hits: Math.max(
+      modrinth.status === 'fulfilled' ? modrinth.value.total_hits : 0,
+      spigot.status === 'fulfilled' ? spigot.value.total_hits : 0,
+    ),
+    unavailable: modrinth.status === 'rejected' ? 'Modrinth' : spigot.status === 'rejected' ? 'SpigotMC' : undefined,
+  };
+}
