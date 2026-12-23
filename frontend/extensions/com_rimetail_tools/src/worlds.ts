@@ -19,7 +19,7 @@ export interface World {
 
 type Socket = NonNullable<ServerStore['socketInstance']>;
 
-const PROPERTIES_FILE = '/server.properties';
+export const PROPERTIES_FILE = '/server.properties';
 const UPLOAD_DIRECTORY = '.rimetail-world-upload';
 const DIMENSION_SUFFIXES = ['_nether', '_the_end'];
 const CHUNK_BYTES = 8 * 1024 * 1024;
@@ -37,14 +37,28 @@ export const suggestWorldName = (fileName: string): string =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 64) || 'world';
 
+const propertyEscapes: Record<string, string> = { n: '\n', r: '\r', t: '\t', f: '\f' };
+
+const decodeProperty = (value: string): string =>
+  value.replace(/\\(?:u([0-9a-fA-F]{4})|(.))/g, (_match, code: string | undefined, character: string) =>
+    code ? String.fromCharCode(Number.parseInt(code, 16)) : (propertyEscapes[character] ?? character),
+  );
+
+const encodeProperty = (value: string): string =>
+  value
+    .replaceAll('\\', '\\\\')
+    .replace(/\r?\n|\r/g, '\\n')
+    .replace(/^ /, '\\ ')
+    .replace(/[^\x20-\x7e]/g, (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
 export function readProperty(content: string, key: string): string | null {
   const line = content.split(/\r?\n/).find((candidate) => candidate.startsWith(`${key}=`));
 
-  return line ? line.slice(key.length + 1).trim() : null;
+  return line ? decodeProperty(line.slice(key.length + 1).trimStart()) : null;
 }
 
 export function writeProperty(content: string, key: string, value: string): string {
-  const entry = `${key}=${value.replace(/[\r\n]+/g, ' ').replaceAll('\\', '\\\\')}`;
+  const entry = `${key}=${encodeProperty(value)}`;
   const lines = content.split(/\r?\n/);
   const index = lines.findIndex((candidate) => candidate.startsWith(`${key}=`));
   if (index !== -1) {
@@ -70,7 +84,7 @@ export function groupWorlds(names: string[], activeName: string): World[] {
     .sort((left, right) => Number(right.active) - Number(left.active) || left.name.localeCompare(right.name));
 }
 
-async function readProperties(uuid: string): Promise<string> {
+export async function readProperties(uuid: string): Promise<string> {
   const [file] = await statFiles(uuid, '/', [PROPERTIES_FILE.slice(1)]);
 
   return file?.file ? (await getFileContent(uuid, PROPERTIES_FILE)).text() : '';
@@ -156,6 +170,26 @@ async function extract(uuid: string, socket: Socket, root: string, file: string)
   }
 }
 
+export async function uploadInChunks(
+  uuid: string,
+  directory: string,
+  name: string,
+  file: Blob,
+  onProgress: (percent: number) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const { url } = await getFileUploadUrl(uuid, directory);
+  const target = withFileParam(url, name);
+  for (let offset = 0; offset < file.size;) {
+    const chunk = file.slice(offset, offset + CHUNK_BYTES);
+    const isLast = offset + chunk.size >= file.size;
+    const received = await patchUploadChunk(target, chunk, offset, file.size, isLast, signal);
+    if (received <= offset) throw new Error('The upload stopped. Try again.');
+    offset = received;
+    onProgress(Math.round((offset / file.size) * 100));
+  }
+}
+
 export async function uploadWorld(
   uuid: string,
   socket: Socket,
@@ -174,16 +208,7 @@ export async function uploadWorld(
   const root = `/${UPLOAD_DIRECTORY}`;
   const archive = `upload${archivePattern.exec(file.name)?.[0].toLowerCase() ?? '.zip'}`;
   try {
-    const { url } = await getFileUploadUrl(uuid, root);
-    const target = withFileParam(url, archive);
-    for (let offset = 0; offset < file.size;) {
-      const chunk = file.slice(offset, offset + CHUNK_BYTES);
-      const isLast = offset + chunk.size >= file.size;
-      const received = await patchUploadChunk(target, chunk, offset, file.size, isLast, signal);
-      if (received <= offset) throw new Error('The upload stopped. Try again.');
-      offset = received;
-      onProgress(Math.round((offset / file.size) * 100));
-    }
+    await uploadInChunks(uuid, root, archive, file, onProgress, signal);
 
     await extract(uuid, socket, root, archive);
 

@@ -11,6 +11,7 @@ import { Extension, ExtensionContext } from 'shared';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
 import CrashHelper from './CrashHelper.tsx';
 import MemoryWarning from './MemoryWarning.tsx';
+import MinecraftCustomization from './MinecraftCustomization.tsx';
 import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
 import { staticText } from './text.ts';
@@ -85,6 +86,10 @@ class RimeTailTools extends Extension {
         others.splice(position, 0, ...tools);
         routes.splice(0, routes.length, ...others);
       });
+
+    ctx.extensionRegistry.pages.server.settings.enterSettingContainers((containers) =>
+      containers.appendComponent(MinecraftCustomization),
+    );
 
     ctx.extensionRegistry.pages.server.console
       .enterContainer((container) => container.prependContentComponent(MemoryWarning))

@@ -1,0 +1,5 @@
+@font-face {
+  font-family: 'Minecraft Preview';
+  src: url('./fonts/Minecraft.otf') format('opentype');
+  font-display: swap;
+}
