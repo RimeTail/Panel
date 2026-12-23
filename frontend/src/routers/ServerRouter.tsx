@@ -94,7 +94,7 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
 
     if (!routeOrder) {
       return allServerRoutes
-        .filter((route) => !!route.name && (!route.filter || route.filter()))
+        .filter((route) => !!route.name && (!route.filter || !server.egg || route.filter(server)))
         .map((route) => ({
           type: 'route' as const,
           route,
@@ -106,7 +106,7 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
       .map((item) => {
         if (item.type === 'route') {
           const route = allServerRoutes.find((r) => r.path === item.path);
-          if (!route || !route.name || (route.filter && !route.filter())) return null;
+          if (!route || !route.name || (route.filter && server.egg && !route.filter(server))) return null;
           return { type: 'route' as const, route, icon: item.icon };
         }
 
@@ -128,7 +128,7 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
         return null;
       })
       .filter(Boolean);
-  }, [server.eggConfiguration?.routeOrder, allServerRoutes, language]);
+  }, [server.eggConfiguration?.routeOrder, server.egg?.uuid, allServerRoutes, language]);
 
   const accessibleRoutePaths = useMemo(
     () => getAccessibleRoutePaths(allServerRoutes, server.eggConfiguration?.routeOrder),

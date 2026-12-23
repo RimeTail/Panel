@@ -315,6 +315,8 @@ importers:
 
   extensions/com_rimetail_theme: {}
 
+  extensions/com_rimetail_tools: {}
+
   extensions/shared: {}
 
 packages:

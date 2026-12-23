@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import type { IconLike } from '@/elements/data-display/Icon.tsx';
 import type { LazyString } from '@/lib/lazy.ts';
+import type { ServerSlice } from '@/stores/slices/server/server.ts';
 
 export interface GlobalRouteDefinition {
   path: string;
@@ -22,6 +23,7 @@ export interface AdminRouteDefinition extends RouteDefinition {
 }
 
 export interface ServerRouteDefinition extends RouteDefinition {
+  filter?: (server?: ServerSlice['server']) => boolean;
   permission?: string | string[] | null;
 }
 
