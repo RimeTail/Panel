@@ -14,7 +14,7 @@ const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
 const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds'];
-const PATH_BELOW_TOOLS = '/subusers';
+const PATH_BELOW_TOOLS = '/backups';
 
 class RimeTailTools extends Extension {
   public initialize(ctx: ExtensionContext): void {
