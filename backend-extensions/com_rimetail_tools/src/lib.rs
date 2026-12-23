@@ -8,6 +8,7 @@ use shared::{
 use std::time::Duration;
 
 mod dns;
+mod pack;
 mod routes;
 mod split;
 mod split_routes;
@@ -29,11 +30,13 @@ impl Extension for ExtensionStruct {
         state: State,
         builder: ExtensionRouteBuilder,
     ) -> ExtensionRouteBuilder {
-        builder.add_client_server_api_router(|router| {
-            router
-                .nest("/rimetail-subdomain", routes::router(&state))
-                .nest("/rimetail-split", split_routes::router(&state))
-        })
+        builder
+            .add_client_server_api_router(|router| {
+                router
+                    .nest("/rimetail-subdomain", routes::router(&state))
+                    .nest("/rimetail-split", split_routes::router(&state))
+            })
+            .add_global_router(|router| router.nest("/api/rimetail-pack", pack::router(&state)))
     }
 
     async fn initialize_index_html(

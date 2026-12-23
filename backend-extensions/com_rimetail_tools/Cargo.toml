@@ -1,6 +1,6 @@
 [package]
 name = "com_rimetail_tools"
-description = "Free rimetail.com addresses and plan splitting."
+description = "Free rimetail.com addresses, plan splitting and resource pack links."
 authors = ["infectedwarelol"]
 version = "1.0.0"
 edition = { workspace = true }
@@ -10,6 +10,7 @@ shared = { workspace = true }
 anyhow = { workspace = true }
 async-trait = { workspace = true }
 axum = { workspace = true }
+chrono = { workspace = true }
 compact_str = { workspace = true }
 reqwest = { workspace = true }
 rule-validator = { workspace = true }
