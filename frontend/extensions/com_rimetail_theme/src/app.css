@@ -75,6 +75,10 @@
   --chart-series-1: #2169b3;
 }
 
+:root:root[data-mantine-color-scheme='dark']:not([data-theme-variant='pure-black']) {
+  --mantine-color-dark-7: #0b0f14;
+}
+
 .rimetail-auth-background {
   position: fixed;
   inset: 0;
