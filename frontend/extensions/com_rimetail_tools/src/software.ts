@@ -49,6 +49,10 @@ const softwareAddons: Record<SoftwareId, AddonKind | null> = {
   vanilla: null,
 };
 
+export type SoftwareGroup = 'plugins' | 'mods' | 'plain';
+
+export const softwareGroup = (software: SoftwareId): SoftwareGroup => softwareAddons[software]?.directory ?? 'plain';
+
 const eggSoftware: Record<string, SoftwareId | null> = {
   Paper: 'paper',
   Purpur: 'purpur',
@@ -71,6 +75,8 @@ const fixedEggAddons: Record<string, AddonKind> = {
   'Forge Enhanced': { directory: 'mods', loaders: ['forge'] },
   NeoForge: { directory: 'mods', loaders: ['neoforge'] },
 };
+
+export const hasSpigotPlugins = (kind: AddonKind): boolean => kind.loaders.includes('spigot');
 
 const pluginSoftware: SoftwareId[] = ['paper', 'purpur', 'folia'];
 

@@ -11,6 +11,8 @@ export interface ModrinthProject {
   author: string;
   downloads: number;
   icon_url: string | null;
+  page_url?: string;
+  installable?: boolean;
 }
 
 export interface ModrinthFile {

@@ -1,4 +1,11 @@
-import { faBoxOpen, faCube, faEarthEurope, faPuzzlePiece, faSignature } from '@fortawesome/free-solid-svg-icons';
+import {
+  faBoxOpen,
+  faCube,
+  faEarthEurope,
+  faPuzzlePiece,
+  faSignature,
+  faTableCells,
+} from '@fortawesome/free-solid-svg-icons';
 import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
@@ -13,9 +20,10 @@ const AddonsPage = lazy(() => import('./AddonsPage.tsx'));
 const ModpacksPage = lazy(() => import('./ModpacksPage.tsx'));
 const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
+const SplitPage = lazy(() => import('./SplitPage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
-const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds', '/address'];
+const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds', '/address', '/split'];
 const PATH_BELOW_TOOLS = '/backups';
 
 class RimeTailTools extends Extension {
@@ -60,6 +68,14 @@ class RimeTailTools extends Extension {
         element: AddressPage,
         permission: 'allocations.read',
         filter: (server) => this.getIndexVariable('addresses') === true && (!server || canHaveAddress(server.egg.name)),
+      })
+      .addServerRoute({
+        name: () => staticText('split'),
+        icon: faTableCells,
+        path: '/split',
+        element: SplitPage,
+        permission: 'startup.read',
+        filter: (server) => !server || server.isOwner,
       })
       .addServerRouteInterceptor((routes) => {
         const tools = routes.filter((route) => TOOL_PATHS.includes(route.path));

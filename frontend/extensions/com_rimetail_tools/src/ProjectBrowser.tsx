@@ -1,6 +1,7 @@
-import { faDownload } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUpRightFromSquare, faDownload } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import classNames from 'classnames';
 import { useEffect, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
@@ -26,11 +27,22 @@ interface Props {
   cacheKey: string;
   defaultVersion: string | null;
   canInstall: boolean;
+  placeholder?: string;
+  hasVersionFilter?: boolean;
   search: (query: string, gameVersion: string | null, page: number, signal: AbortSignal) => Promise<SearchResult>;
   onInstall: (project: ModrinthProject, gameVersion: string | null) => void;
 }
 
-export default function ProjectBrowser({ icon, cacheKey, defaultVersion, canInstall, search, onInstall }: Props) {
+export default function ProjectBrowser({
+  icon,
+  cacheKey,
+  defaultVersion,
+  canInstall,
+  placeholder,
+  hasVersionFilter = true,
+  search,
+  onInstall,
+}: Props) {
   const text = useText();
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
@@ -49,6 +61,7 @@ export default function ProjectBrowser({ icon, cacheKey, defaultVersion, canInst
     queryKey: ['rimetail', 'versions', 'vanilla'],
     queryFn: () => fetchVersions('vanilla'),
     staleTime: 600_000,
+    enabled: hasVersionFilter,
   });
   const results = useQuery({
     queryKey: ['rimetail', 'search', cacheKey, gameVersion, query, page],
@@ -58,28 +71,30 @@ export default function ProjectBrowser({ icon, cacheKey, defaultVersion, canInst
 
   return (
     <>
-      <div className='grid grid-cols-1 md:grid-cols-[1fr_16rem] gap-3 mb-4'>
+      <div className={classNames('grid grid-cols-1 gap-3 mb-4', hasVersionFilter && 'md:grid-cols-[1fr_16rem]')}>
         <TextInput
-          placeholder={text('searchAddons')}
-          aria-label={text('searchAddons')}
+          placeholder={placeholder ?? text('searchAddons')}
+          aria-label={placeholder ?? text('searchAddons')}
           value={input}
           onChange={(event) => setInput(event.currentTarget.value)}
         />
-        <Select
-          aria-label={text('minecraftVersion')}
-          value={gameVersion ?? ALL_VERSIONS}
-          onChange={(value) => {
-            setGameVersion(value === ALL_VERSIONS ? null : value);
-            setPage(1);
-          }}
-          searchable
-          data={[
-            { value: ALL_VERSIONS, label: text('allVersions') },
-            ...[...new Set([...(defaultVersion ? [defaultVersion] : []), ...(gameVersions.data ?? [])])].map(
-              (version) => ({ value: version, label: version }),
-            ),
-          ]}
-        />
+        {hasVersionFilter && (
+          <Select
+            aria-label={text('minecraftVersion')}
+            value={gameVersion ?? ALL_VERSIONS}
+            onChange={(value) => {
+              setGameVersion(value === ALL_VERSIONS ? null : value);
+              setPage(1);
+            }}
+            searchable
+            data={[
+              { value: ALL_VERSIONS, label: text('allVersions') },
+              ...[...new Set([...(defaultVersion ? [defaultVersion] : []), ...(gameVersions.data ?? [])])].map(
+                (version) => ({ value: version, label: version }),
+              ),
+            ]}
+          />
+        )}
       </div>
 
       {results.isPending ? (
@@ -98,24 +113,36 @@ export default function ProjectBrowser({ icon, cacheKey, defaultVersion, canInst
                     <Icon icon={icon} />
                   </Avatar>
                   <div className='min-w-0 flex-1'>
-                    <Anchor href={`https://modrinth.com/project/${hit.slug}`} target='_blank' rel='noreferrer' fw={600}>
+                    <Anchor
+                      href={hit.page_url ?? `https://modrinth.com/project/${hit.slug}`}
+                      target='_blank'
+                      rel='noreferrer'
+                      fw={600}
+                    >
                       {hit.title}
                     </Anchor>
                     <Text size='sm' lineClamp={2}>
                       {hit.description}
                     </Text>
                     <Text size='xs' c='dimmed'>
-                      {text('by')} {hit.author}, {hit.downloads.toLocaleString()} {text('downloads')}
+                      {hit.author && `${text('by')} ${hit.author}, `}
+                      {hit.downloads.toLocaleString()} {text('downloads')}
                     </Text>
                   </div>
-                  <Button
-                    size='xs'
-                    disabled={!canInstall}
-                    leftSection={<FontAwesomeIcon icon={faDownload} />}
-                    onClick={() => onInstall(hit, gameVersion)}
-                  >
-                    {text('install')}
-                  </Button>
+                  {hit.installable === false ? (
+                    <Anchor href={hit.page_url} target='_blank' rel='noreferrer' size='sm' className='shrink-0'>
+                      {text('openPage')} <FontAwesomeIcon icon={faArrowUpRightFromSquare} size='xs' />
+                    </Anchor>
+                  ) : (
+                    <Button
+                      size='xs'
+                      disabled={!canInstall}
+                      leftSection={<FontAwesomeIcon icon={faDownload} />}
+                      onClick={() => onInstall(hit, gameVersion)}
+                    >
+                      {text('install')}
+                    </Button>
+                  )}
                 </div>
               </Card>
             ))}
