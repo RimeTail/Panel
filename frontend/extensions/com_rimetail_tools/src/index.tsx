@@ -13,6 +13,8 @@ const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
+const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds'];
+const PATH_BELOW_TOOLS = '/subusers';
 
 class RimeTailTools extends Extension {
   public initialize(ctx: ExtensionContext): void {
@@ -48,6 +50,14 @@ class RimeTailTools extends Extension {
         element: WorldsPage,
         permission: 'files.read',
         filter: (server) => !server || hasWorlds(server.egg.name),
+      })
+      .addServerRouteInterceptor((routes) => {
+        const tools = routes.filter((route) => TOOL_PATHS.includes(route.path));
+        const others = routes.filter((route) => !TOOL_PATHS.includes(route.path));
+        const position = others.findIndex((route) => route.path === PATH_BELOW_TOOLS);
+        if (position === -1) return;
+        others.splice(position, 0, ...tools);
+        routes.splice(0, routes.length, ...others);
       });
 
     ctx.extensionRegistry.pages.server.console
