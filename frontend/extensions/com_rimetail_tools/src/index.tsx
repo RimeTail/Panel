@@ -1,19 +1,20 @@
-import { faBoxOpen, faCube, faEarthEurope, faPuzzlePiece } from '@fortawesome/free-solid-svg-icons';
+import { faBoxOpen, faCube, faEarthEurope, faPuzzlePiece, faSignature } from '@fortawesome/free-solid-svg-icons';
 import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
 import CrashHelper from './CrashHelper.tsx';
-import { canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
+import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
 import { staticText } from './text.ts';
 
+const AddressPage = lazy(() => import('./AddressPage.tsx'));
 const AddonsPage = lazy(() => import('./AddonsPage.tsx'));
 const ModpacksPage = lazy(() => import('./ModpacksPage.tsx'));
 const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
-const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds'];
+const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds', '/address'];
 const PATH_BELOW_TOOLS = '/backups';
 
 class RimeTailTools extends Extension {
@@ -50,6 +51,14 @@ class RimeTailTools extends Extension {
         element: WorldsPage,
         permission: 'files.read',
         filter: (server) => !server || hasWorlds(server.egg.name),
+      })
+      .addServerRoute({
+        name: () => staticText('address'),
+        icon: faSignature,
+        path: '/address',
+        element: AddressPage,
+        permission: 'allocations.read',
+        filter: (server) => this.getIndexVariable('addresses') === true && (!server || canHaveAddress(server.egg.name)),
       })
       .addServerRouteInterceptor((routes) => {
         const tools = routes.filter((route) => TOOL_PATHS.includes(route.path));

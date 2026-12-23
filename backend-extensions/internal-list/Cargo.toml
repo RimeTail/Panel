@@ -6,3 +6,4 @@ edition = { workspace = true }
 [dependencies]
 shared = { workspace = true }
 semver = { workspace = true }
+com_rimetail_tools = { path = "../com_rimetail_tools" }

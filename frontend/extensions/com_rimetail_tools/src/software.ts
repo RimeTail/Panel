@@ -90,6 +90,8 @@ export const hasWorlds = (eggName: string): boolean =>
   packEggs.includes(eggName) ||
   eggName === 'SpongeVanilla';
 
+export const canHaveAddress = (eggName: string): boolean => hasWorlds(eggName) || proxyEggs.includes(eggName);
+
 export const softwareOfEgg = (eggName: string): SoftwareId | null => eggSoftware[eggName] ?? null;
 
 export function addonsFor(eggName: string, installed: InstalledSoftware | null): AddonKind | null {

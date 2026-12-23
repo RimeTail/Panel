@@ -1,0 +1,58 @@
+use shared::{
+    State,
+    extensions::{
+        Extension, ExtensionRouteBuilder, background_tasks::BackgroundTaskBuilder,
+        index_html::IndexHtmlBuilder,
+    },
+};
+use std::time::Duration;
+
+mod dns;
+mod routes;
+
+const CLEANUP_INTERVAL: Duration = Duration::from_secs(600);
+
+#[derive(Default)]
+pub struct ExtensionStruct;
+
+#[async_trait::async_trait]
+impl Extension for ExtensionStruct {
+    async fn initialize_router(
+        &mut self,
+        state: State,
+        builder: ExtensionRouteBuilder,
+    ) -> ExtensionRouteBuilder {
+        builder.add_client_server_api_router(|router| {
+            router.nest("/rimetail-subdomain", routes::router(&state))
+        })
+    }
+
+    async fn initialize_index_html(
+        &mut self,
+        _state: State,
+        builder: IndexHtmlBuilder,
+    ) -> IndexHtmlBuilder {
+        builder.add_variable("addresses", |_| {
+            Ok(serde_json::json!(dns::Zone::configured().is_some()))
+        });
+
+        builder
+    }
+
+    async fn initialize_background_tasks(
+        &mut self,
+        _state: State,
+        builder: BackgroundTaskBuilder,
+    ) -> BackgroundTaskBuilder {
+        if dns::Zone::configured().is_some() {
+            builder
+                .add_task("rimetail_subdomain_cleanup", async |state: State| {
+                    tokio::time::sleep(CLEANUP_INTERVAL).await;
+                    dns::synchronize(&state).await
+                })
+                .await;
+        }
+
+        builder
+    }
+}

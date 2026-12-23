@@ -1571,6 +1571,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "com_rimetail_tools"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "shared",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "utoipa-axum",
+ "uuid",
+]
+
+[[package]]
 name = "combine"
 version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2679,6 +2697,7 @@ dependencies = [
 name = "extension-internal-list"
 version = "1.2.11"
 dependencies = [
+ "com_rimetail_tools",
  "semver",
  "shared",
 ]
