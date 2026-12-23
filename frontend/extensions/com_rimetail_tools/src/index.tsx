@@ -3,6 +3,7 @@ import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
 import CrashHelper from './CrashHelper.tsx';
+import MemoryWarning from './MemoryWarning.tsx';
 import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
 import { staticText } from './text.ts';
@@ -70,6 +71,7 @@ class RimeTailTools extends Extension {
       });
 
     ctx.extensionRegistry.pages.server.console
+      .enterContainer((container) => container.prependContentComponent(MemoryWarning))
       .enterTerminalHeaderRightComponents((header) => header.prependComponent(SortedLog))
       .enterCrashes((crashes) => crashes.enterDetailComponents((detail) => detail.prependComponent(CrashHelper)))
       .enterXTerm((xterm) =>

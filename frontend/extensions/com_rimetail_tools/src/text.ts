@@ -73,6 +73,10 @@ const english = {
   noCause: 'No known problem found. Read the last error in the log, or open a ticket.',
   crashMemory:
     'The server ran out of memory. Remove heavy plugins or mods, lower the view distance, or get a bigger plan.',
+  memoryTitle: 'This server keeps running out of memory',
+  memoryHint:
+    'It crashed {count} times in the last {days} days because the memory was full. Lower the view distance or remove heavy plugins and mods. If that does not help, move to a bigger plan.',
+  memoryUpgrade: 'See bigger plans',
   worlds: 'Worlds',
   address: 'Address',
   addressTitle: 'Your own address',
@@ -183,6 +187,10 @@ const swedish: typeof english = {
   noCause: 'Inget känt problem hittades. Läs det sista felet i loggen eller öppna ett ärende.',
   crashMemory:
     'Servern fick slut på minne. Ta bort tunga plugins eller moddar, sänk siktavståndet eller välj ett större paket.',
+  memoryTitle: 'Servern får slut på minne gång på gång',
+  memoryHint:
+    'Den har kraschat {count} gånger de senaste {days} dagarna för att minnet var fullt. Sänk siktavståndet eller ta bort tunga plugins och moddar. Hjälper inte det kan du byta till ett större paket.',
+  memoryUpgrade: 'Se större paket',
   worlds: 'Världar',
   address: 'Adress',
   addressTitle: 'Din egen adress',
