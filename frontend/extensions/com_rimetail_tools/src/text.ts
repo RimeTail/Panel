@@ -39,6 +39,8 @@ const english = {
   switchWarning:
     'The server file is replaced by {name}. The old file goes to the file trash. Make a backup first: a world opened in a newer Minecraft version cannot go back to an older one.',
   stopFirst: 'Stop the server first.',
+  switchWorldWarning:
+    'Worlds from Paper, Purpur or Folia often do not open on Fabric or Vanilla, and the other way around. The server may then not start until you reset the world under Worlds.',
   switchedToast: '{name} is ready. Start the server.',
   javaMissing: '{name} needs Java {java}. Choose it under Startup.',
   reinstallHint: 'Reinstalling the server under Settings brings back its original software.',
@@ -135,6 +137,8 @@ const swedish: typeof english = {
   switchWarning:
     'Serverfilen ersätts av {name}. Den gamla filen hamnar i papperskorgen. Gör en säkerhetskopia först: en värld som öppnats i en nyare Minecraft-version kan inte gå tillbaka till en äldre.',
   stopFirst: 'Stoppa servern först.',
+  switchWorldWarning:
+    'Världar från Paper, Purpur eller Folia går ofta inte att öppna på Fabric eller Vanilla, och tvärtom. Servern startar då kanske inte förrän du återställer världen under Världar.',
   switchedToast: '{name} är klar. Starta servern.',
   javaMissing: '{name} behöver Java {java}. Välj det under Uppstart.',
   reinstallHint: 'Om du installerar om servern under Inställningar återställs den ursprungliga programvaran.',

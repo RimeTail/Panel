@@ -19,6 +19,7 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import {
   canSwitchSoftware,
+  changesWorldFormat,
   fetchVersions,
   installSoftware,
   pickJavaImage,
@@ -158,7 +159,12 @@ export default function SoftwarePage() {
         confirmColor='blue'
         onConfirmed={switchSoftware}
       >
-        {text('switchWarning', { name: targetName })}
+        <Text size='sm'>{text('switchWarning', { name: targetName })}</Text>
+        {changesWorldFormat(current, software) && (
+          <Text size='sm' c='yellow' mt='sm'>
+            {text('switchWorldWarning')}
+          </Text>
+        )}
       </ConfirmationModal>
     </ServerContentContainer>
   );

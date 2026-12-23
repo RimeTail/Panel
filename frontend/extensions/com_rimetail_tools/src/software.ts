@@ -71,6 +71,11 @@ const fixedEggAddons: Record<string, AddonKind> = {
   NeoForge: { directory: 'mods', loaders: ['neoforge'] },
 };
 
+const pluginSoftware: SoftwareId[] = ['paper', 'purpur', 'folia'];
+
+export const changesWorldFormat = (from: SoftwareId | null, to: SoftwareId): boolean =>
+  from !== null && pluginSoftware.includes(from) !== pluginSoftware.includes(to);
+
 export const canSwitchSoftware = (eggName: string): boolean => eggName in eggSoftware;
 
 export const isSupportedEgg = (eggName: string): boolean => canSwitchSoftware(eggName) || eggName in fixedEggAddons;
