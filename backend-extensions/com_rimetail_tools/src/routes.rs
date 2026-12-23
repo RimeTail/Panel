@@ -45,6 +45,7 @@ async fn limit(state: &GetState, action: &str, server: &GetServer) -> Result<(),
 #[utoipa::path(get, path = "/", responses(
     (status = OK, body = inline(Subdomain)),
     (status = UNAUTHORIZED, body = ApiError),
+    (status = EXPECTATION_FAILED, body = ApiError),
 ), params(("server" = uuid::Uuid, description = "The server ID")))]
 async fn show(
     state: GetState,
@@ -56,7 +57,13 @@ async fn show(
     let name = match Zone::configured() {
         Some(zone) => {
             limit(&state, "read", &server).await?;
-            dns::current(zone, &state, server.uuid).await?
+            match dns::current(zone, &state, server.uuid).await {
+                Ok(name) => name,
+                Err(error) => {
+                    tracing::error!("could not read a server address: {error:?}");
+                    return unavailable();
+                }
+            }
         }
         None => None,
     };
@@ -148,7 +155,10 @@ async fn remove(
         return unavailable();
     };
     limit(&state, "write", &server).await?;
-    dns::release(zone, &state, server.uuid).await?;
+    if let Err(error) = dns::release(zone, &state, server.uuid).await {
+        tracing::error!("could not remove a server address: {error:?}");
+        return unavailable();
+    }
 
     activity_logger
         .log("server:subdomain.delete", serde_json::json!({}))

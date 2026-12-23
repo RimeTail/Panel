@@ -13,13 +13,16 @@ const SERVICE_PREFIX: &str = "_minecraft._tcp.";
 const OWNER_PREFIX: &str = "panel-server:";
 const LOCK: &str = "rimetail::subdomains";
 const RECORD_LIMIT: usize = 190;
+const SYNCHRONIZE_LOCK_SECONDS: u64 = 120;
 const RESERVED_NAMES: &[&str] = &[
     "abuse",
     "account",
+    "accounts",
     "admin",
     "api",
     "app",
     "assets",
+    "auth",
     "autoconfig",
     "autodiscover",
     "backup",
@@ -28,34 +31,60 @@ const RESERVED_NAMES: &[&str] = &[
     "blog",
     "bot",
     "cdn",
+    "checkout",
+    "console",
+    "contact",
     "dashboard",
     "demo",
     "dev",
     "discord",
+    "dns",
     "docs",
     "ftp",
+    "grafana",
     "help",
     "host",
     "hosting",
+    "hostmaster",
     "imap",
+    "info",
     "invoice",
+    "invoices",
+    "legal",
     "localhost",
     "login",
     "mail",
     "moderator",
+    "mx",
     "news",
+    "node",
+    "noreply",
+    "ns",
+    "oauth",
     "official",
+    "order",
+    "orders",
     "panel",
+    "password",
     "pay",
+    "payment",
+    "payments",
     "paypal",
     "pop",
-    "rimetail",
+    "postmaster",
+    "refund",
+    "refunds",
+    "register",
     "root",
+    "secure",
     "security",
     "sftp",
     "shop",
+    "signin",
+    "signup",
     "smtp",
     "speed",
+    "sso",
     "staff",
     "staging",
     "static",
@@ -64,10 +93,17 @@ const RESERVED_NAMES: &[&str] = &[
     "support",
     "team",
     "test",
+    "verify",
     "vpn",
+    "webhook",
     "webmail",
     "wiki",
     "www",
+];
+
+const MISLEADING_WORDS: &[&str] = &[
+    "account", "admin", "billing", "checkout", "invoice", "login", "official", "panel", "password",
+    "payment", "paypal", "refund", "security", "signin", "staff", "support", "verify",
 ];
 
 static ZONE: LazyLock<Option<Zone>> = LazyLock::new(|| {
@@ -137,7 +173,12 @@ impl Record {
     }
 
     fn target(&self) -> Option<Target> {
-        serde_json::from_value(self.data.clone()?).ok()
+        let mut target: Target = serde_json::from_value(self.data.clone()?).ok()?;
+        target
+            .target
+            .truncate(target.target.trim_end_matches('.').len());
+
+        Some(target)
     }
 }
 
@@ -242,13 +283,17 @@ pub fn is_valid_name(name: &str) -> bool {
 }
 
 fn is_reserved(name: &str) -> bool {
-    let without_number = name.trim_end_matches(|character: char| character.is_ascii_digit());
+    let without_number = |word: &str| {
+        word.trim_end_matches(|character: char| character.is_ascii_digit())
+            .to_string()
+    };
+    let joined = name.replace('-', "");
 
-    RESERVED_NAMES.contains(&name)
-        || without_number == "node"
-        || without_number == "ns"
-        || without_number == "mx"
-        || name.contains("rimetail")
+    joined.contains("rimetail")
+        || RESERVED_NAMES.contains(&without_number(&joined).as_str())
+        || name
+            .split('-')
+            .any(|word| MISLEADING_WORDS.contains(&without_number(word).as_str()))
 }
 
 async fn target_of(state: &State, server: &Server) -> Result<Option<Target>, anyhow::Error> {
@@ -348,8 +393,20 @@ pub async fn synchronize(state: &State) -> Result<(), anyhow::Error> {
     let Some(zone) = Zone::configured() else {
         return Ok(());
     };
-    let _lock = state.cache.lock(LOCK, Some(120), Some(10_000)).await?;
+    let _lock = state
+        .cache
+        .lock(LOCK, Some(SYNCHRONIZE_LOCK_SECONDS), Some(10_000))
+        .await?;
 
+    tokio::time::timeout(
+        std::time::Duration::from_secs(SYNCHRONIZE_LOCK_SECONDS - 10),
+        synchronize_records(zone, state),
+    )
+    .await
+    .context("address cleanup took too long")?
+}
+
+async fn synchronize_records(zone: &Zone, state: &State) -> Result<(), anyhow::Error> {
     for record in zone.records(state).await? {
         let Some(owner) = record.owner() else {
             continue;
@@ -370,4 +427,97 @@ pub async fn synchronize(state: &State) -> Result<(), anyhow::Error> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn record(kind: &str, name: &str, comment: Option<&str>) -> Record {
+        Record {
+            id: "id".into(),
+            name: name.into(),
+            kind: kind.into(),
+            comment: comment.map(str::to_string),
+            data: Some(serde_json::json!({
+                "priority": 0, "weight": 0, "port": 25565, "target": "node1.rimetail.com."
+            })),
+        }
+    }
+
+    #[test]
+    fn refuses_names_of_services_and_lookalikes() {
+        for name in [
+            "billing",
+            "billing-support",
+            "mail2",
+            "node-1",
+            "node1",
+            "ns1",
+            "panel-eu",
+            "pay-pal",
+            "rime-tail",
+            "rimetail-shop",
+            "www1",
+            "web-mail",
+        ] {
+            assert!(is_reserved(name), "{name}");
+        }
+        for name in [
+            "foxtest",
+            "skyblock",
+            "my-server",
+            "nodens",
+            "2b2t",
+            "testament",
+            "team-fox",
+            "test-smp",
+            "123",
+        ] {
+            assert!(!is_reserved(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn validates_names() {
+        for name in ["abc", "my-server-2", "123"] {
+            assert!(is_valid_name(name), "{name}");
+        }
+        for name in [
+            "ab",
+            "-abc",
+            "abc-",
+            "a--b",
+            "a.b",
+            "Abc",
+            "a_b",
+            "é12",
+            &"a".repeat(31),
+        ] {
+            assert!(!is_valid_name(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_owns_marked_minecraft_records() {
+        let server = uuid::Uuid::from_u128(7);
+        let comment = format!("{OWNER_PREFIX}{server}");
+        let name = "_minecraft._tcp.fox.rimetail.com";
+
+        let own = record("SRV", name, Some(&comment));
+        assert_eq!(own.owner(), Some(server));
+        assert_eq!(own.label(), Some("fox"));
+        assert_eq!(
+            own.target().map(|target| target.target),
+            Some("node1.rimetail.com".to_string())
+        );
+        for other in [
+            record("A", name, Some(&comment)),
+            record("SRV", "_sip._tcp.fox.rimetail.com", Some(&comment)),
+            record("SRV", name, None),
+            record("SRV", name, Some("panel-server:broken")),
+        ] {
+            assert_eq!(other.owner(), None);
+        }
+    }
 }

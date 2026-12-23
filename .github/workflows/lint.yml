@@ -112,7 +112,7 @@ jobs:
         run: cargo fmt -- --check
 
       - name: Run cargo clippy
-        run: cargo clippy
+        run: cargo clippy -p panel-rs -p com_rimetail_tools
 
   test-backend:
     name: Test Backend
