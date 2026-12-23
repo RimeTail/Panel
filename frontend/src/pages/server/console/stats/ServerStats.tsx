@@ -17,6 +17,7 @@ import Spinner from '@/elements/feedback/Spinner.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import { formatBytes, formatPercent, useStreamChart } from '@/lib/chart.ts';
 import { bitsPerSecondToString, mbToBytes } from '@/lib/format/size.ts';
+import { useJavaMemory } from '@/plugins/server/useJavaMemory.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { useServerStatsPending } from './useServerStatsPending.ts';
@@ -72,6 +73,9 @@ export default function ServerStats() {
   });
 
   const offline = !stats?.state || (stats.state === 'offline' && server.status !== 'installing');
+  const { javaMemory, javaMemoryPending } = useJavaMemory(server.uuid, !!stats && stats.state !== 'offline');
+  const memoryRef = useRef({ javaMemory, javaMemoryPending });
+  memoryRef.current = { javaMemory, javaMemoryPending };
 
   useEffect(() => {
     if (offline) {
@@ -87,7 +91,7 @@ export default function ServerStats() {
 
     wasOffline.current = false;
     cpu.push(stats.cpuAbsolute);
-    memory.push(stats.memoryBytes);
+    if (!memoryRef.current.javaMemoryPending) memory.push(memoryRef.current.javaMemory ?? stats.memoryBytes);
     const now = performance.now();
     const previous = networkPrevious.current;
     const elapsedSeconds = previous ? (now - previous.timestamp) / 1000 : 0;

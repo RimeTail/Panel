@@ -35,6 +35,7 @@ import { formatAllocation, serverStatusInfo, statusToColor } from '@/lib/domain/
 import { bytesToString, mbToBytes } from '@/lib/format/size.ts';
 import { serverPowerAction, serverSchema } from '@/lib/schemas/server/server.ts';
 import { useBulkPowerActions } from '@/plugins/server/useBulkPowerActions.ts';
+import { useJavaMemory } from '@/plugins/server/useJavaMemory.ts';
 import { useServerListShowOthers } from '@/plugins/server/useServerListShowOthers.ts';
 import { useServerStats, useServerStatsUnavailable } from '@/plugins/server/useServerStats.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
@@ -75,6 +76,7 @@ export default function ServerItem({
   const [openModal, setOpenModal] = useState<'add-group' | 'kill' | null>(null);
   const stats = useServerStats(server);
   const statsUnavailable = useServerStatsUnavailable(server);
+  const { javaMemory } = useJavaMemory(server.uuid, !!stats && stats.state !== 'offline');
 
   const availableServerGroups = useMemo(
     () => serverGroups.filter((g) => !g.serverOrder.includes(server.uuid)),
@@ -391,7 +393,7 @@ export default function ServerItem({
                         <div className='flex gap-2 text-sm justify-start sm:justify-center items-center'>
                           <FontAwesomeIcon icon={faMemory} className='size-5 flex-none' />
                           <div>
-                            <span className='mr-1'>{bytesToString(stats.memoryBytes)}</span>
+                            <span className='mr-1'>{bytesToString(javaMemory ?? stats.memoryBytes)}</span>
                             <span className='inline-block text-xs text-(--mantine-color-dimmed)'>/ {memoryLimit}</span>
                           </div>
                         </div>

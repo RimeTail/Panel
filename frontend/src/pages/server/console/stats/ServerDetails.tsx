@@ -17,6 +17,7 @@ import { formatAllocation } from '@/lib/domain/server.ts';
 import { bitsPerSecondToString, bytesToString, mbToBytes } from '@/lib/format/size.ts';
 import { formatMilliseconds } from '@/lib/format/time.ts';
 import { useUserSetting } from '@/lib/userSettings.ts';
+import { useJavaMemory } from '@/plugins/server/useJavaMemory.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { useServerStatsPending } from './useServerStatsPending.ts';
@@ -30,6 +31,8 @@ export default function ServerDetails() {
   const stats = useServerStore((state) => state.stats);
   const state = useServerStore((state) => state.state);
   const statsPending = useServerStatsPending();
+  const online = !!stats && state !== 'offline';
+  const { javaMemory, javaMemoryPending } = useJavaMemory(server.uuid, online);
 
   const [doNormalizeCpuLoad, setDoNormalizeCpuLoad] = useUserSetting(
     NORMALIZE_CPU_LOAD_KEY,
@@ -164,15 +167,20 @@ export default function ServerDetails() {
         icon={faMemory}
         label={t('common.stat.memoryLoad', {})}
         order={50}
-        loading={statsPending}
+        loading={statsPending || javaMemoryPending}
         value={
           state === 'offline' && server.status !== 'installing'
             ? t('common.enum.serverState.offline', {})
-            : bytesToString(stats?.memoryBytes || 0)
+            : bytesToString(javaMemory ?? stats?.memoryBytes ?? 0)
         }
         limit={server.limits.memory !== 0 ? bytesToString(mbToBytes(server.limits.memory)) : t('common.unlimited', {})}
-        progress={state === 'offline' && server.status !== 'installing' ? null : stats?.memoryBytes}
+        progress={state === 'offline' && server.status !== 'installing' ? null : (javaMemory ?? stats?.memoryBytes)}
         total={mbToBytes(server.limits.memory)}
+        details={
+          online && javaMemory !== null
+            ? t('pages.server.console.details.memoryReserved', { total: bytesToString(stats.memoryBytes) })
+            : null
+        }
       />
       <StatCard
         icon={faHardDrive}

@@ -6301,6 +6301,7 @@ const baseTranslations = defineTranslations({
             port: 'Port',
             networkIn: 'Network (In)',
             networkOut: 'Network (Out)',
+            memoryReserved: '{total} reserved',
             networkDetails: '{total} total · {packets} pps',
             normalizeCpuLoad: 'Normalize CPU Load (shifted to max 100%)',
           },
