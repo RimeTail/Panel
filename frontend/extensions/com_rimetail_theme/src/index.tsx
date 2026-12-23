@@ -1,6 +1,7 @@
 import type { MantineColorsTuple, MantineThemeOverride } from '@mantine/core';
 import { Extension, ExtensionContext } from 'shared';
 import Anchor from '@/elements/typography/Anchor.tsx';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import summit from './images/summit.webp';
 
 const night: MantineColorsTuple = [
@@ -37,10 +38,12 @@ function AuthBackground() {
 }
 
 function FooterLinks() {
+  const { language } = useTranslations();
+
   return (
     <span className='flex flex-row gap-3'>
       <Anchor size='xs' href='https://billing.rimetail.com' target='_blank'>
-        RimeTail client area
+        {language === 'sv' ? 'RimeTail kundområde' : 'RimeTail client area'}
       </Anchor>
       <Anchor size='xs' href='https://rimetail.com/support/' target='_blank'>
         Support
