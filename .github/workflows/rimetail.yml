@@ -74,4 +74,11 @@ jobs:
             --build-arg TARGETPLATFORM=linux/amd64 \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             -t "$IMAGE:latest" -t "$IMAGE:$version-${GITHUB_SHA::7}" .
-          docker push --all-tags "$IMAGE"
+          for tag in "$version-${GITHUB_SHA::7}" latest; do
+            for attempt in 1 2 3 4 5 6; do
+              docker push "$IMAGE:$tag" && continue 2
+              echo "Push of $tag failed, attempt $attempt"
+              sleep $((attempt * 10))
+            done
+            exit 1
+          done
