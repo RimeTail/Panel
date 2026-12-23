@@ -1,12 +1,15 @@
-import { faCube, faPuzzlePiece } from '@fortawesome/free-solid-svg-icons';
+import { faBoxOpen, faCube, faEarthEurope, faPuzzlePiece } from '@fortawesome/free-solid-svg-icons';
 import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
-import { canSwitchSoftware, isSupportedEgg } from './software.ts';
+import CrashHelper from './CrashHelper.tsx';
+import { canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
 import { staticText } from './text.ts';
 
 const AddonsPage = lazy(() => import('./AddonsPage.tsx'));
+const ModpacksPage = lazy(() => import('./ModpacksPage.tsx'));
+const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
@@ -29,10 +32,27 @@ class RimeTailTools extends Extension {
         element: SoftwarePage,
         permission: 'files.read',
         filter: (server) => !server || canSwitchSoftware(server.egg.name),
+      })
+      .addServerRoute({
+        name: () => staticText('modpacks'),
+        icon: faBoxOpen,
+        path: '/modpacks',
+        element: ModpacksPage,
+        permission: 'startup.read',
+        filter: (server) => !server || isModpackEgg(server.egg.name),
+      })
+      .addServerRoute({
+        name: () => staticText('worlds'),
+        icon: faEarthEurope,
+        path: '/worlds',
+        element: WorldsPage,
+        permission: 'files.read',
+        filter: (server) => !server || hasWorlds(server.egg.name),
       });
 
     ctx.extensionRegistry.pages.server.console
       .enterTerminalHeaderRightComponents((header) => header.prependComponent(SortedLog))
+      .enterCrashes((crashes) => crashes.enterDetailComponents((detail) => detail.prependComponent(CrashHelper)))
       .enterXTerm((xterm) =>
         xterm
           .addInitHandler((options) => {

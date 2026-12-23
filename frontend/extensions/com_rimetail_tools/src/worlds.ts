@@ -1,0 +1,207 @@
+import type { ServerStore } from '@/stores/server.ts';
+import createDirectory from '@/api/server/files/createDirectory.ts';
+import decompressFile from '@/api/server/files/decompressFile.ts';
+import deleteFiles from '@/api/server/files/deleteFiles.ts';
+import getFileContent from '@/api/server/files/getFileContent.ts';
+import getFileUploadUrl from '@/api/server/files/getFileUploadUrl.ts';
+import loadDirectory from '@/api/server/files/loadDirectory.ts';
+import renameFiles from '@/api/server/files/renameFiles.ts';
+import { patchUploadChunk, withFileParam } from '@/api/server/files/resumableUpload.ts';
+import saveFileContent from '@/api/server/files/saveFileContent.ts';
+import statFiles from '@/api/server/files/statFiles.ts';
+import { SocketEvent } from '@/plugins/websocket/useWebsocketEvent.ts';
+
+export interface World {
+  name: string;
+  folders: string[];
+  active: boolean;
+}
+
+type Socket = NonNullable<ServerStore['socketInstance']>;
+
+const PROPERTIES_FILE = '/server.properties';
+const UPLOAD_DIRECTORY = '.rimetail-world-upload';
+const DIMENSION_SUFFIXES = ['_nether', '_the_end'];
+const CHUNK_BYTES = 8 * 1024 * 1024;
+const EXTRACT_TIMEOUT_MS = 30 * 60 * 1000;
+
+const worldNamePattern = /^[A-Za-z0-9_-]{1,64}$/;
+const archivePattern = /\.(?:zip|tar\.gz|tgz)$/i;
+
+export const isWorldName = (name: string): boolean => worldNamePattern.test(name);
+export const isWorldArchive = (fileName: string): boolean => archivePattern.test(fileName);
+export const suggestWorldName = (fileName: string): string =>
+  fileName
+    .replace(archivePattern, '')
+    .replace(/[^A-Za-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64) || 'world';
+
+export function readProperty(content: string, key: string): string | null {
+  const line = content.split(/\r?\n/).find((candidate) => candidate.startsWith(`${key}=`));
+
+  return line ? line.slice(key.length + 1).trim() : null;
+}
+
+export function writeProperty(content: string, key: string, value: string): string {
+  const entry = `${key}=${value.replace(/[\r\n]+/g, ' ').replaceAll('\\', '\\\\')}`;
+  const lines = content.split(/\r?\n/);
+  const index = lines.findIndex((candidate) => candidate.startsWith(`${key}=`));
+  if (index !== -1) {
+    lines[index] = entry;
+    return lines.join('\n');
+  }
+
+  return `${content.replace(/\n*$/, '')}\n${entry}\n`.replace(/^\n/, '');
+}
+
+export function groupWorlds(names: string[], activeName: string): World[] {
+  const available = new Set(names);
+  const isDimension = (name: string) =>
+    DIMENSION_SUFFIXES.some((suffix) => name.endsWith(suffix) && available.has(name.slice(0, -suffix.length)));
+
+  return names
+    .filter((name) => !isDimension(name))
+    .map((name) => ({
+      name,
+      folders: [name, ...DIMENSION_SUFFIXES.map((suffix) => name + suffix).filter((folder) => available.has(folder))],
+      active: name === activeName,
+    }))
+    .sort((left, right) => Number(right.active) - Number(left.active) || left.name.localeCompare(right.name));
+}
+
+async function readProperties(uuid: string): Promise<string> {
+  const [file] = await statFiles(uuid, '/', [PROPERTIES_FILE.slice(1)]).catch(() => []);
+
+  return file?.file ? (await getFileContent(uuid, PROPERTIES_FILE)).text() : '';
+}
+
+async function listFolders(uuid: string, directory: string): Promise<string[]> {
+  const folders: string[] = [];
+  for (let page = 1; ; page++) {
+    const { entries } = await loadDirectory(uuid, directory, page, 'name_asc');
+    folders.push(...entries.data.filter((entry) => entry.directory).map((entry) => entry.name));
+    if (entries.data.length === 0 || page * entries.perPage >= entries.total) return folders;
+  }
+}
+
+async function keepWorldFolders(uuid: string, root: string, folders: string[]): Promise<string[]> {
+  const checks = await Promise.all(
+    folders.map(async (folder) => {
+      const [level] = await statFiles(uuid, `${root}/${folder}`.replace('//', '/'), ['level.dat']).catch(() => []);
+      return level?.file ? folder : null;
+    }),
+  );
+
+  return checks.filter((folder) => folder !== null);
+}
+
+export async function listWorlds(uuid: string): Promise<World[]> {
+  const [properties, folders] = await Promise.all([readProperties(uuid), listFolders(uuid, '/')]);
+  const candidates = folders.filter((folder) => !folder.startsWith('.'));
+  const worlds = await keepWorldFolders(uuid, '/', candidates);
+  const dimensions = candidates.filter((folder) =>
+    DIMENSION_SUFFIXES.some((suffix) => folder.endsWith(suffix) && worlds.includes(folder.slice(0, -suffix.length))),
+  );
+
+  return groupWorlds([...new Set([...worlds, ...dimensions])], readProperty(properties, 'level-name') || 'world');
+}
+
+export async function activateWorld(uuid: string, name: string): Promise<void> {
+  await saveFileContent(uuid, PROPERTIES_FILE, writeProperty(await readProperties(uuid), 'level-name', name));
+}
+
+export async function resetWorld(uuid: string, world: World, seed: string): Promise<void> {
+  await saveFileContent(uuid, PROPERTIES_FILE, writeProperty(await readProperties(uuid), 'level-seed', seed.trim()));
+  await deleteFiles(uuid, '/', world.folders);
+}
+
+export const deleteWorld = (uuid: string, world: World) => deleteFiles(uuid, '/', world.folders);
+
+async function extract(uuid: string, socket: Socket, root: string, file: string): Promise<void> {
+  const finished = new Map<string, string | null>();
+  let settle: (() => void) | null = null;
+  const onCompleted = (id: string) => {
+    finished.set(id, null);
+    settle?.();
+  };
+  const onFailed = (id: string, error?: string) => {
+    finished.set(id, error || 'The archive could not be unpacked.');
+    settle?.();
+  };
+
+  socket.addListener(SocketEvent.OPERATION_COMPLETED, onCompleted);
+  socket.addListener(SocketEvent.OPERATION_ERROR, onFailed);
+  socket.addListener(SocketEvent.OPERATION_ABORTED, onFailed);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const identifier = await decompressFile(uuid, root, file);
+    if (!identifier) return;
+
+    await new Promise<void>((resolve, reject) => {
+      settle = () => {
+        const error = finished.get(identifier);
+        if (error === undefined) return;
+        if (error === null) resolve();
+        else reject(new Error(error));
+      };
+      timer = setTimeout(() => reject(new Error('Unpacking took too long.')), EXTRACT_TIMEOUT_MS);
+      settle();
+    });
+  } finally {
+    clearTimeout(timer);
+    socket.removeListener(SocketEvent.OPERATION_COMPLETED, onCompleted);
+    socket.removeListener(SocketEvent.OPERATION_ERROR, onFailed);
+    socket.removeListener(SocketEvent.OPERATION_ABORTED, onFailed);
+  }
+}
+
+export async function uploadWorld(
+  uuid: string,
+  socket: Socket,
+  file: File,
+  name: string,
+  onProgress: (percent: number) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const [existing] = await statFiles(uuid, '/', [name]).catch(() => []);
+  if (existing) throw new Error(`${name} already exists.`);
+
+  const [leftover] = await statFiles(uuid, '/', [UPLOAD_DIRECTORY]).catch(() => []);
+  if (leftover) await deleteFiles(uuid, '/', [UPLOAD_DIRECTORY], true);
+  await createDirectory(uuid, '/', UPLOAD_DIRECTORY);
+
+  const root = `/${UPLOAD_DIRECTORY}`;
+  const archive = `upload${archivePattern.exec(file.name)?.[0].toLowerCase() ?? '.zip'}`;
+  try {
+    const { url } = await getFileUploadUrl(uuid, root);
+    const target = withFileParam(url, archive);
+    for (let offset = 0; offset < file.size;) {
+      const chunk = file.slice(offset, offset + CHUNK_BYTES);
+      const isLast = offset + chunk.size >= file.size;
+      offset = await patchUploadChunk(target, chunk, offset, file.size, isLast, signal);
+      onProgress(Math.round((offset / file.size) * 100));
+    }
+
+    await extract(uuid, socket, root, archive);
+
+    const [rootLevel] = await statFiles(uuid, root, ['level.dat']).catch(() => []);
+    if (rootLevel?.file) {
+      await deleteFiles(uuid, root, [archive], true);
+      await renameFiles({ uuid, root: '/', files: [{ from: UPLOAD_DIRECTORY, to: name }] });
+      return;
+    }
+
+    const folders = await listFolders(uuid, root);
+    const [world] = groupWorlds(await keepWorldFolders(uuid, root, folders), '');
+    if (!world) throw new Error('No level.dat found. The archive must contain a world folder.');
+
+    const moves = [world.name, ...DIMENSION_SUFFIXES.map((suffix) => world.name + suffix)]
+      .filter((folder) => folders.includes(folder))
+      .map((folder) => ({ from: `${UPLOAD_DIRECTORY}/${folder}`, to: name + folder.slice(world.name.length) }));
+    await renameFiles({ uuid, root: '/', files: moves });
+  } finally {
+    const [remaining] = await statFiles(uuid, '/', [UPLOAD_DIRECTORY]).catch(() => []);
+    if (remaining) await deleteFiles(uuid, '/', [UPLOAD_DIRECTORY], true).catch(() => undefined);
+  }
+}

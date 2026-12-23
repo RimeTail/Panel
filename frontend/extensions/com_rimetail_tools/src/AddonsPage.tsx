@@ -1,7 +1,7 @@
-import { faDownload, faPuzzlePiece, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faPuzzlePiece, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteFiles from '@/api/server/files/deleteFiles.ts';
 import loadDirectory from '@/api/server/files/loadDirectory.ts';
@@ -9,19 +9,15 @@ import renameFiles from '@/api/server/files/renameFiles.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
-import Avatar from '@/elements/data-display/Avatar.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Card from '@/elements/data-display/Card.tsx';
-import { Pagination } from '@/elements/data-display/Table.tsx';
 import EmptyState from '@/elements/feedback/EmptyState.tsx';
 import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Select from '@/elements/input/Select.tsx';
-import TextInput from '@/elements/input/TextInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import SegmentedControl from '@/elements/layout/SegmentedControl.tsx';
 import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
-import Anchor from '@/elements/typography/Anchor.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { bytesToString } from '@/lib/format/size.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
@@ -31,16 +27,15 @@ import {
   fetchProjectTitles,
   fetchProjectVersions,
   type ModrinthProject,
-  PAGE_SIZE,
   primaryFile,
   searchProjects,
 } from './modrinth.ts';
-import { type AddonKind, addonsFor, fetchVersions, pullAndWait, readInstalledSoftware } from './software.ts';
+import ProjectBrowser from './ProjectBrowser.tsx';
+import { type AddonKind, addonsFor, pullAndWait, readInstalledSoftware } from './software.ts';
 import { installedSoftwareKey } from './SoftwarePage.tsx';
 import { useText } from './text.ts';
 
 const DISABLED_SUFFIX = '.disabled';
-const ALL_VERSIONS = 'all';
 
 const addonFilesKey = (uuid: string, directory: string) => ['rimetail', 'addons', uuid, directory];
 
@@ -140,107 +135,20 @@ function InstallModal({
 }
 
 function BrowseAddons({ kind, defaultVersion }: { kind: AddonKind; defaultVersion: string | null }) {
-  const text = useText();
   const canInstall = useServerCan(['files.create', 'files.read'], false);
-  const [input, setInput] = useState('');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
-  const [gameVersion, setGameVersion] = useState<string | null>(defaultVersion);
-  const [project, setProject] = useState<ModrinthProject | null>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setQuery(input.trim());
-      setPage(1);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [input]);
-
-  const gameVersions = useQuery({
-    queryKey: ['rimetail', 'versions', 'vanilla'],
-    queryFn: () => fetchVersions('vanilla'),
-    staleTime: 600_000,
-  });
-  const results = useQuery({
-    queryKey: ['rimetail', 'search', kind.loaders, gameVersion, query, page],
-    queryFn: ({ signal }) => searchProjects(query, kind, gameVersion, page, signal),
-    placeholderData: keepPreviousData,
-  });
+  const [choice, setChoice] = useState<{ project: ModrinthProject; gameVersion: string | null } | null>(null);
 
   return (
     <>
-      <div className='grid grid-cols-1 md:grid-cols-[1fr_16rem] gap-3 mb-4'>
-        <TextInput
-          placeholder={text('searchAddons')}
-          aria-label={text('searchAddons')}
-          value={input}
-          onChange={(event) => setInput(event.currentTarget.value)}
-        />
-        <Select
-          aria-label={text('minecraftVersion')}
-          value={gameVersion ?? ALL_VERSIONS}
-          onChange={(value) => {
-            setGameVersion(value === ALL_VERSIONS ? null : value);
-            setPage(1);
-          }}
-          searchable
-          data={[
-            { value: ALL_VERSIONS, label: text('allVersions') },
-            ...[...new Set([...(defaultVersion ? [defaultVersion] : []), ...(gameVersions.data ?? [])])].map(
-              (version) => ({ value: version, label: version }),
-            ),
-          ]}
-        />
-      </div>
-
-      {results.isPending ? (
-        <Spinner.Centered />
-      ) : results.isError ? (
-        <ErrorState error={httpErrorToHuman(results.error)} onRetry={() => void results.refetch()} />
-      ) : results.data.hits.length === 0 ? (
-        <EmptyState icon={faPuzzlePiece} title={text('noneFound')} description={text('noneFoundHint')} />
-      ) : (
-        <>
-          <div className='grid grid-cols-1 xl:grid-cols-2 gap-3 mb-4'>
-            {results.data.hits.map((hit) => (
-              <Card key={hit.project_id} p='sm'>
-                <div className='flex flex-row items-center gap-3'>
-                  <Avatar src={hit.icon_url || null} radius='md' alt=''>
-                    <FontAwesomeIcon icon={faPuzzlePiece} />
-                  </Avatar>
-                  <div className='min-w-0 flex-1'>
-                    <Anchor href={`https://modrinth.com/project/${hit.slug}`} target='_blank' rel='noreferrer' fw={600}>
-                      {hit.title}
-                    </Anchor>
-                    <Text size='sm' lineClamp={2}>
-                      {hit.description}
-                    </Text>
-                    <Text size='xs' c='dimmed'>
-                      {text('by')} {hit.author}, {hit.downloads.toLocaleString()} {text('downloads')}
-                    </Text>
-                  </div>
-                  <Button
-                    size='xs'
-                    disabled={!canInstall}
-                    leftSection={<FontAwesomeIcon icon={faDownload} />}
-                    onClick={() => setProject(hit)}
-                  >
-                    {text('install')}
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-          <Pagination
-            data={{ total: results.data.total_hits, perPage: PAGE_SIZE, page, data: results.data.hits }}
-            onPageSelect={setPage}
-          />
-        </>
-      )}
-
-      {project && (
-        <InstallModal project={project} kind={kind} gameVersion={gameVersion} onClose={() => setProject(null)} />
-      )}
+      <ProjectBrowser
+        icon={faPuzzlePiece}
+        cacheKey={kind.loaders.join()}
+        defaultVersion={defaultVersion}
+        canInstall={canInstall}
+        search={(query, gameVersion, page, signal) => searchProjects(query, kind, gameVersion, page, signal)}
+        onInstall={(project, gameVersion) => setChoice({ project, gameVersion })}
+      />
+      {choice && <InstallModal {...choice} kind={kind} onClose={() => setChoice(null)} />}
     </>
   );
 }

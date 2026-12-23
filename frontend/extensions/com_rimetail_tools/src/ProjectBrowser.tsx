@@ -1,0 +1,131 @@
+import { faDownload } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { httpErrorToHuman } from '@/api/axios.ts';
+import Button from '@/elements/buttons/Button.tsx';
+import Avatar from '@/elements/data-display/Avatar.tsx';
+import Card from '@/elements/data-display/Card.tsx';
+import Icon, { type IconLike } from '@/elements/data-display/Icon.tsx';
+import { Pagination } from '@/elements/data-display/Table.tsx';
+import EmptyState from '@/elements/feedback/EmptyState.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
+import Spinner from '@/elements/feedback/Spinner.tsx';
+import Select from '@/elements/input/Select.tsx';
+import TextInput from '@/elements/input/TextInput.tsx';
+import Anchor from '@/elements/typography/Anchor.tsx';
+import Text from '@/elements/typography/Text.tsx';
+import { type ModrinthProject, PAGE_SIZE, type SearchResult } from './modrinth.ts';
+import { fetchVersions } from './software.ts';
+import { useText } from './text.ts';
+
+const ALL_VERSIONS = 'all';
+
+interface Props {
+  icon: IconLike;
+  cacheKey: string;
+  defaultVersion: string | null;
+  canInstall: boolean;
+  search: (query: string, gameVersion: string | null, page: number, signal: AbortSignal) => Promise<SearchResult>;
+  onInstall: (project: ModrinthProject, gameVersion: string | null) => void;
+}
+
+export default function ProjectBrowser({ icon, cacheKey, defaultVersion, canInstall, search, onInstall }: Props) {
+  const text = useText();
+  const [input, setInput] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [gameVersion, setGameVersion] = useState<string | null>(defaultVersion);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuery(input.trim());
+      setPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [input]);
+
+  const gameVersions = useQuery({
+    queryKey: ['rimetail', 'versions', 'vanilla'],
+    queryFn: () => fetchVersions('vanilla'),
+    staleTime: 600_000,
+  });
+  const results = useQuery({
+    queryKey: ['rimetail', 'search', cacheKey, gameVersion, query, page],
+    queryFn: ({ signal }) => search(query, gameVersion, page, signal),
+    placeholderData: keepPreviousData,
+  });
+
+  return (
+    <>
+      <div className='grid grid-cols-1 md:grid-cols-[1fr_16rem] gap-3 mb-4'>
+        <TextInput
+          placeholder={text('searchAddons')}
+          aria-label={text('searchAddons')}
+          value={input}
+          onChange={(event) => setInput(event.currentTarget.value)}
+        />
+        <Select
+          aria-label={text('minecraftVersion')}
+          value={gameVersion ?? ALL_VERSIONS}
+          onChange={(value) => {
+            setGameVersion(value === ALL_VERSIONS ? null : value);
+            setPage(1);
+          }}
+          searchable
+          data={[
+            { value: ALL_VERSIONS, label: text('allVersions') },
+            ...[...new Set([...(defaultVersion ? [defaultVersion] : []), ...(gameVersions.data ?? [])])].map(
+              (version) => ({ value: version, label: version }),
+            ),
+          ]}
+        />
+      </div>
+
+      {results.isPending ? (
+        <Spinner.Centered />
+      ) : results.isError ? (
+        <ErrorState error={httpErrorToHuman(results.error)} onRetry={() => void results.refetch()} />
+      ) : results.data.hits.length === 0 ? (
+        <EmptyState icon={icon} title={text('noneFound')} description={text('noneFoundHint')} />
+      ) : (
+        <>
+          <div className='grid grid-cols-1 xl:grid-cols-2 gap-3 mb-4'>
+            {results.data.hits.map((hit) => (
+              <Card key={hit.project_id} p='sm'>
+                <div className='flex flex-row items-center gap-3'>
+                  <Avatar src={hit.icon_url || null} radius='md' alt=''>
+                    <Icon icon={icon} />
+                  </Avatar>
+                  <div className='min-w-0 flex-1'>
+                    <Anchor href={`https://modrinth.com/project/${hit.slug}`} target='_blank' rel='noreferrer' fw={600}>
+                      {hit.title}
+                    </Anchor>
+                    <Text size='sm' lineClamp={2}>
+                      {hit.description}
+                    </Text>
+                    <Text size='xs' c='dimmed'>
+                      {text('by')} {hit.author}, {hit.downloads.toLocaleString()} {text('downloads')}
+                    </Text>
+                  </div>
+                  <Button
+                    size='xs'
+                    disabled={!canInstall}
+                    leftSection={<FontAwesomeIcon icon={faDownload} />}
+                    onClick={() => onInstall(hit, gameVersion)}
+                  >
+                    {text('install')}
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+          <Pagination
+            data={{ total: results.data.total_hits, perPage: PAGE_SIZE, page, data: results.data.hits }}
+            onPageSelect={setPage}
+          />
+        </>
+      )}
+    </>
+  );
+}

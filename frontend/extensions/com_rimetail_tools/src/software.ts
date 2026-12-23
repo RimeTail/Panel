@@ -75,6 +75,16 @@ export const canSwitchSoftware = (eggName: string): boolean => eggName in eggSof
 
 export const isSupportedEgg = (eggName: string): boolean => canSwitchSoftware(eggName) || eggName in fixedEggAddons;
 
+export const isModpackEgg = (eggName: string): boolean => eggName === 'Modrinth Generic';
+
+const packEggs = ['Modrinth Generic', 'CurseForge Generic', 'FTB Server'];
+const proxyEggs = ['Velocity', 'Bungeecord', 'Waterfall'];
+
+export const hasWorlds = (eggName: string): boolean =>
+  (isSupportedEgg(eggName) && !proxyEggs.includes(eggName)) ||
+  packEggs.includes(eggName) ||
+  eggName === 'SpongeVanilla';
+
 export const softwareOfEgg = (eggName: string): SoftwareId | null => eggSoftware[eggName] ?? null;
 
 export function addonsFor(eggName: string, installed: InstalledSoftware | null): AddonKind | null {
@@ -123,7 +133,7 @@ export async function fetchVersions(software: SoftwareId): Promise<string[]> {
   }
 }
 
-function javaFor(version: string): number {
+export function javaFor(version: string): number {
   const [major, minor = 0, patch = 0] = version.split('.').map(Number);
   if (major >= 26) return 25;
   if (minor > 20 || (minor === 20 && patch >= 5)) return 21;

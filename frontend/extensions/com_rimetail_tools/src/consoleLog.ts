@@ -8,6 +8,7 @@ export interface LogLine {
 }
 
 const UPLOAD_URL = 'https://api.mclo.gs/1/log';
+const ANALYSE_URL = 'https://api.mclo.gs/1/analyse';
 const MAX_UPLOAD_LINES = 25_000;
 
 const timestampPattern = /^\s*(?:>\s*)?\[?(?:\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d/;
@@ -63,14 +64,38 @@ export function classifyLines(lines: string[]): LogLine[] {
   });
 }
 
-export async function uploadLog(lines: string[]): Promise<string> {
-  const response = await fetch(UPLOAD_URL, {
+export interface LogProblem {
+  message: string;
+  solutions: string[];
+}
+
+async function sendLog<T>(url: string, lines: string[]): Promise<T> {
+  const response = await fetch(url, {
     method: 'POST',
     body: new URLSearchParams({ content: lines.slice(-MAX_UPLOAD_LINES).join('\n') }),
     signal: AbortSignal.timeout(20_000),
   });
-  const result: { success?: boolean; url?: string; error?: string } = await response.json();
-  if (!result.success || !result.url) throw new Error(result.error || `mclo.gs: ${response.status}`);
+  const result: T & { success?: boolean; error?: string } = await response.json();
+  if (result.success === false || !response.ok) throw new Error(result.error || `mclo.gs: ${response.status}`);
 
-  return result.url;
+  return result;
+}
+
+export async function uploadLog(lines: string[]): Promise<string> {
+  const { url } = await sendLog<{ url?: string }>(UPLOAD_URL, lines);
+  if (!url) throw new Error('mclo.gs sent no link.');
+
+  return url;
+}
+
+export async function analyseLog(lines: string[]): Promise<LogProblem[]> {
+  const { analysis } = await sendLog<{
+    analysis?: { problems?: { message: string; solutions?: { message: string }[] }[] };
+  }>(ANALYSE_URL, lines);
+  const problems = new Map<string, LogProblem>();
+  for (const { message, solutions = [] } of analysis?.problems ?? []) {
+    problems.set(message, { message, solutions: [...new Set(solutions.map((solution) => solution.message))] });
+  }
+
+  return [...problems.values()];
 }

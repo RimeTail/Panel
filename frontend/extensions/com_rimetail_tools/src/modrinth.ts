@@ -26,33 +26,66 @@ export interface ModrinthVersion {
   version_number: string;
   version_type: 'release' | 'beta' | 'alpha';
   game_versions: string[];
+  loaders: string[];
   date_published: string;
   files: ModrinthFile[];
   dependencies: { project_id: string | null; dependency_type: string }[];
 }
 
-export async function searchProjects(
+export interface SearchResult {
+  hits: ModrinthProject[];
+  total_hits: number;
+}
+
+async function search(
   query: string,
-  kind: AddonKind,
+  facets: string[][],
   gameVersion: string | null,
   page: number,
   signal: AbortSignal,
-): Promise<{ hits: ModrinthProject[]; total_hits: number }> {
-  const facets = [
-    kind.loaders.map((loader) => `categories:${loader}`),
-    ['server_side:required', 'server_side:optional'],
-  ];
-  if (gameVersion) facets.push([`versions:${gameVersion}`]);
-
+): Promise<SearchResult> {
   const parameters = new URLSearchParams({
     query,
-    facets: JSON.stringify(facets),
+    facets: JSON.stringify([
+      ...facets,
+      ['server_side:required', 'server_side:optional'],
+      ...(gameVersion ? [[`versions:${gameVersion}`]] : []),
+    ]),
     index: query ? 'relevance' : 'downloads',
     limit: String(PAGE_SIZE),
     offset: String((page - 1) * PAGE_SIZE),
   });
 
   return fetchJson(`${API}/search?${parameters}`, signal);
+}
+
+export const searchProjects = (
+  query: string,
+  kind: AddonKind,
+  gameVersion: string | null,
+  page: number,
+  signal: AbortSignal,
+): Promise<SearchResult> =>
+  search(
+    query,
+    [kind.loaders.map((loader) => `categories:${loader}`), [`project_type:${kind.directory.slice(0, -1)}`]],
+    gameVersion,
+    page,
+    signal,
+  );
+
+export const searchModpacks = (
+  query: string,
+  gameVersion: string | null,
+  page: number,
+  signal: AbortSignal,
+): Promise<SearchResult> => search(query, [['project_type:modpack']], gameVersion, page, signal);
+
+export async function fetchPackVersions(projectId: string, gameVersion: string | null): Promise<ModrinthVersion[]> {
+  const parameters = new URLSearchParams({ include_changelog: 'false' });
+  if (gameVersion) parameters.set('game_versions', JSON.stringify([gameVersion]));
+
+  return fetchJson(`${API}/project/${encodeURIComponent(projectId)}/version?${parameters}`);
 }
 
 export async function fetchProjectVersions(
