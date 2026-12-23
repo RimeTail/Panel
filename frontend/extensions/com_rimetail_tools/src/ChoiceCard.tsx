@@ -46,11 +46,11 @@ export default function ChoiceCard({ logo, title, description, badge, selected, 
       aria-pressed={selected}
       onClick={onSelect}
       className={classNames(
-        'flex! w-full items-center rounded-md border text-left transition-colors',
-        compact ? 'gap-2 p-2' : 'gap-4 p-4',
+        'flex! w-full items-center rounded-md! border! text-left transition-colors',
+        compact ? 'gap-2 p-2!' : 'gap-4 p-4!',
         selected
-          ? 'border-(--mantine-primary-color-filled) bg-(--mantine-primary-color-light)'
-          : 'border-(--mantine-color-default-border) bg-(--mantine-color-default) hover:bg-(--mantine-color-default-hover)',
+          ? 'border-(--mantine-primary-color-filled)! bg-(--mantine-primary-color-light)!'
+          : 'border-(--mantine-color-default-border)! bg-(--mantine-color-default)! hover:bg-(--mantine-color-default-hover)!',
       )}
     >
       <Logo source={logo} size={compact ? 28 : 48} />
