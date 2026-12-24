@@ -149,13 +149,11 @@ async fn read_status(input: &mut (impl AsyncRead + Unpin)) -> Result<RawStatus, 
     Ok(serde_json::from_slice(json)?)
 }
 
-async fn ping(state: &State, host: &str, port: u16) -> Result<LiveStatus, anyhow::Error> {
-    let addresses =
-        shared::net::resolve_allowed_addresses(&state.env, host, port, "player status").await?;
-    let started = Instant::now();
-    let mut stream = TcpStream::connect(addresses.as_slice()).await?;
-    let latency = started.elapsed().as_millis() as u64;
-
+async fn ask_status(
+    stream: &mut TcpStream,
+    host: &str,
+    port: u16,
+) -> Result<RawStatus, anyhow::Error> {
     let mut handshake = vec![0];
     write_number(&mut handshake, u32::MAX);
     write_text(&mut handshake, host);
@@ -165,7 +163,17 @@ async fn ping(state: &State, host: &str, port: u16) -> Result<LiveStatus, anyhow
     request.extend_from_slice(&packet(&[0]));
     stream.write_all(&request).await?;
 
-    let players = read_status(&mut stream)
+    read_status(stream).await
+}
+
+async fn ping(state: &State, host: &str, port: u16) -> Result<LiveStatus, anyhow::Error> {
+    let addresses =
+        shared::net::resolve_allowed_addresses(&state.env, host, port, "player status").await?;
+    let started = Instant::now();
+    let mut stream = TcpStream::connect(addresses.as_slice()).await?;
+    let latency = started.elapsed().as_millis() as u64;
+
+    let players = ask_status(&mut stream, host, port)
         .await?
         .players
         .ok_or_else(|| anyhow::anyhow!("the answer names no players"))?;
