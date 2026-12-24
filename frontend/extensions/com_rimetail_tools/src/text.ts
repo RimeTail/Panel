@@ -364,6 +364,11 @@ const english = {
   statLevel: 'Level',
   statHealth: 'Health',
   statNote: 'From the last save of the world.',
+  navConfiguration: 'Configuration',
+  navOperations: 'Operations',
+  navNetwork: 'Network',
+  navEnvironment: 'Environment',
+  navAccess: 'Access',
 };
 
 const swedish: typeof english = {
@@ -730,6 +735,11 @@ const swedish: typeof english = {
   statLevel: 'Nivå',
   statHealth: 'Hälsa',
   statNote: 'Från världens senaste sparning.',
+  navConfiguration: 'Konfiguration',
+  navOperations: 'Drift',
+  navNetwork: 'Nätverk',
+  navEnvironment: 'Miljö',
+  navAccess: 'Åtkomst',
 };
 
 export type TextKey = keyof typeof english;

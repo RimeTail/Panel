@@ -14,6 +14,7 @@ import { releaseTerminal, trackTerminal } from './consoleLog.ts';
 import CrashHelper from './CrashHelper.tsx';
 import MemoryWarning from './MemoryWarning.tsx';
 import MinecraftCustomization from './MinecraftCustomization.tsx';
+import { arrangeRoutes, categories } from './navigation.ts';
 import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
 import { staticText } from './text.ts';
@@ -28,8 +29,6 @@ const PlayersPage = lazy(() => import('./PlayersPage.tsx'));
 const TransferPage = lazy(() => import('./TransferPage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
-const TOOL_PATHS = ['/players', '/addons', '/software', '/modpacks', '/worlds', '/address', '/split', '/transfer'];
-const PATH_BELOW_TOOLS = '/backups';
 
 class RimeTailTools extends Extension {
   public initialize(ctx: ExtensionContext): void {
@@ -97,14 +96,8 @@ class RimeTailTools extends Extension {
         element: TransferPage,
         permission: 'files.read',
       })
-      .addServerRouteInterceptor((routes) => {
-        const tools = routes.filter((route) => TOOL_PATHS.includes(route.path));
-        const others = routes.filter((route) => !TOOL_PATHS.includes(route.path));
-        const position = others.findIndex((route) => route.path === PATH_BELOW_TOOLS);
-        if (position === -1) return;
-        others.splice(position, 0, ...tools);
-        routes.splice(0, routes.length, ...others);
-      });
+      .addServerRouteInterceptor(arrangeRoutes);
+    for (const category of categories) ctx.extensionRegistry.routes.addServerRouteCategory(category);
 
     ctx.extensionRegistry.pages.server.settings.enterSettingContainers((containers) =>
       containers.appendComponent(MinecraftCustomization),
