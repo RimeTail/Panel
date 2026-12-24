@@ -1,7 +1,7 @@
-import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { axiosInstance, httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
@@ -13,6 +13,7 @@ import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { handleCopyToClipboard } from '@/lib/clipboard/copy.ts';
+import { formatAllocation } from '@/lib/domain/server.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -25,11 +26,42 @@ interface Address {
 
 const NAME_PATTERN = /^(?!.*--)[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 
+function JoinAddress({ label, address, children }: { label: string; address: string; children?: ReactNode }) {
+  const text = useText();
+  const { addToast } = useToast();
+
+  return (
+    <Group justify='space-between'>
+      <div className='min-w-0'>
+        <Text size='sm' c='dimmed'>
+          {label}
+        </Text>
+        <Text fw={600} size='lg' className='break-all'>
+          {address}
+        </Text>
+      </div>
+      <Group gap='xs'>
+        <Button
+          size='xs'
+          variant='default'
+          leftSection={<FontAwesomeIcon icon={faCopy} />}
+          onClick={handleCopyToClipboard(address, addToast)}
+        >
+          {text('copy')}
+        </Button>
+        {children}
+      </Group>
+    </Group>
+  );
+}
+
 export default function AddressPage() {
   const text = useText();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const uuid = useServerStore((state) => state.server.uuid);
+  const allocation = useServerStore((state) => state.server.allocation);
+  const numbered = allocation ? formatAllocation(allocation) : null;
   const canEdit = useServerCan('allocations.update');
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -57,31 +89,16 @@ export default function AddressPage() {
 
   return (
     <ServerContentContainer title={text('addressTitle')}>
-      <Text size='sm' c='dimmed' mb='md'>
-        {text('addressHint')}
-      </Text>
-
       {address.isPending ? (
         <Spinner.Centered />
       ) : address.isError ? (
         <ErrorState error={httpErrorToHuman(address.error)} onRetry={() => void address.refetch()} />
       ) : (
         <div className='flex flex-col gap-4'>
-          {current && (
-            <Card p='md'>
-              <Group justify='space-between'>
-                <div className='min-w-0'>
-                  <Text size='sm' c='dimmed'>
-                    {text('addressCurrent')}
-                  </Text>
-                  <Text fw={600} className='break-all'>
-                    {current}
-                  </Text>
-                </div>
-                <Group gap='xs'>
-                  <Button size='xs' variant='default' onClick={handleCopyToClipboard(current, addToast)}>
-                    {text('copy')}
-                  </Button>
+          <Card p='md'>
+            <div className='flex flex-col gap-4'>
+              {current && (
+                <JoinAddress label={text('addressCurrent')} address={current}>
                   <Button
                     size='xs'
                     color='red'
@@ -92,13 +109,23 @@ export default function AddressPage() {
                   >
                     {text('remove')}
                   </Button>
-                </Group>
-              </Group>
-            </Card>
-          )}
+                </JoinAddress>
+              )}
+              {numbered && <JoinAddress label={text(current ? 'addressAlso' : 'addressCurrent')} address={numbered} />}
+              <Text size='sm' c='dimmed'>
+                {text('addressJoin')}
+              </Text>
+            </div>
+          </Card>
 
           <Card p='md'>
             <form onSubmit={save} className='flex flex-col items-start gap-4'>
+              <div>
+                <Text fw={600}>{text(current ? 'addressChange' : 'addressChoose')}</Text>
+                <Text size='sm' c='dimmed'>
+                  {text('addressHint')}
+                </Text>
+              </div>
               <TextInput
                 className='w-full max-w-md'
                 label={text('addressName')}
@@ -117,6 +144,9 @@ export default function AddressPage() {
                 error={name.length > 2 && !NAME_PATTERN.test(name) ? text('addressNameHint') : undefined}
                 onChange={(event) => setName(event.currentTarget.value.trim().toLowerCase())}
               />
+              {NAME_PATTERN.test(name) && (
+                <Text size='sm'>{text('addressPreview', { address: `${name}.${address.data.domain}` })}</Text>
+              )}
               <Button type='submit' loading={saving} disabled={!canEdit || !NAME_PATTERN.test(name)}>
                 {text('addressSave')}
               </Button>
