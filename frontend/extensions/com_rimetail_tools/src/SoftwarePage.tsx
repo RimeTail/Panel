@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { httpErrorToHuman } from '@/api/axios.ts';
+import decompressFile from '@/api/server/files/decompressFile.ts';
 import updateDockerImage from '@/api/server/startup/updateDockerImage.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
@@ -33,7 +34,7 @@ import {
 } from './softwareCatalog.ts';
 import { useText } from './text.ts';
 import { describeSoftware, installedSoftwareKey, useInstalledSoftware, useStoppedServer } from './useSoftware.ts';
-import { extract } from './worlds.ts';
+import { finishOperation } from './worlds.ts';
 
 export default function SoftwarePage() {
   const text = useText();
@@ -94,7 +95,7 @@ export default function SoftwarePage() {
       target,
       async (root, file) => {
         if (!socket) throw new Error(text('playersNoConsole'));
-        await extract(server.uuid, socket, root, file);
+        await finishOperation(socket, () => decompressFile(server.uuid, root, file));
       },
     );
     queryClient.setQueriesData({ queryKey: installedSoftwareKey(server.uuid) }, { software, version: target });

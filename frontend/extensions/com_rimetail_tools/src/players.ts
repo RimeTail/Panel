@@ -48,6 +48,9 @@ const KNOWN_FILE = 'usercache.json';
 const NEW_LAYOUT = { data: 'players/data', stats: 'players/stats', advancements: 'players/advancements' };
 const OLD_LAYOUT = { data: 'playerdata', stats: 'stats', advancements: 'advancements' };
 
+export const layouts = [NEW_LAYOUT, OLD_LAYOUT];
+export type PlayerLayout = (typeof layouts)[number];
+
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const namePattern = /^[.*]?\w{1,16}$/;
 const addressPattern = /^[0-9a-f.:]{3,45}$/i;
@@ -68,16 +71,19 @@ const toPlayers = (entries: FileEntry[]): Player[] =>
     .map((entry) => ({ uuid: String(entry.uuid).toLowerCase(), name: String(entry.name) }))
     .sort((left, right) => left.name.localeCompare(right.name));
 
-async function readEntries(uuid: string, file: string): Promise<FileEntry[]> {
-  const [found] = await statFiles(uuid, '/', [file]);
+async function readEntries(uuid: string, file: string, directory = ''): Promise<FileEntry[]> {
+  const [found] = await statFiles(uuid, directory || '/', [file]);
   if (!found?.file) return [];
 
-  const content = (await (await getFileContent(uuid, `/${file}`)).text()).trim();
+  const content = (await (await getFileContent(uuid, `${directory}/${file}`)).text()).trim();
   const entries: unknown = content ? JSON.parse(content) : [];
   if (!Array.isArray(entries)) throw new Error(`${file} is damaged.`);
 
   return entries.filter((entry): entry is FileEntry => typeof entry === 'object' && entry !== null);
 }
+
+export const readKnownPlayers = async (uuid: string, directory: string): Promise<Player[]> =>
+  toPlayers(await readEntries(uuid, KNOWN_FILE, directory));
 
 export async function readPlayers(uuid: string): Promise<PlayerLists> {
   const [properties, operators, whitelisted, banned, addresses, known] = await Promise.all([
@@ -145,8 +151,6 @@ export async function unbanAddress(uuid: string, address: string): Promise<void>
 export async function setWhitelist(uuid: string, on: boolean): Promise<void> {
   await saveFileContent(uuid, PROPERTIES_FILE, writeProperty(await readProperties(uuid), 'white-list', String(on)));
 }
-
-const layouts = [NEW_LAYOUT, OLD_LAYOUT];
 
 async function findFile(uuid: string, directory: string, name: string): Promise<boolean> {
   const [file] = await statFiles(uuid, directory, [name]).catch(() => []);

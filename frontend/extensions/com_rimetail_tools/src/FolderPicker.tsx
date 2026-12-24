@@ -7,7 +7,7 @@ import Group from '@/elements/layout/Group.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { bytesToString } from '@/lib/format/size.ts';
 import type { Listing } from './transfer.ts';
-import { useText } from './text.ts';
+import { type TextKey, useText } from './text.ts';
 
 interface Props {
   listing: Listing;
@@ -15,9 +15,17 @@ interface Props {
   selection: string[];
   onOpen: (path: string) => void;
   onSelect: (selection: string[]) => void;
+  nothingPicked?: TextKey;
 }
 
-export default function FolderPicker({ listing, loading, selection, onOpen, onSelect }: Props) {
+export default function FolderPicker({
+  listing,
+  loading,
+  selection,
+  onOpen,
+  onSelect,
+  nothingPicked = 'pickedAll',
+}: Props) {
   const text = useText();
   const parent = listing.path.slice(0, listing.path.lastIndexOf('/')) || '/';
 
@@ -84,7 +92,7 @@ export default function FolderPicker({ listing, loading, selection, onOpen, onSe
         )}
       </div>
       <Text size='xs' c='dimmed'>
-        {text(selection.length > 0 ? 'pickedCount' : 'pickedAll', { count: selection.length })}
+        {text(selection.length > 0 ? 'pickedCount' : nothingPicked, { count: selection.length })}
         {!listing.complete && ` ${text('folderCut')}`}
       </Text>
     </div>

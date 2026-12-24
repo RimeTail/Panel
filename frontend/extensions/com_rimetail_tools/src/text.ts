@@ -425,6 +425,47 @@ const english = {
   historyPlayer: 'Player',
   historyLastSeen: 'Last online',
   historyClock: 'Times follow the clock of the server.',
+  partialTitle: 'Restore a part',
+  partialHint:
+    'Bring back one world, one player or single files from a backup. Everything else on the server stays as it is.',
+  partialBackup: 'Backup',
+  partialPickBackup: 'Pick a backup',
+  partialNoBackups: 'No backups yet',
+  partialNoBackupsHint: 'Make a backup on the backups page first.',
+  partialClosed: 'cannot be opened',
+  partialClosedHint:
+    'This backup is stored in a format that cannot be opened, so single files cannot be taken out of it. You can still restore the whole backup or download it on the backups page.',
+  partialUnreadable: 'This backup could not be opened.',
+  partialKind: 'What to bring back',
+  partialWorld: 'World',
+  partialPlayer: 'Player',
+  partialFiles: 'Files',
+  partialNoWorlds: 'There are no worlds in this backup.',
+  partialNoPlayers: 'This backup has no saved players for the world {name}.',
+  partialPlayerHint:
+    'Brings back the items, position, statistics and advancements that were saved in the world {name}.',
+  partialPickPlayer: 'Pick a player',
+  partialPickFiles: 'Tick the files or folders you want to bring back.',
+  partialWorldHint: 'The whole world goes back to the time of the backup, also what the players carried in it.',
+  partialRestore: 'Bring back',
+  partialConfirm: 'Bring back from {name}?',
+  partialReplaces: 'These are replaced:',
+  partialMore: 'and {count} more',
+  partialSafe:
+    'What is on the server now is not deleted. It is moved to the folder {folder}. Keep this page open until it is done.',
+  partialSpace: 'The server needs enough free disk space for a second copy.',
+  partialDone: 'Done. The files are back.',
+  partialKept: 'The files that were replaced are in the folder {folder}. Remove the folder when you no longer need it.',
+  partialOpenFolder: 'Open the folder',
+  partialNotStarted: 'The server could not be started again. Start it on the console page.',
+  partialCopyFailed: 'The files could not be copied out of the backup. Nothing on the server was changed.',
+  partialMoveFailed: 'The files could not be put in place. The old files are back where they were.',
+  partialUndoFailed:
+    'The files could not be put in place, and not everything could be moved back. The old files are in the folder {folder}. Stop the server and move them back in the file manager.',
+  partialNewerBackup:
+    'This backup is from a newer Minecraft version than the world on the server. The player cannot be brought back.',
+  partialNoAccess:
+    'You need permission to restore backups, to read, create, change and delete files, and to stop and start the server.',
 };
 
 const swedish: typeof english = {
@@ -852,6 +893,46 @@ const swedish: typeof english = {
   historyPlayer: 'Spelare',
   historyLastSeen: 'Senast online',
   historyClock: 'Tiderna följer serverns klocka.',
+  partialTitle: 'Återställ en del',
+  partialHint:
+    'Hämta tillbaka en värld, en spelare eller enstaka filer från en backup. Allt annat på servern lämnas som det är.',
+  partialBackup: 'Backup',
+  partialPickBackup: 'Välj en backup',
+  partialNoBackups: 'Inga backuper än',
+  partialNoBackupsHint: 'Gör först en backup på backupsidan.',
+  partialClosed: 'kan inte öppnas',
+  partialClosedHint:
+    'Backupen är sparad i ett format som inte kan öppnas, så det går inte att ta ut enstaka filer. Du kan fortfarande återställa hela backupen eller ladda ner den på backupsidan.',
+  partialUnreadable: 'Backupen kunde inte öppnas.',
+  partialKind: 'Vad som ska hämtas',
+  partialWorld: 'Värld',
+  partialPlayer: 'Spelare',
+  partialFiles: 'Filer',
+  partialNoWorlds: 'Det finns inga världar i backupen.',
+  partialNoPlayers: 'Backupen har inga sparade spelare för världen {name}.',
+  partialPlayerHint: 'Hämtar tillbaka saker, position, statistik och framsteg som sparades i världen {name}.',
+  partialPickPlayer: 'Välj en spelare',
+  partialPickFiles: 'Markera filerna eller mapparna som du vill hämta tillbaka.',
+  partialWorldHint: 'Hela världen går tillbaka till när backupen gjordes, även det som spelarna bar på i den.',
+  partialRestore: 'Hämta tillbaka',
+  partialConfirm: 'Hämta tillbaka från {name}?',
+  partialReplaces: 'Det här ersätts:',
+  partialMore: 'och {count} till',
+  partialSafe:
+    'Det som finns på servern nu raderas inte. Det flyttas till mappen {folder}. Ha sidan öppen tills det är klart.',
+  partialSpace: 'Servern behöver ledigt diskutrymme för en extra kopia.',
+  partialDone: 'Klart. Filerna är tillbaka.',
+  partialKept: 'Filerna som ersattes ligger i mappen {folder}. Ta bort mappen när du inte behöver den längre.',
+  partialOpenFolder: 'Öppna mappen',
+  partialNotStarted: 'Servern kunde inte startas igen. Starta den på konsolsidan.',
+  partialCopyFailed: 'Filerna kunde inte kopieras från backupen. Inget på servern har ändrats.',
+  partialMoveFailed: 'Filerna kunde inte läggas på plats. De gamla filerna är tillbaka där de var.',
+  partialUndoFailed:
+    'Filerna kunde inte läggas på plats, och allt kunde inte flyttas tillbaka. De gamla filerna ligger i mappen {folder}. Stoppa servern och flytta tillbaka dem i filhanteraren.',
+  partialNewerBackup:
+    'Backupen är från en nyare Minecraft-version än världen på servern. Spelaren kan inte hämtas tillbaka.',
+  partialNoAccess:
+    'Du behöver behörighet att återställa backuper, att läsa, skapa, ändra och ta bort filer, och att stoppa och starta servern.',
 };
 
 export type TextKey = keyof typeof english;

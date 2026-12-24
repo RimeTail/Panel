@@ -1,6 +1,7 @@
 import {
   faArrowRightArrowLeft,
   faBoxOpen,
+  faFileImport,
   faCube,
   faEarthEurope,
   faGamepad,
@@ -27,6 +28,7 @@ const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 const SplitPage = lazy(() => import('./SplitPage.tsx'));
 const CustomizationPage = lazy(() => import('./CustomizationPage.tsx'));
 const PlayersPage = lazy(() => import('./PlayersPage.tsx'));
+const PartialRestorePage = lazy(() => import('./PartialRestorePage.tsx'));
 const TransferPage = lazy(() => import('./TransferPage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
@@ -105,8 +107,24 @@ class RimeTailTools extends Extension {
         element: TransferPage,
         permission: 'files.read',
       })
+      .addServerRoute({
+        name: undefined,
+        path: '/backups/partial',
+        element: PartialRestorePage,
+        permission: 'backups.read',
+      })
       .addServerRouteInterceptor(arrangeRoutes);
     for (const category of categories) ctx.extensionRegistry.routes.addServerRouteCategory(category);
+
+    ctx.extensionRegistry.pages.server.backups.enterSubNavigation((navigation) =>
+      navigation.addItemInterceptor((items) => {
+        items.push({
+          name: () => staticText('partialTitle'),
+          icon: faFileImport,
+          link: `${items[0].link}/partial`,
+        });
+      }),
+    );
 
     ctx.extensionRegistry.pages.server.console
       .enterContainer((container) => container.prependContentComponent(MemoryWarning))

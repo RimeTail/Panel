@@ -18,13 +18,13 @@ export interface World {
   active: boolean;
 }
 
-type Socket = NonNullable<ServerStore['socketInstance']>;
+export type Socket = NonNullable<ServerStore['socketInstance']>;
 
 export const PROPERTIES_FILE = '/server.properties';
 const UPLOAD_DIRECTORY = '.rimetail-world-upload';
 const DIMENSION_SUFFIXES = ['_nether', '_the_end'];
 const CHUNK_BYTES = 8 * 1024 * 1024;
-const EXTRACT_TIMEOUT_MS = 30 * 60 * 1000;
+const OPERATION_TIMEOUT_MS = 30 * 60 * 1000;
 
 const worldNamePattern = /^[A-Za-z0-9_-]{1,64}$/;
 const archivePattern = /\.(?:zip|tar\.gz|tgz)$/i;
@@ -105,10 +105,10 @@ async function keepWorldFolders(uuid: string, root: string, folders: string[]): 
   return checks.filter((folder) => folder !== null);
 }
 
-export async function listWorlds(uuid: string): Promise<World[]> {
-  const [properties, folders] = await Promise.all([readProperties(uuid), listFolders(uuid, '/')]);
+export async function listWorlds(uuid: string, root = '/'): Promise<World[]> {
+  const [properties, folders] = await Promise.all([readProperties(uuid), listFolders(uuid, root)]);
   const candidates = folders.filter((folder) => !folder.startsWith('.'));
-  const worlds = await keepWorldFolders(uuid, '/', candidates);
+  const worlds = await keepWorldFolders(uuid, root, candidates);
   const dimensions = candidates.filter((folder) =>
     DIMENSION_SUFFIXES.some((suffix) => folder.endsWith(suffix) && worlds.includes(folder.slice(0, -suffix.length))),
   );
@@ -133,7 +133,7 @@ export async function resetWorld(uuid: string, world: World, seed: string): Prom
 
 export const deleteWorld = (uuid: string, world: World) => deleteFiles(uuid, '/', world.folders);
 
-export async function extract(uuid: string, socket: Socket, root: string, file: string): Promise<void> {
+export async function finishOperation(socket: Socket, begin: () => Promise<string>): Promise<void> {
   const finished = new Map<string, string | null>();
   let settle: (() => void) | null = null;
   const onCompleted = (id: string) => {
@@ -141,7 +141,7 @@ export async function extract(uuid: string, socket: Socket, root: string, file: 
     settle?.();
   };
   const onFailed = (id: string, error?: string) => {
-    finished.set(id, error || 'The archive could not be unpacked.');
+    finished.set(id, error || 'The files could not be written.');
     settle?.();
   };
 
@@ -150,7 +150,7 @@ export async function extract(uuid: string, socket: Socket, root: string, file: 
   socket.addListener(SocketEvent.OPERATION_ABORTED, onFailed);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const identifier = await decompressFile(uuid, root, file);
+    const identifier = await begin();
     if (!identifier) return;
 
     await new Promise<void>((resolve, reject) => {
@@ -160,7 +160,7 @@ export async function extract(uuid: string, socket: Socket, root: string, file: 
         if (error === null) resolve();
         else reject(new Error(error));
       };
-      timer = setTimeout(() => reject(new Error('Unpacking took too long.')), EXTRACT_TIMEOUT_MS);
+      timer = setTimeout(() => reject(new Error('The file operation took too long.')), OPERATION_TIMEOUT_MS);
       settle();
     });
   } finally {
@@ -211,7 +211,7 @@ export async function uploadWorld(
   try {
     await uploadInChunks(uuid, root, archive, file, onProgress, signal);
 
-    await extract(uuid, socket, root, archive);
+    await finishOperation(socket, () => decompressFile(uuid, root, archive));
 
     const [rootLevel] = await statFiles(uuid, root, ['level.dat']).catch(() => []);
     if (rootLevel?.file) {
