@@ -54,17 +54,17 @@ function NavigationSection({ section, base, pathname }: { section: Section; base
   }, [hasActiveRoute]);
 
   return (
-    <div className='mt-3'>
+    <div className='mt-1'>
       <UnstyledButton
         aria-expanded={opened}
         aria-controls={contentId}
         onClick={() => setOpened(!opened)}
-        className='flex! w-full items-center justify-between rounded-md! px-4.5! py-1! text-xs! text-(--mantine-color-dimmed)! transition-colors hover:text-(--mantine-color-text)!'
+        className='flex! w-full items-center justify-between min-h-10 rounded-md! px-3.5! text-sm! font-medium! text-(--mantine-color-text)! transition-colors hover:bg-(--mantine-color-default-hover)!'
       >
         <span>{resolveString(section.name)}</span>
         <FontAwesomeIcon
           icon={faChevronDown}
-          size='xs'
+          size='sm'
           className={classNames('transition-transform motion-reduce:transition-none', !opened && '-rotate-90')}
         />
       </UnstyledButton>
