@@ -1,11 +1,11 @@
 import { faArrowUpRightFromSquare, faDownload } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Avatar } from '@mantine/core';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import classNames from 'classnames';
 import { useEffect, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
-import Avatar from '@/elements/data-display/Avatar.tsx';
 import Card from '@/elements/data-display/Card.tsx';
 import Icon, { type IconLike } from '@/elements/data-display/Icon.tsx';
 import { Pagination } from '@/elements/data-display/Table.tsx';
@@ -117,7 +117,7 @@ export default function ProjectBrowser({
             {results.data.hits.map((hit) => (
               <Card key={hit.project_id} p='sm'>
                 <div className='flex flex-row items-center gap-3'>
-                  <Avatar src={hit.icon_url || null} radius='md' alt=''>
+                  <Avatar src={hit.icon_url || null} radius='md' alt='' className='shrink-0'>
                     <Icon icon={icon} />
                   </Avatar>
                   <div className='min-w-0 flex-1'>
