@@ -9,9 +9,9 @@ interface Piece {
   to: [number, number];
 }
 
-const HEAD: Piece[] = [
+const headPieces = (legacy: boolean): Piece[] => [
   { from: [8, 8, 8, 8], to: [0, 0] },
-  { from: [40, 8, 8, 8], to: [0, 0] },
+  ...(legacy ? [] : [{ from: [40, 8, 8, 8], to: [0, 0] } satisfies Piece]),
 ];
 
 function bodyPieces(slim: boolean, legacy: boolean): Piece[] {
@@ -33,7 +33,7 @@ function bodyPieces(slim: boolean, legacy: boolean): Piece[] {
         { from: [4, 52, 4, 12], to: [8, 20] },
       ];
 
-  return [...base, ...outer, ...HEAD.map(({ from }): Piece => ({ from, to: [4, 0] }))];
+  return [...base, ...outer, ...headPieces(legacy).map(({ from }): Piece => ({ from, to: [4, 0] }))];
 }
 
 const usesOfflineIds = (player: Player): boolean => player.uuid[14] !== '4';
@@ -74,7 +74,7 @@ export default function PlayerSkin({ server, player, part, size }: Props) {
       const legacy = image.naturalHeight < image.naturalWidth;
       context.imageSmoothingEnabled = false;
       context.clearRect(0, 0, width, height);
-      for (const { from, to } of part === 'head' ? HEAD : bodyPieces(slim, legacy)) {
+      for (const { from, to } of part === 'head' ? headPieces(legacy) : bodyPieces(slim, legacy)) {
         const [x, y, pieceWidth, pieceHeight] = from;
         context.drawImage(
           image,
