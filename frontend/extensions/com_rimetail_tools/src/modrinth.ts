@@ -117,3 +117,9 @@ export function primaryFile(version: ModrinthVersion): ModrinthFile | null {
 
   return jars.find((file) => file.primary) ?? jars[0] ?? null;
 }
+
+export function preferReleases(versions: ModrinthVersion[]): ModrinthVersion[] {
+  const releases = versions.filter((version) => version.version_type === 'release');
+
+  return releases.length > 0 ? releases : versions;
+}

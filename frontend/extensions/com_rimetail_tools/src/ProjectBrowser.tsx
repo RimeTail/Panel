@@ -63,6 +63,8 @@ export default function ProjectBrowser({
     staleTime: 600_000,
     enabled: hasVersionFilter,
   });
+  const common = [...new Set([...(defaultVersion ? [defaultVersion] : []), ...(gameVersions.data?.common ?? [])])];
+  const older = (gameVersions.data?.all ?? []).filter((version) => !common.includes(version));
   const results = useQuery({
     queryKey: ['rimetail', 'search', cacheKey, gameVersion, query, page],
     queryFn: ({ signal }) => search(query, gameVersion, page, signal),
@@ -88,10 +90,11 @@ export default function ProjectBrowser({
             }}
             searchable
             data={[
-              { value: ALL_VERSIONS, label: text('allVersions') },
-              ...[...new Set([...(defaultVersion ? [defaultVersion] : []), ...(gameVersions.data ?? [])])].map(
-                (version) => ({ value: version, label: version }),
-              ),
+              {
+                group: text('commonVersions'),
+                items: [{ value: ALL_VERSIONS, label: text('allVersions') }, ...common],
+              },
+              { group: text('olderVersions'), items: older },
             ]}
           />
         )}

@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteFiles from '@/api/server/files/deleteFiles.ts';
-import loadDirectory from '@/api/server/files/loadDirectory.ts';
 import renameFiles from '@/api/server/files/renameFiles.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
 import Button from '@/elements/buttons/Button.tsx';
@@ -23,16 +22,17 @@ import { bytesToString } from '@/lib/format/size.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
+import { listEntries } from './files.ts';
 import {
   fetchProjectTitles,
   fetchProjectVersions,
   type ModrinthProject,
+  preferReleases,
   primaryFile,
   searchProjects,
 } from './modrinth.ts';
 import ProjectBrowser from './ProjectBrowser.tsx';
-import { type AddonKind, addonsFor, hasSpigotPlugins, pullAndWait, readInstalledSoftware } from './software.ts';
-import { installedSoftwareKey } from './SoftwarePage.tsx';
+import { type AddonKind, addonsFor, hasSpigotPlugins, pullAndWait } from './software.ts';
 import {
   isTestedWith,
   searchEverywhere,
@@ -42,6 +42,7 @@ import {
   spigotFileName,
 } from './spigot.ts';
 import { type TextKey, useText } from './text.ts';
+import { useInstalledSoftware } from './useSoftware.ts';
 
 const DISABLED_SUFFIX = '.disabled';
 
@@ -91,11 +92,11 @@ function InstallModal({
     queryKey: ['rimetail', 'project-versions', project.project_id, kind.loaders, gameVersion],
     queryFn: () => fetchProjectVersions(project.project_id, kind, gameVersion),
   });
-  const installable = useMemo(() => (versions.data ?? []).filter((version) => primaryFile(version)), [versions.data]);
-  const selected =
-    installable.find((version) => version.id === versionId) ??
-    installable.find((version) => version.version_type === 'release') ??
-    installable[0];
+  const installable = useMemo(
+    () => preferReleases((versions.data ?? []).filter((version) => primaryFile(version))),
+    [versions.data],
+  );
+  const selected = installable.find((version) => version.id === versionId) ?? installable[0];
 
   const requiredIds = (selected?.dependencies ?? [])
     .filter((dependency) => dependency.dependency_type === 'required')
@@ -277,12 +278,7 @@ async function listAddonFiles(uuid: string, directory: string) {
   const [folder] = await statFiles(uuid, '/', [directory]);
   if (!folder?.directory) return [];
 
-  const entries = [];
-  for (let page = 1; ; page++) {
-    const { entries: result } = await loadDirectory(uuid, `/${directory}`, page, 'name_asc');
-    entries.push(...result.data);
-    if (result.data.length === 0 || page * result.perPage >= result.total) break;
-  }
+  const entries = await listEntries(uuid, `/${directory}`);
 
   return entries.filter((entry) => entry.file && /\.jar(?:\.disabled)?$/.test(entry.name));
 }
@@ -387,10 +383,8 @@ export default function AddonsPage() {
   const server = useServerStore((state) => state.server);
   const [view, setView] = useState<AddonSource | 'installed'>('all');
 
-  const installed = useQuery({
-    queryKey: installedSoftwareKey(server.uuid),
-    queryFn: () => readInstalledSoftware(server.uuid),
-  });
+  const powerState = useServerStore((state) => state.state);
+  const installed = useInstalledSoftware(server.uuid, server.egg.name, `${powerState}:${server.status ?? ''}`);
   const kind = addonsFor(server.egg.name, installed.data ?? null);
   const hasSpigot = kind !== null && hasSpigotPlugins(kind);
   const shown = hasSpigot || view === 'installed' ? view : 'modrinth';
@@ -419,7 +413,7 @@ export default function AddonsPage() {
         <EmptyState icon={faPuzzlePiece} title={text('noAddons')} description={text('noAddonsHint')} />
       ) : shown !== 'installed' ? (
         <BrowseAddons
-          key={`${shown}:${kind.loaders.join()}`}
+          key={`${shown}:${kind.loaders.join()}:${installed.data?.version ?? ''}`}
           source={shown}
           kind={kind}
           defaultVersion={installed.data?.version ?? null}

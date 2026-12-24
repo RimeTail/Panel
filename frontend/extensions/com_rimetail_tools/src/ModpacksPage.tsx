@@ -20,7 +20,7 @@ import Text from '@/elements/typography/Text.tsx';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
-import { fetchPackVersions, type ModrinthProject, searchModpacks } from './modrinth.ts';
+import { fetchPackVersions, type ModrinthProject, searchModpacks, preferReleases } from './modrinth.ts';
 import ProjectBrowser from './ProjectBrowser.tsx';
 import { isModpackEgg, javaFor, pickJavaImage } from './software.ts';
 import { useText } from './text.ts';
@@ -49,12 +49,9 @@ function InstallPackModal({
 
   const versions = useQuery({
     queryKey: ['rimetail', 'pack-versions', project.project_id, gameVersion],
-    queryFn: () => fetchPackVersions(project.project_id, gameVersion),
+    queryFn: async () => preferReleases(await fetchPackVersions(project.project_id, gameVersion)),
   });
-  const selected =
-    versions.data?.find((version) => version.id === versionId) ??
-    versions.data?.find((version) => version.version_type === 'release') ??
-    versions.data?.[0];
+  const selected = versions.data?.find((version) => version.id === versionId) ?? versions.data?.[0];
 
   const install = async () => {
     if (!selected) return;
