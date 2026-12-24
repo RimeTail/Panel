@@ -4,6 +4,7 @@ import {
   faCube,
   faEarthEurope,
   faGamepad,
+  faPalette,
   faPuzzlePiece,
   faSignature,
   faTableCells,
@@ -13,7 +14,6 @@ import { Extension, ExtensionContext } from 'shared';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
 import CrashHelper from './CrashHelper.tsx';
 import MemoryWarning from './MemoryWarning.tsx';
-import MinecraftCustomization from './MinecraftCustomization.tsx';
 import { arrangeRoutes, categories } from './navigation.ts';
 import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
@@ -25,6 +25,7 @@ const ModpacksPage = lazy(() => import('./ModpacksPage.tsx'));
 const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 const SplitPage = lazy(() => import('./SplitPage.tsx'));
+const CustomizationPage = lazy(() => import('./CustomizationPage.tsx'));
 const PlayersPage = lazy(() => import('./PlayersPage.tsx'));
 const TransferPage = lazy(() => import('./TransferPage.tsx'));
 
@@ -33,6 +34,14 @@ const SCROLLBACK_LINES = 5_000;
 class RimeTailTools extends Extension {
   public initialize(ctx: ExtensionContext): void {
     ctx.extensionRegistry.routes
+      .addServerRoute({
+        name: () => staticText('customization'),
+        icon: faPalette,
+        path: '/customization',
+        element: CustomizationPage,
+        permission: 'files.read',
+        filter: (server) => !server || hasWorlds(server.egg.name),
+      })
       .addServerRoute({
         name: () => staticText('players'),
         icon: faGamepad,
@@ -98,10 +107,6 @@ class RimeTailTools extends Extension {
       })
       .addServerRouteInterceptor(arrangeRoutes);
     for (const category of categories) ctx.extensionRegistry.routes.addServerRouteCategory(category);
-
-    ctx.extensionRegistry.pages.server.settings.enterSettingContainers((containers) =>
-      containers.appendComponent(MinecraftCustomization),
-    );
 
     ctx.extensionRegistry.pages.server.console
       .enterContainer((container) => container.prependContentComponent(MemoryWarning))

@@ -1,9 +1,9 @@
 import {
   faCircleInfo,
-  faCube,
   faDownload,
   faFileZipper,
   faImage,
+  faPalette,
   faTrash,
   faUpload,
 } from '@fortawesome/free-solid-svg-icons';
@@ -14,7 +14,9 @@ import { httpErrorToHuman } from '@/api/axios.ts';
 import downloadFiles from '@/api/server/files/downloadFiles.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
-import TitleCard from '@/elements/data-display/TitleCard.tsx';
+import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
+import Card from '@/elements/data-display/Card.tsx';
+import EmptyState from '@/elements/feedback/EmptyState.tsx';
 import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Switch from '@/elements/input/Switch.tsx';
@@ -363,15 +365,20 @@ function CustomizationCard() {
   );
 }
 
-export default function MinecraftCustomization() {
+export default function CustomizationPage() {
   const text = useText();
   const eggName = useServerStore((state) => state.server.egg.name);
   const canRead = useServerCan(['files.read', 'files.read-content'], false);
-  if (!canRead || !hasWorlds(eggName)) return null;
 
   return (
-    <TitleCard title={text('customization')} icon={faCube} className='order-70 col-span-full'>
-      <CustomizationCard />
-    </TitleCard>
+    <ServerContentContainer title={text('customization')}>
+      {canRead && hasWorlds(eggName) ? (
+        <Card p='lg'>
+          <CustomizationCard />
+        </Card>
+      ) : (
+        <EmptyState icon={faPalette} title={text('unsupported')} description={text('unsupportedPageHint')} />
+      )}
+    </ServerContentContainer>
   );
 }

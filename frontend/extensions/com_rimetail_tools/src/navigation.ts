@@ -1,18 +1,18 @@
 import type { ServerRouteCategory, ServerRouteDefinition } from 'shared';
 import { staticText } from './text.ts';
 
-const topRoutes = ['/', '/files', '/split'];
+const topRoutes = ['/', '/files'];
 
 const layout: { id: string; name: string | (() => string); routes: string[] }[] = [
   {
     id: 'configuration',
     name: () => staticText('navConfiguration'),
-    routes: ['/transfer'],
+    routes: ['/split', '/transfer'],
   },
   {
     id: 'minecraft',
     name: 'Minecraft',
-    routes: ['/software', '/addons', '/modpacks', '/worlds', '/players'],
+    routes: ['/software', '/addons', '/modpacks', '/worlds', '/players', '/customization'],
   },
   {
     id: 'operations',
