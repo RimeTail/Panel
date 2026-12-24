@@ -6,6 +6,7 @@ import {
   faPuzzlePiece,
   faSignature,
   faTableCells,
+  faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
@@ -23,15 +24,24 @@ const ModpacksPage = lazy(() => import('./ModpacksPage.tsx'));
 const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 const SplitPage = lazy(() => import('./SplitPage.tsx'));
+const PlayersPage = lazy(() => import('./PlayersPage.tsx'));
 const TransferPage = lazy(() => import('./TransferPage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
-const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds', '/address', '/split', '/transfer'];
+const TOOL_PATHS = ['/players', '/addons', '/software', '/modpacks', '/worlds', '/address', '/split', '/transfer'];
 const PATH_BELOW_TOOLS = '/backups';
 
 class RimeTailTools extends Extension {
   public initialize(ctx: ExtensionContext): void {
     ctx.extensionRegistry.routes
+      .addServerRoute({
+        name: () => staticText('players'),
+        icon: faUsers,
+        path: '/players',
+        element: PlayersPage,
+        permission: 'files.read',
+        filter: (server) => !server || hasWorlds(server.egg.name),
+      })
       .addServerRoute({
         name: () => staticText('addons'),
         icon: faPuzzlePiece,
