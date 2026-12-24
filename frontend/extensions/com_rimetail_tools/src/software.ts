@@ -1,19 +1,13 @@
 import { axiosInstance } from '@/api/axios.ts';
-import deleteFiles from '@/api/server/files/deleteFiles.ts';
 import getFileContent from '@/api/server/files/getFileContent.ts';
 import getFileLines from '@/api/server/files/getFileLines.ts';
-import renameFiles from '@/api/server/files/renameFiles.ts';
 import saveFileContent from '@/api/server/files/saveFileContent.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
 import getVariables from '@/api/server/startup/getVariables.ts';
+import { type AddonKind, type SoftwareId, softwareCatalog, softwareIds, softwareOfEgg } from './softwareCatalog.ts';
+import { type DownloadFile, installFiles, isSafeFileName, type Unpack } from './softwareInstall.ts';
 
-export const softwareIds = ['paper', 'purpur', 'folia', 'fabric', 'vanilla'] as const;
-export type SoftwareId = (typeof softwareIds)[number];
-
-export interface AddonKind {
-  directory: 'plugins' | 'mods';
-  loaders: string[];
-}
+export type { AddonKind, SoftwareId };
 
 export interface InstalledSoftware {
   software: SoftwareId | null;
@@ -33,13 +27,20 @@ export interface VersionChoices {
 }
 
 interface Download {
-  url: string;
+  files: DownloadFile[];
   java: number;
 }
 
+interface CatalogueBuild {
+  type: string;
+  java: number;
+  latest: {
+    experimental: boolean;
+    installation: { type: string; url?: string; file?: string; size?: number }[][];
+  };
+}
+
 const MARKER_FILE = '.rimetail-software.json';
-const INCOMING_FILE = '.rimetail-server.jar.download';
-const PREVIOUS_FILE = '.rimetail-server.jar.old';
 const DEFAULT_JAR = 'server.jar';
 const LOG_DIRECTORY = '/logs';
 const LOG_FILE = 'latest.log';
@@ -48,59 +49,13 @@ const COMMON_LINES = 5;
 const PURPUR_CHECKED = 8;
 const STABLE_CHANNELS = 'channel=STABLE&channel=RECOMMENDED';
 
-const paperAddons: AddonKind = { directory: 'plugins', loaders: ['paper', 'spigot', 'bukkit'] };
-const purpurAddons: AddonKind = { directory: 'plugins', loaders: ['purpur', 'paper', 'spigot', 'bukkit'] };
-const foliaAddons: AddonKind = { directory: 'plugins', loaders: ['folia'] };
-const spigotAddons: AddonKind = { directory: 'plugins', loaders: ['spigot', 'bukkit'] };
-const bungeeAddons: AddonKind = { directory: 'plugins', loaders: ['bungeecord'] };
-
-export const softwareNames: Record<SoftwareId, string> = {
-  paper: 'Paper',
-  purpur: 'Purpur',
-  folia: 'Folia',
-  fabric: 'Fabric',
-  vanilla: 'Vanilla',
-};
-
-const softwareAddons: Record<SoftwareId, AddonKind | null> = {
-  paper: paperAddons,
-  purpur: purpurAddons,
-  folia: foliaAddons,
-  fabric: { directory: 'mods', loaders: ['fabric'] },
-  vanilla: null,
-};
-
-const eggSoftware: Record<string, SoftwareId | null> = {
-  Paper: 'paper',
-  Purpur: 'purpur',
-  'Purpur-Geyser-Floodgate': 'purpur',
-  Folia: 'folia',
-  Fabric: 'fabric',
-  'Vanilla Minecraft': 'vanilla',
-};
-
 const fixedEggAddons: Record<string, AddonKind> = {
-  Leaf: purpurAddons,
-  CanvasMC: foliaAddons,
-  Spigot: spigotAddons,
-  Arclight: spigotAddons,
-  MohistMC: spigotAddons,
-  Velocity: { directory: 'plugins', loaders: ['velocity'] },
-  Bungeecord: bungeeAddons,
-  Waterfall: { directory: 'plugins', loaders: ['waterfall', 'bungeecord'] },
-  Quilt: { directory: 'mods', loaders: ['quilt', 'fabric'] },
-  'Forge Enhanced': { directory: 'mods', loaders: ['forge'] },
   NeoForge: { directory: 'mods', loaders: ['neoforge'] },
 };
 
 export const hasSpigotPlugins = (kind: AddonKind): boolean => kind.loaders.includes('spigot');
 
-const pluginSoftware: SoftwareId[] = ['paper', 'purpur', 'folia'];
-
-export const changesWorldFormat = (from: SoftwareId | null, to: SoftwareId): boolean =>
-  from !== null && pluginSoftware.includes(from) !== pluginSoftware.includes(to);
-
-export const canSwitchSoftware = (eggName: string): boolean => eggName in eggSoftware;
+export const canSwitchSoftware = (eggName: string): boolean => softwareOfEgg(eggName) !== null;
 
 export const isSupportedEgg = (eggName: string): boolean => canSwitchSoftware(eggName) || eggName in fixedEggAddons;
 
@@ -110,18 +65,14 @@ const packEggs = ['Modrinth Generic', 'CurseForge Generic', 'FTB Server'];
 const proxyEggs = ['Velocity', 'Bungeecord', 'Waterfall'];
 
 export const hasWorlds = (eggName: string): boolean =>
-  (isSupportedEgg(eggName) && !proxyEggs.includes(eggName)) ||
-  packEggs.includes(eggName) ||
-  eggName === 'SpongeVanilla';
+  (isSupportedEgg(eggName) && !proxyEggs.includes(eggName)) || packEggs.includes(eggName);
 
 export const canHaveAddress = (eggName: string): boolean => hasWorlds(eggName) || proxyEggs.includes(eggName);
-
-export const softwareOfEgg = (eggName: string): SoftwareId | null => eggSoftware[eggName] ?? null;
 
 export function addonsFor(eggName: string, installed: InstalledSoftware | null): AddonKind | null {
   const software = installed?.software ?? softwareOfEgg(eggName);
 
-  return software ? softwareAddons[software] : (fixedEggAddons[eggName] ?? null);
+  return software ? softwareCatalog[software].addons : (fixedEggAddons[eggName] ?? null);
 }
 
 export async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -196,6 +147,26 @@ async function fetchPurpurVersions(): Promise<string[]> {
   return [...checks.filter((version) => version !== null), ...released.slice(PURPUR_CHECKED)];
 }
 
+const OLDEST_VERSION = '1.7.10';
+
+async function fetchCatalogue(software: SoftwareId): Promise<Record<string, CatalogueBuild>> {
+  const { catalogue } = softwareCatalog[software];
+  const { builds } = await fetchJson<{ builds: Record<string, CatalogueBuild> }>(
+    `https://mcjars.app/api/v2/builds/${catalogue}`,
+  );
+
+  return builds;
+}
+
+async function fetchCatalogueVersions(software: SoftwareId): Promise<string[]> {
+  const { family, status } = softwareCatalog[software];
+
+  return Object.entries(await fetchCatalogue(software))
+    .filter(([, build]) => build.type === 'RELEASE' && (status === 'experimental' || !build.latest.experimental))
+    .map(([version]) => version)
+    .filter((version) => isRelease(version) && (family === 'proxy' || compareVersions(version, OLDEST_VERSION) <= 0));
+}
+
 export async function fetchVersions(software: SoftwareId): Promise<VersionChoices> {
   switch (software) {
     case 'paper':
@@ -216,6 +187,8 @@ export async function fetchVersions(software: SoftwareId): Promise<VersionChoice
       const releases = manifest.versions.filter((entry) => entry.type === 'release').map((entry) => entry.id);
       return chooseVersions(releases.filter((version) => compareVersions(version, '1.8') <= 0));
     }
+    default:
+      return chooseVersions(await fetchCatalogueVersions(software));
   }
 }
 
@@ -228,7 +201,23 @@ export function javaFor(version: string): number {
   return 8;
 }
 
-async function findDownload(software: SoftwareId, version: string): Promise<Download> {
+const serverJar = (url: string): DownloadFile[] => [{ url, name: DEFAULT_JAR }];
+
+async function findCatalogueDownload(software: SoftwareId, version: string): Promise<Download> {
+  const build = (await fetchCatalogue(software))[version];
+  const files = (build?.latest.installation ?? [])
+    .flat()
+    .filter((step) => step.type === 'download')
+    .map(({ url = '', file = '', size }) => ({ url, name: file, size }))
+    .filter(({ name }) => !name.startsWith('cache/'));
+  if (files.length === 0 || files.some(({ url, name }) => !url.startsWith('https://') || !isSafeFileName(name))) {
+    throw new Error(`${softwareCatalog[software].name} ${version} cannot be installed.`);
+  }
+
+  return { files, java: build.java };
+}
+
+export async function findDownload(software: SoftwareId, version: string): Promise<Download> {
   const java = javaFor(version);
 
   switch (software) {
@@ -241,11 +230,11 @@ async function findDownload(software: SoftwareId, version: string): Promise<Down
         (best, build) => (best && best.id > build.id ? best : build),
         null,
       );
-      if (!newest) throw new Error(`${softwareNames[software]} ${version} has no stable build.`);
-      return { url: newest.downloads['server:default'].url, java };
+      if (!newest) throw new Error(`${softwareCatalog[software].name} ${version} has no stable build.`);
+      return { files: serverJar(newest.downloads['server:default'].url), java };
     }
     case 'purpur':
-      return { url: `https://api.purpurmc.org/v2/purpur/${version}/latest/download`, java };
+      return { files: serverJar(`https://api.purpurmc.org/v2/purpur/${version}/latest/download`), java };
     case 'fabric': {
       const [loaders, installers] = await Promise.all([
         fetchJson<{ version: string; stable: boolean }[]>('https://meta.fabricmc.net/v2/versions/loader'),
@@ -254,7 +243,9 @@ async function findDownload(software: SoftwareId, version: string): Promise<Down
       const loader = loaders.find((entry) => entry.stable) ?? loaders[0];
       const installer = installers.find((entry) => entry.stable) ?? installers[0];
       return {
-        url: `https://meta.fabricmc.net/v2/versions/loader/${version}/${loader.version}/${installer.version}/server/jar`,
+        files: serverJar(
+          `https://meta.fabricmc.net/v2/versions/loader/${version}/${loader.version}/${installer.version}/server/jar`,
+        ),
         java,
       };
     }
@@ -269,8 +260,13 @@ async function findDownload(software: SoftwareId, version: string): Promise<Down
         javaVersion?: { majorVersion: number };
       }>(entry.url);
       if (!details.downloads.server) throw new Error(`Minecraft ${version} has no server download`);
-      return { url: details.downloads.server.url, java: Math.max(java, details.javaVersion?.majorVersion ?? java) };
+      return {
+        files: serverJar(details.downloads.server.url),
+        java: Math.max(java, details.javaVersion?.majorVersion ?? java),
+      };
     }
+    default:
+      return findCatalogueDownload(software, version);
   }
 }
 
@@ -287,7 +283,7 @@ export async function pullAndWait(uuid: string, root: string, url: string, name:
   await axiosInstance.post(`/api/client/servers/${uuid}/files/pull`, { root, url, name, foreground: true });
 }
 
-export async function readJarFile(uuid: string): Promise<string> {
+async function readJarFile(uuid: string): Promise<string> {
   const variables = await getVariables(uuid).catch(() => []);
 
   return variables.find((variable) => variable.envVariable === 'SERVER_JARFILE')?.value || DEFAULT_JAR;
@@ -328,48 +324,22 @@ export async function readInstalledSoftware(uuid: string, eggName: string): Prom
   return { software: softwareOfEgg(eggName), version: await readStartedVersion(uuid, jar?.modified) };
 }
 
-async function renameFile(uuid: string, from: string, to: string): Promise<void> {
-  const { renamed } = await renameFiles({ uuid, root: '/', files: [{ from, to }] });
-  if (renamed !== 1) throw new Error(`${from} could not be renamed to ${to}.`);
-}
-
-async function replaceServerFile(uuid: string, jarFile: string): Promise<void> {
-  const existing = await statFiles(uuid, '/', [jarFile, PREVIOUS_FILE]);
-  const hasCurrent = existing.some((entry) => entry.name === jarFile && entry.file);
-  if (hasCurrent) {
-    if (existing.some((entry) => entry.name === PREVIOUS_FILE)) await deleteFiles(uuid, '/', [PREVIOUS_FILE]);
-    await renameFile(uuid, jarFile, PREVIOUS_FILE);
-  }
-
-  try {
-    await renameFile(uuid, INCOMING_FILE, jarFile);
-  } catch (error) {
-    if (hasCurrent) await renameFile(uuid, PREVIOUS_FILE, jarFile);
-    throw error;
-  }
-
-  if (hasCurrent) await deleteFiles(uuid, '/', [PREVIOUS_FILE]).catch(() => undefined);
-}
-
 export async function installSoftware(
   uuid: string,
-  jarFile: string,
+  images: Record<string, string>,
   software: SoftwareId,
   version: string,
-): Promise<{ java: number }> {
-  const download = await findDownload(software, version);
+  unpack: Unpack,
+): Promise<{ image: string; java: number }> {
+  const [{ files, java }, jarFile] = await Promise.all([findDownload(software, version), readJarFile(uuid)]);
+  const image = pickJavaImage(images, java);
+  if (!image) {
+    throw new Error(
+      `${softwareCatalog[software].name} ${version} needs Java ${java}, which this server type does not have.`,
+    );
+  }
+  const size = await installFiles(uuid, jarFile, files, unpack);
+  await saveFileContent(uuid, `/${MARKER_FILE}`, JSON.stringify({ software, version, size } satisfies Marker));
 
-  await pullAndWait(uuid, '/', download.url, INCOMING_FILE);
-  const [incoming] = await statFiles(uuid, '/', [INCOMING_FILE]);
-  if (!incoming?.file || incoming.size === 0)
-    throw new Error('The download is empty. The old server file is untouched.');
-
-  await replaceServerFile(uuid, jarFile);
-  await saveFileContent(
-    uuid,
-    `/${MARKER_FILE}`,
-    JSON.stringify({ software, version, size: incoming.size } satisfies Marker),
-  );
-
-  return { java: download.java };
+  return { image, java };
 }

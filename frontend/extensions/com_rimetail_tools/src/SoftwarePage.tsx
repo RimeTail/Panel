@@ -1,7 +1,7 @@
 import { faBoxArchive, faCube, faEarthEurope, faPuzzlePiece } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import updateDockerImage from '@/api/server/startup/updateDockerImage.ts';
@@ -22,27 +22,18 @@ import { useServerStore } from '@/stores/server.ts';
 import ChoiceCard from './ChoiceCard.tsx';
 import InstalledCard from './InstalledCard.tsx';
 import { softwareLogos } from './logos.ts';
+import { canSwitchSoftware, fetchVersions, installSoftware } from './software.ts';
 import {
-  canSwitchSoftware,
   changesWorldFormat,
-  fetchVersions,
-  installSoftware,
-  pickJavaImage,
-  readJarFile,
+  softwareCatalog,
+  softwareForEgg,
+  softwareGroups,
   type SoftwareId,
-  softwareIds,
-  softwareNames,
-} from './software.ts';
-import { type TextKey, useText } from './text.ts';
+  softwareOfEgg,
+} from './softwareCatalog.ts';
+import { useText } from './text.ts';
 import { describeSoftware, installedSoftwareKey, useInstalledSoftware, useStoppedServer } from './useSoftware.ts';
-
-const softwareAbout: Record<SoftwareId, TextKey> = {
-  paper: 'aboutPaper',
-  purpur: 'aboutPurpur',
-  folia: 'aboutFolia',
-  fabric: 'aboutFabric',
-  vanilla: 'aboutVanilla',
-};
+import { extract } from './worlds.ts';
 
 export default function SoftwarePage() {
   const text = useText();
@@ -53,6 +44,8 @@ export default function SoftwarePage() {
   const server = useServerStore((state) => state.server);
   const updateServer = useServerStore((state) => state.updateServer);
   const powerState = useServerStore((state) => state.state);
+  const socket = useServerStore((state) => state.socketInstance);
+  const versionSection = useRef<HTMLElement>(null);
   const canReplace = useServerCan(
     ['files.create', 'files.read', 'files.read-content', 'files.update', 'files.delete', 'startup.read'],
     false,
@@ -67,7 +60,7 @@ export default function SoftwarePage() {
   const [softwareChoice, setSoftwareChoice] = useState<SoftwareId | null>(null);
   const [versionChoice, setVersionChoice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const software = softwareChoice ?? current ?? 'paper';
+  const software = softwareChoice ?? current ?? softwareOfEgg(server.egg.name) ?? 'paper';
 
   const versions = useQuery({
     queryKey: ['rimetail', 'versions', software],
@@ -83,22 +76,33 @@ export default function SoftwarePage() {
 
   const running = powerState !== 'offline';
   const sameAsInstalled = installedVersion !== null && installedVersion === version;
-  const targetName = `${softwareNames[software]} ${version ?? ''}`.trim();
+  const available = softwareForEgg(server.egg.name);
+  const { family, status } = softwareCatalog[software];
+  const targetName = `${softwareCatalog[software].name} ${version ?? ''}`.trim();
 
   const selectSoftware = (id: SoftwareId) => {
     setSoftwareChoice(id);
     setVersionChoice(null);
+    versionSection.current?.scrollIntoView({ block: 'nearest' });
   };
 
   const replaceSoftware = async (target: string) => {
-    const { java } = await installSoftware(server.uuid, await readJarFile(server.uuid), software, target);
+    const { image, java } = await installSoftware(
+      server.uuid,
+      server.egg.dockerImages,
+      software,
+      target,
+      async (root, file) => {
+        if (!socket) throw new Error(text('playersNoConsole'));
+        await extract(server.uuid, socket, root, file);
+      },
+    );
     queryClient.setQueriesData({ queryKey: installedSoftwareKey(server.uuid) }, { software, version: target });
     setSoftwareChoice(null);
     setVersionChoice(null);
 
-    const image = pickJavaImage(server.egg.dockerImages, java);
     if (image === server.image) return;
-    if (!image || !canChangeJava) {
+    if (!canChangeJava) {
       addToast(text('javaMissing', { name: targetName, java }), 'warning');
       return;
     }
@@ -169,32 +173,55 @@ export default function SoftwarePage() {
             <Text fw={600} mb='sm'>
               {text('chooseSoftware')}
             </Text>
-            <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'>
-              {softwareIds.map((id) => (
-                <ChoiceCard
-                  key={id}
-                  logo={softwareLogos[id]}
-                  title={softwareNames[id]}
-                  description={text(softwareAbout[id])}
-                  selected={software === id}
-                  badge={
-                    id === current ? (
-                      <Badge variant='light'>{text('installedBadge')}</Badge>
-                    ) : id === 'paper' ? (
-                      <Badge variant='light' color='green'>
-                        {text('recommended')}
-                      </Badge>
-                    ) : null
-                  }
-                  onSelect={() => selectSoftware(id)}
-                />
-              ))}
+            <div className='flex flex-col gap-5'>
+              {softwareGroups.map(({ id: group, label }) => {
+                const members = available.filter((id) => softwareCatalog[id].group === group);
+                if (members.length === 0) return null;
+
+                return (
+                  <div key={group}>
+                    <Text size='sm' c='dimmed' mb='xs'>
+                      {text(label)}
+                    </Text>
+                    <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'>
+                      {members.map((id) => (
+                        <ChoiceCard
+                          key={id}
+                          logo={softwareLogos[id]}
+                          title={softwareCatalog[id].name}
+                          description={text(softwareCatalog[id].about)}
+                          selected={software === id}
+                          badge={
+                            id === current ? (
+                              <Badge variant='light'>{text('installedBadge')}</Badge>
+                            ) : softwareCatalog[id].status === 'deprecated' ? (
+                              <Badge variant='light' color='red'>
+                                {text('softwareDeprecated')}
+                              </Badge>
+                            ) : softwareCatalog[id].status === 'experimental' ? (
+                              <Badge variant='light' color='yellow'>
+                                {text('softwareExperimental')}
+                              </Badge>
+                            ) : null
+                          }
+                          onSelect={() => selectSoftware(id)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {family !== 'proxy' && (
+                <Text size='xs' c='dimmed'>
+                  {text('softwareProxies')}
+                </Text>
+              )}
             </div>
           </section>
 
-          <section>
+          <section ref={versionSection}>
             <Text fw={600} mb='sm'>
-              {text('chooseMinecraft')}
+              {text(family === 'proxy' ? 'chooseServerVersion' : 'chooseMinecraft')}
             </Text>
             {versions.isPending ? (
               <Spinner.Centered />
@@ -236,7 +263,13 @@ export default function SoftwarePage() {
                   />
                 )}
                 <Text c='dimmed' size='xs'>
-                  {text('stableOnly')}
+                  {text(
+                    status === 'experimental'
+                      ? 'softwareTestBuilds'
+                      : status === 'deprecated'
+                        ? 'softwareEnded'
+                        : 'stableOnly',
+                  )}
                 </Text>
               </div>
             )}

@@ -133,7 +133,7 @@ export async function resetWorld(uuid: string, world: World, seed: string): Prom
 
 export const deleteWorld = (uuid: string, world: World) => deleteFiles(uuid, '/', world.folders);
 
-async function extract(uuid: string, socket: Socket, root: string, file: string): Promise<void> {
+export async function extract(uuid: string, socket: Socket, root: string, file: string): Promise<void> {
   const finished = new Map<string, string | null>();
   let settle: (() => void) | null = null;
   const onCompleted = (id: string) => {

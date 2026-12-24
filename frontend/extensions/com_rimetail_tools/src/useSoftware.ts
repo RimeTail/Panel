@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import sendPowerAction from '@/api/server/sendPowerAction.ts';
 import { useServerStoreApi } from '@/stores/server.ts';
 import { logoOfEgg, softwareLogos } from './logos.ts';
-import { type InstalledSoftware, readInstalledSoftware, softwareNames } from './software.ts';
+import { type InstalledSoftware, readInstalledSoftware } from './software.ts';
+import { softwareCatalog } from './softwareCatalog.ts';
 
 const REFRESH_MS = 20_000;
 const STOP_TIMEOUT_MS = 90_000;
@@ -21,7 +22,7 @@ export function describeSoftware(eggName: string, installed: InstalledSoftware |
   const software = installed?.software;
 
   return {
-    name: `${software ? softwareNames[software] : eggName} ${installed?.version ?? ''}`.trim(),
+    name: `${software ? softwareCatalog[software].name : eggName} ${installed?.version ?? ''}`.trim(),
     logo: software ? softwareLogos[software] : logoOfEgg(eggName),
   };
 }
