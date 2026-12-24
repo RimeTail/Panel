@@ -53,6 +53,9 @@ const fixedEggAddons: Record<string, AddonKind> = {
   NeoForge: { directory: 'mods', loaders: ['neoforge'] },
 };
 
+export const isProxy = (kind: AddonKind): boolean =>
+  kind.loaders.some((loader) => loader === 'velocity' || loader === 'bungeecord');
+
 export const hasSpigotPlugins = (kind: AddonKind): boolean => kind.loaders.includes('spigot');
 
 export const canSwitchSoftware = (eggName: string): boolean => softwareOfEgg(eggName) !== null;
@@ -75,9 +78,9 @@ export function addonsFor(eggName: string, installed: InstalledSoftware | null):
   return software ? softwareCatalog[software].addons : (fixedEggAddons[eggName] ?? null);
 }
 
-export async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+export async function fetchJson<T>(url: string, signal?: AbortSignal, request?: RequestInit): Promise<T> {
   const timeout = AbortSignal.timeout(20_000);
-  const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+  const response = await fetch(url, { ...request, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   if (!response.ok) throw new Error(`${new URL(url).hostname}: ${response.status}`);
 
   return response.json();

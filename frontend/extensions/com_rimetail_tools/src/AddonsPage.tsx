@@ -1,4 +1,4 @@
-import { faPuzzlePiece, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faArrowsRotate, faPuzzlePiece, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -31,6 +31,7 @@ import {
   primaryFile,
   searchProjects,
 } from './modrinth.ts';
+import { DISABLED_SUFFIX, findUpdates, type OutdatedPlugin } from './pluginUpdates.ts';
 import ProjectBrowser from './ProjectBrowser.tsx';
 import { type AddonKind, addonsFor, hasSpigotPlugins, pullAndWait } from './software.ts';
 import {
@@ -42,9 +43,8 @@ import {
   spigotFileName,
 } from './spigot.ts';
 import { type TextKey, useText } from './text.ts';
+import { PluginStatusBadge, PluginStatusDetails, UpdateModal, UpdatePanel, usePluginUpdater } from './UpdatePanel.tsx';
 import { useInstalledSoftware } from './useSoftware.ts';
-
-const DISABLED_SUFFIX = '.disabled';
 
 type AddonSource = 'all' | 'modrinth' | 'spigot';
 
@@ -53,6 +53,8 @@ const searchLabels: Record<AddonSource, TextKey> = {
   modrinth: 'searchAddons',
   spigot: 'searchSpigot',
 };
+
+const UPDATE_CHECK_MS = 600_000;
 
 const addonFilesKey = (uuid: string, directory: string) => ['rimetail', 'addons', uuid, directory];
 
@@ -283,18 +285,36 @@ async function listAddonFiles(uuid: string, directory: string) {
   return entries.filter((entry) => entry.file && /\.jar(?:\.disabled)?$/.test(entry.name));
 }
 
-function InstalledAddons({ kind }: { kind: AddonKind }) {
+function InstalledAddons({ kind, gameVersion }: { kind: AddonKind; gameVersion: string | null }) {
   const text = useText();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const uuid = useServerStore((state) => state.server.uuid);
   const canRename = useServerCan('files.update');
   const canDelete = useServerCan('files.delete');
+  const canHash = useServerCan('files.read-content');
   const [busyFile, setBusyFile] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<OutdatedPlugin[]>([]);
+  const updater = usePluginUpdater(kind, addonFilesKey(uuid, kind.directory));
+  const isLocked = busyFile !== null || updater.isBusy;
 
   const files = useQuery({
     queryKey: addonFilesKey(uuid, kind.directory),
     queryFn: () => listAddonFiles(uuid, kind.directory),
+  });
+  const updates = useQuery({
+    queryKey: [
+      'rimetail',
+      'plugin-updates',
+      uuid,
+      kind.loaders,
+      gameVersion,
+      files.data?.map(({ name, size, modified }) => [name, size, modified]),
+    ],
+    queryFn: () => findUpdates(uuid, kind, gameVersion, files.data ?? []),
+    enabled: canHash && !!files.data?.length && !updater.isBusy,
+    staleTime: UPDATE_CHECK_MS,
+    refetchOnMount: true,
   });
 
   const rename = async (from: string, to: string) => {
@@ -320,22 +340,28 @@ function InstalledAddons({ kind }: { kind: AddonKind }) {
   if (files.isError) {
     return <ErrorState error={httpErrorToHuman(files.error)} onRetry={() => void files.refetch()} />;
   }
-  if (files.data.length === 0) {
-    return (
-      <EmptyState
-        icon={faPuzzlePiece}
-        title={text('noneInstalled')}
-        description={text('noneInstalledHint', { directory: kind.directory })}
-      />
-    );
-  }
 
   return (
     <div className='flex flex-col gap-2'>
+      <UpdatePanel
+        updater={updater}
+        statuses={updates.data}
+        error={updates.error}
+        hasPlugins={files.data.length > 0}
+        onUpdateAll={setChosen}
+      />
+      {files.data.length === 0 && (
+        <EmptyState
+          icon={faPuzzlePiece}
+          title={text('noneInstalled')}
+          description={text('noneInstalledHint', { directory: kind.directory })}
+        />
+      )}
       {files.data.map(({ name, size }) => {
         const disabled = name.endsWith(DISABLED_SUFFIX);
         const target = disabled ? name.slice(0, -DISABLED_SUFFIX.length) : name + DISABLED_SUFFIX;
         const root = `/${kind.directory}`;
+        const status = updates.data?.get(name);
 
         return (
           <Card key={name} p='sm'>
@@ -347,13 +373,25 @@ function InstalledAddons({ kind }: { kind: AddonKind }) {
                 <Text size='xs' c='dimmed'>
                   {bytesToString(size)}
                 </Text>
+                {status && <PluginStatusDetails status={status} />}
               </div>
               <Group gap='xs'>
                 {disabled && <Badge color='gray'>{text('disabled')}</Badge>}
+                {status && <PluginStatusBadge status={status} />}
+                {status?.state === 'outdated' && (
+                  <Button
+                    size='xs'
+                    disabled={!updater.canUpdate || busyFile !== null}
+                    leftSection={<FontAwesomeIcon icon={faArrowsRotate} />}
+                    onClick={() => setChosen([status])}
+                  >
+                    {text('updateOne')}
+                  </Button>
+                )}
                 <Button
                   size='xs'
                   variant='default'
-                  disabled={!canRename || busyFile !== null}
+                  disabled={!canRename || isLocked}
                   loading={busyFile === name}
                   onClick={() => change(name, () => rename(name, target), text('changedToast'))}
                 >
@@ -363,7 +401,7 @@ function InstalledAddons({ kind }: { kind: AddonKind }) {
                   size='xs'
                   color='red'
                   variant='light'
-                  disabled={!canDelete || busyFile !== null}
+                  disabled={!canDelete || isLocked}
                   leftSection={<FontAwesomeIcon icon={faTrash} />}
                   onClick={() => change(name, () => deleteFiles(uuid, root, [name]), text('removedToast', { name }))}
                 >
@@ -374,6 +412,9 @@ function InstalledAddons({ kind }: { kind: AddonKind }) {
           </Card>
         );
       })}
+      {chosen.length > 0 && updates.data && (
+        <UpdateModal plugins={chosen} statuses={updates.data} updater={updater} onClose={() => setChosen([])} />
+      )}
     </div>
   );
 }
@@ -419,7 +460,7 @@ export default function AddonsPage() {
           defaultVersion={installed.data?.version ?? null}
         />
       ) : (
-        <InstalledAddons kind={kind} />
+        <InstalledAddons kind={kind} gameVersion={installed.data?.version ?? null} />
       )}
     </ServerContentContainer>
   );

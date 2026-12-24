@@ -21,10 +21,12 @@ export interface ModrinthFile {
   filename: string;
   primary: boolean;
   size: number;
+  hashes: { sha512: string };
 }
 
 export interface ModrinthVersion {
   id: string;
+  project_id: string;
   name: string;
   version_number: string;
   version_type: 'release' | 'beta' | 'alpha';
@@ -102,6 +104,28 @@ export async function fetchProjectVersions(
 
   return fetchJson(`${API}/project/${encodeURIComponent(projectId)}/version?${parameters}`);
 }
+
+const postHashes = (path: string, body: object): Promise<Record<string, ModrinthVersion>> =>
+  fetchJson(`${API}/${path}`, undefined, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, algorithm: 'sha512' }),
+  });
+
+export const fetchVersionsByHash = (hashes: string[]): Promise<Record<string, ModrinthVersion>> =>
+  postHashes('version_files', { hashes });
+
+export const fetchNewestReleases = (
+  hashes: string[],
+  loaders: string[],
+  gameVersion: string | null,
+): Promise<Record<string, ModrinthVersion>> =>
+  postHashes('version_files/update', {
+    hashes,
+    loaders,
+    version_types: ['release'],
+    ...(gameVersion ? { game_versions: [gameVersion] } : {}),
+  });
 
 export async function fetchProjectTitles(projectIds: string[]): Promise<string[]> {
   if (projectIds.length === 0) return [];
