@@ -18,22 +18,24 @@ import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { copyToClipboard, handleRawCopyToClipboard } from '@/lib/clipboard/copy.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
-import { classifyLines, type LogLevel, type LogLine, readTerminal, uploadLog } from './consoleLog.ts';
+import { classifyLines, type LogCategory, type LogLine, readTerminal, uploadLog } from './consoleLog.ts';
 import { type TextKey, useText } from './text.ts';
 
-type Filter = LogLevel | 'all';
+type Filter = LogCategory | 'all';
 
 const filters: { value: Filter; label: TextKey }[] = [
   { value: 'all', label: 'all' },
-  { value: 'error', label: 'errors' },
+  { value: 'chat', label: 'playerChat' },
+  { value: 'command', label: 'playerCommands' },
+  { value: 'join', label: 'joinsLeaves' },
+  { value: 'server', label: 'serverMessages' },
   { value: 'warning', label: 'warnings' },
-  { value: 'message', label: 'messages' },
+  { value: 'error', label: 'errors' },
 ];
 
-const levelClass: Record<LogLevel, string | undefined> = {
+const categoryClass: Partial<Record<LogCategory, string>> = {
   error: 'text-(--mantine-color-red-text)',
   warning: 'text-(--mantine-color-yellow-text)',
-  message: undefined,
 };
 
 export default function SortedLog() {
@@ -44,16 +46,24 @@ export default function SortedLog() {
   const [uploading, setUploading] = useState(false);
 
   const counts = useMemo(() => {
-    const result: Record<Filter, number> = { all: 0, error: 0, warning: 0, message: 0 };
+    const result: Record<Filter, number> = {
+      all: 0,
+      chat: 0,
+      command: 0,
+      join: 0,
+      server: 0,
+      warning: 0,
+      error: 0,
+    };
     for (const line of lines ?? []) {
       result.all++;
-      result[line.level]++;
+      result[line.category]++;
     }
     return result;
   }, [lines]);
 
   const visible = useMemo(
-    () => (filter === 'all' ? (lines ?? []) : (lines ?? []).filter((line) => line.level === filter)),
+    () => (filter === 'all' ? (lines ?? []) : (lines ?? []).filter((line) => line.category === filter)),
     [lines, filter],
   );
 
@@ -101,11 +111,13 @@ export default function SortedLog() {
 
       <Modal title={text('logs')} opened={lines !== null} onClose={() => setLines(null)} size='80rem'>
         <Group justify='space-between' mb='sm'>
-          <SegmentedControl
-            value={filter}
-            onChange={(value) => setFilter(value as Filter)}
-            data={filters.map(({ value, label }) => ({ value, label: `${text(label)} (${counts[value]})` }))}
-          />
+          <div className='max-w-full overflow-x-auto'>
+            <SegmentedControl
+              value={filter}
+              onChange={(value) => setFilter(value as Filter)}
+              data={filters.map(({ value, label }) => ({ value, label: `${text(label)} (${counts[value]})` }))}
+            />
+          </div>
           <Group gap='xs'>
             <Button variant='default' leftSection={<FontAwesomeIcon icon={faRotateRight} />} onClick={refresh}>
               {text('refresh')}
@@ -138,7 +150,7 @@ export default function SortedLog() {
         ) : (
           <pre className='max-h-[60vh] overflow-auto whitespace-pre-wrap break-words font-mono text-xs m-0'>
             {visible.map((line, index) => (
-              <div key={index} className={classNames(levelClass[line.level])}>
+              <div key={index} className={classNames(categoryClass[line.category])}>
                 {line.text || ' '}
               </div>
             ))}

@@ -38,15 +38,15 @@ export const DAY_MS = 24 * HOUR_MS;
 const QUARTER_MS = HOUR_MS / 4;
 const CLOCK_TOLERANCE_MS = 2 * 60 * 1000;
 
-const linePattern =
+export const linePattern =
   /^\[(?:\S+ )?(\d{2}):(\d{2}):(\d{2})(?:[.,]\d+)?(?: [A-Z]+)?\]((?: \[[^\]]*\])*)(?: \([^)]*\):?|:) (.*)$/;
 const playerPattern =
   /^([.*]?\w{1,16})(?: \(formerly known as [^)]{1,20}\))?(?:( joined the game)|( left the game)|(\[.{0,60}?\] logged in with entity id \d.*)|( lost connection: .*))$/;
 const startPattern = /^Starting minecraft server version /;
 const stopPattern = /^Stopping server$/;
-const chatThread = 'Chat Thread';
+export const chatThread = 'Chat Thread';
 
-function readEvent(message: string): { kind: LogEventKind; name: string } | null {
+export function readEvent(message: string): { kind: LogEventKind; name: string } | null {
   if (startPattern.test(message)) return { kind: 'start', name: '' };
   if (stopPattern.test(message)) return { kind: 'stop', name: '' };
 

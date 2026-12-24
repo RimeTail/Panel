@@ -1,9 +1,10 @@
 import type { Terminal } from '@xterm/xterm';
+import { chatThread, linePattern, readEvent } from './playerSessions.ts';
 
-export type LogLevel = 'error' | 'warning' | 'message';
+export type LogCategory = 'chat' | 'command' | 'join' | 'server' | 'warning' | 'error';
 
 export interface LogLine {
-  level: LogLevel;
+  category: LogCategory;
   text: string;
 }
 
@@ -16,6 +17,10 @@ const errorPattern = /[[/ ](?:ERROR|SEVERE|FATAL)\b[^[\]]*\]|^(?:Error|Exception
 const warningPattern = /[[/ ](?:WARN|WARNING)\b[^[\]]*\]|^(?:WARNING|WARN)\b/;
 const stackTracePattern =
   /^\s+at \S|^\s*\.\.\. \d+ more|^Caused by: |^\s*Suppressed: |^[\w$.]+(?:Exception|Error)(?::|$)/;
+const promptPattern = /^\s*>\s*/;
+const commandPattern = /^([.*]?\w{1,16}) issued server command: /;
+const chatPattern = /^(?:\[Not Secure\] )?<[^>]{1,64}> /;
+const formattedChatPattern = /^(?:[[(<][^\])>]{1,32}[\])>]\s*)*([.*]?\w{1,16})(?:\s*\[[^\]]{1,32}\])?\s*[:»›>→]\s*\S/;
 
 let activeTerminal: Terminal | null = null;
 
@@ -48,19 +53,47 @@ export function readTerminal(): string[] {
   return lines;
 }
 
+function readPlayerCategory(text: string, players: Set<string>): LogCategory | null {
+  const match = linePattern.exec(text.replace(promptPattern, '').trimEnd());
+  if (!match) return null;
+
+  const message = match[5];
+  const header = match[0].slice(0, match[0].length - message.length);
+  if (errorPattern.test(header) || warningPattern.test(header)) return null;
+
+  const command = commandPattern.exec(message);
+  if (command) {
+    players.add(command[1]);
+    return 'command';
+  }
+  if (match[4].includes(chatThread) || chatPattern.test(message)) return 'chat';
+
+  const event = readEvent(message);
+  if (event?.name) {
+    players.add(event.name);
+    return 'join';
+  }
+
+  const sender = formattedChatPattern.exec(message)?.[1];
+  return sender && players.has(sender) ? 'chat' : null;
+}
+
 export function classifyLines(lines: string[]): LogLine[] {
-  let previous: LogLevel = 'message';
+  const players = new Set<string>();
+  let previous: LogCategory = 'server';
 
   return lines.map((text) => {
-    let level: LogLevel = 'message';
-    if (errorPattern.test(text)) level = 'error';
-    else if (warningPattern.test(text)) level = 'warning';
-    else if (!timestampPattern.test(text) && stackTracePattern.test(text)) {
-      level = previous === 'message' ? 'error' : previous;
+    let category = readPlayerCategory(text, players);
+    if (!category) {
+      if (errorPattern.test(text)) category = 'error';
+      else if (warningPattern.test(text)) category = 'warning';
+      else if (!timestampPattern.test(text) && stackTracePattern.test(text)) {
+        category = previous === 'warning' ? 'warning' : 'error';
+      } else category = 'server';
     }
 
-    previous = level;
-    return { level, text };
+    previous = category;
+    return { category, text };
   });
 }
 
