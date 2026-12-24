@@ -161,7 +161,7 @@ export default function PlayerHistory({
                     {known ? (
                       <UnstyledButton
                         aria-label={text('playerManage', { name: total.name })}
-                        className='hover:underline'
+                        className='text-sm! hover:underline'
                         onClick={() => onOpen(known)}
                       >
                         {name}

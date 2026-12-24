@@ -98,7 +98,7 @@ export async function readHistory(
 
   return {
     ...summarize(buildSessions(parts, running && placed ? now : null), from, now),
-    since: parts.length > 0 ? Math.max(parts[0].from, from) : null,
+    since: parts.length > 0 && parts[0].from > from ? parts[0].from : null,
     limited: cutAt !== -1,
     unreadable: Number(currentPart === undefined) + parts.filter((part) => part.cut).length,
   };
