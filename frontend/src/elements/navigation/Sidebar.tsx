@@ -123,7 +123,9 @@ function Sidebar({ children, header, footer }: SidebarProps) {
         <CloseMobileMenuContext.Provider value={() => setIsMobileMenuOpen(false)}>
           <div id='sidebar-content' className='h-full flex flex-col'>
             {header && <div className='shrink-0'>{header}</div>}
-            <div className='flex flex-col flex-1 overflow-y-auto min-h-0'>{children}</div>
+            <div className='flex flex-col flex-1 overflow-y-auto min-h-0 overscroll-contain scroll-smooth motion-reduce:scroll-auto'>
+              {children}
+            </div>
             {footer && <div className='shrink-0 pt-2'>{footer}</div>}
           </div>
         </CloseMobileMenuContext.Provider>
@@ -136,7 +138,9 @@ function Sidebar({ children, header, footer }: SidebarProps) {
       >
         <div id='sidebar-content' className='h-full flex flex-col'>
           {header && <div className='shrink-0'>{header}</div>}
-          <div className='flex flex-col flex-1 overflow-y-auto min-h-0'>{children}</div>
+          <div className='flex flex-col flex-1 overflow-y-auto min-h-0 overscroll-contain scroll-smooth motion-reduce:scroll-auto'>
+            {children}
+          </div>
           {footer && <div className='shrink-0 pt-2'>{footer}</div>}
         </div>
       </Card>

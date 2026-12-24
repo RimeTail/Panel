@@ -34,6 +34,7 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import ServerPermissionGuard from '@/routers/guards/ServerPermissionGuard.tsx';
 import serverRoutes from '@/routers/routes/serverRoutes.ts';
+import ServerNavigation from '@/routers/ServerNavigation.tsx';
 import { trackActivity } from '@/stores/activity.ts';
 import { useServerStore } from '@/stores/server.ts';
 import ServerStateGuard from './guards/ServerStateGuard.tsx';
@@ -129,6 +130,14 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
       })
       .filter(Boolean);
   }, [server.eggConfiguration?.routeOrder, server.egg?.uuid, allServerRoutes, language]);
+
+  const hasNavigation =
+    !server.eggConfiguration?.routeOrder &&
+    window.extensionContext.extensionRegistry.routes.serverRouteCategories.length > 0;
+  const navigationRoutes = useMemo(
+    () => sidebarItems.flatMap((item) => (item?.type === 'route' ? [item.route] : [])),
+    [sidebarItems],
+  );
 
   const accessibleRoutePaths = useMemo(
     () => getAccessibleRoutePaths(allServerRoutes, server.eggConfiguration?.routeOrder),
@@ -226,6 +235,8 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
 
               {loading ? (
                 <Spinner.Centered />
+              ) : hasNavigation ? (
+                <ServerNavigation key={params.id} routes={navigationRoutes} serverId={params.id!} />
               ) : (
                 sidebarItems.map((item, index) => {
                   if (!item) return null;

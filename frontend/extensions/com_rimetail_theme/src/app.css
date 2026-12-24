@@ -122,3 +122,12 @@
 .animate-pulse:not(.bg-server-status-starting, .bg-server-status-stopping, [data-icon^='hourglass']) {
   animation: none;
 }
+
+.server-navigation .mantine-Button-root {
+  height: 32px;
+  padding-inline: 14px;
+}
+
+.server-navigation .mantine-Button-root svg {
+  width: 16px;
+}
