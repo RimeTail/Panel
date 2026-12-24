@@ -22,8 +22,14 @@ export interface AdminRouteDefinition extends RouteDefinition {
   category?: string;
 }
 
+export interface ServerRouteCategory {
+  id: string;
+  name: LazyString | undefined;
+}
+
 export interface ServerRouteDefinition extends RouteDefinition {
   filter?: (server?: ServerSlice['server']) => boolean;
+  category?: string;
   permission?: string | string[] | null;
 }
 

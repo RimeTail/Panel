@@ -1,4 +1,11 @@
-import { AdminRouteDefinition, GlobalRouteDefinition, Registry, RouteDefinition, ServerRouteDefinition } from 'shared';
+import {
+  AdminRouteDefinition,
+  GlobalRouteDefinition,
+  Registry,
+  RouteDefinition,
+  ServerRouteCategory,
+  ServerRouteDefinition,
+} from 'shared';
 
 type RouteInterceptor<I> = (items: I[]) => void;
 
@@ -9,6 +16,7 @@ export class RouteRegistry implements Registry {
     this.accountRoutes.push(...other.accountRoutes);
     this.adminRoutes.push(...other.adminRoutes);
     this.serverRoutes.push(...other.serverRoutes);
+    this.serverRouteCategories.push(...other.serverRouteCategories);
 
     return this;
   }
@@ -57,6 +65,7 @@ export class RouteRegistry implements Registry {
    * @since 1.0.2
    */
   public serverRouteInterceptors: RouteInterceptor<ServerRouteDefinition>[] = [];
+  public serverRouteCategories: ServerRouteCategory[] = [];
 
   /** @since 1.0.0 */
   public addGlobalRoute(route: GlobalRouteDefinition): this {
@@ -124,6 +133,12 @@ export class RouteRegistry implements Registry {
   /** @since 1.0.2 */
   public addServerRouteInterceptor(interceptor: RouteInterceptor<ServerRouteDefinition>): this {
     this.serverRouteInterceptors.push(interceptor);
+
+    return this;
+  }
+
+  public addServerRouteCategory(category: ServerRouteCategory): this {
+    this.serverRouteCategories.push(category);
 
     return this;
   }
