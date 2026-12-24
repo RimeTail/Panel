@@ -220,6 +220,7 @@ export default function PartialRestorePage() {
   const [backupId, setBackupId] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>(minecraft ? 'world' : 'files');
   const [pending, setPending] = useState<{ parts: RestorePart[]; keepFolder: string } | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [outcome, setOutcome] = useState<{ message: string; keepFolder: string | null } | null>(null);
   const [restoring, setRestoring] = useState(false);
 
@@ -239,6 +240,7 @@ export default function PartialRestorePage() {
   const choose: Choose = (parts) => {
     setOutcome(null);
     setPending({ parts, keepFolder: newKeepFolder() });
+    setConfirming(true);
   };
 
   const restore = async () => {
@@ -263,7 +265,7 @@ export default function PartialRestorePage() {
       setOutcome({ message: errorText(error), keepFolder: unfinished ? keepFolder : null });
       addToast(errorText(error), 'error');
     } finally {
-      setPending(null);
+      setConfirming(false);
       setRestoring(false);
       await queryClient.invalidateQueries({ queryKey: ['rimetail'] });
     }
@@ -359,9 +361,9 @@ export default function PartialRestorePage() {
 
       <ConfirmationModal
         title={text('partialConfirm', { name: backup?.name ?? '' })}
-        opened={pending !== null}
+        opened={confirming}
         onClose={() => {
-          if (!restoring) setPending(null);
+          if (!restoring) setConfirming(false);
         }}
         confirm={text('partialRestore')}
         onConfirmed={restore}
