@@ -1577,6 +1577,7 @@ dependencies = [
  "anyhow",
  "async-trait",
  "axum",
+ "base64 0.23.1",
  "chrono",
  "compact_str 0.10.0",
  "futures-util",

@@ -134,11 +134,11 @@ struct Envelope<T> {
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Clone)]
-struct Target {
+pub struct Target {
     priority: u16,
     weight: u16,
-    port: u16,
-    target: String,
+    pub port: u16,
+    pub target: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -296,7 +296,7 @@ fn is_reserved(name: &str) -> bool {
             .any(|word| MISLEADING_WORDS.contains(&without_number(word).as_str()))
 }
 
-async fn target_of(state: &State, server: &Server) -> Result<Option<Target>, anyhow::Error> {
+pub async fn target_of(state: &State, server: &Server) -> Result<Option<Target>, anyhow::Error> {
     let Some(allocation) = server.allocation.as_ref().map(|own| &own.allocation) else {
         return Ok(None);
     };

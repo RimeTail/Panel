@@ -9,6 +9,7 @@ use std::time::Duration;
 
 mod dns;
 mod pack;
+mod players;
 mod routes;
 mod split;
 mod split_routes;
@@ -37,6 +38,7 @@ impl Extension for ExtensionStruct {
                     .nest("/rimetail-subdomain", routes::router(&state))
                     .nest("/rimetail-split", split_routes::router(&state))
                     .nest("/rimetail-transfer", transfer::router(&state))
+                    .nest("/rimetail-players", players::router(&state))
             })
             .add_global_router(|router| router.nest("/api/rimetail-pack", pack::router(&state)))
     }
