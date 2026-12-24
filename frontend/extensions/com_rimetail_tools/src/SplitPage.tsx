@@ -1,8 +1,8 @@
-import { faArrowRight, faPen, faPlus, faTableCells, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRight, faCube, faPen, faPlus, faTableCells, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Slider } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { axiosInstance, httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
@@ -22,9 +22,12 @@ import { bytesToString, mbToBytes } from '@/lib/format/size.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
-import ChoiceCard, { Logo } from './ChoiceCard.tsx';
+import ChoiceCard from './ChoiceCard.tsx';
+import InstalledCard from './InstalledCard.tsx';
 import { logoOfEgg } from './logos.ts';
+import { canSwitchSoftware } from './software.ts';
 import { type TextKey, useText } from './text.ts';
+import { describeSoftware, useInstalledSoftware, useStoppedServer } from './useSoftware.ts';
 
 interface Share {
   memory: number;
@@ -55,7 +58,8 @@ interface Overview {
 type SliderKey = 'memory' | 'disk' | 'cpu';
 
 const MAX_NAME_LENGTH = 40;
-const PREFERRED_KIND = 'Paper';
+const INSTALL_REFRESH_MS = 5_000;
+const RECOMMENDED_KINDS = ['Paper', 'Purpur', 'Fabric', 'Vanilla Minecraft', 'Velocity'];
 const PART_COLORS = ['blue', 'teal', 'grape', 'orange', 'pink', 'lime'];
 
 const sliderFields: { key: SliderKey; label: TextKey; step: number }[] = [
@@ -165,8 +169,13 @@ function CreateModal({
   const text = useText();
   const { addToast } = useToast();
   const { main, minimum, kinds } = overview;
+  const recommendedKinds = RECOMMENDED_KINDS.flatMap((wanted) => kinds.find((entry) => entry.name === wanted) ?? []);
+  const otherKinds = kinds.filter((entry) => !recommendedKinds.includes(entry));
+  const whileStopped = useStoppedServer();
+  const stopped = useServerStore((state) => state.state) === 'offline';
+  const [showAll, setShowAll] = useState(recommendedKinds.length === 0);
   const [name, setName] = useState('');
-  const [kind, setKind] = useState((kinds.find((entry) => entry.name === PREFERRED_KIND) ?? kinds[0])?.uuid ?? null);
+  const [kind, setKind] = useState((recommendedKinds[0] ?? kinds[0])?.uuid ?? null);
   const [share, setShare] = useState(() => fraction(main.share, minimum, 0.5));
   const [saving, setSaving] = useState(false);
 
@@ -174,7 +183,9 @@ function CreateModal({
     event.preventDefault();
     setSaving(true);
     try {
-      await axiosInstance.post(url, { name: name.trim(), egg_uuid: kind, share });
+      await whileStopped(async () => {
+        await axiosInstance.post(url, { name: name.trim(), egg_uuid: kind, share });
+      });
       addToast(text('splitCreated', { name: name.trim() }), 'success');
       onClose();
     } catch (error) {
@@ -201,17 +212,29 @@ function CreateModal({
             {text('splitType')}
           </Text>
           <div className='grid max-h-56 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2'>
-            {kinds.map((entry) => (
+            {[...recommendedKinds, ...(showAll ? otherKinds : [])].map((entry) => (
               <ChoiceCard
                 key={entry.uuid}
                 compact
                 logo={logoOfEgg(entry.name)}
                 title={entry.name}
                 selected={kind === entry.uuid}
+                badge={
+                  entry === recommendedKinds[0] ? (
+                    <Badge variant='light' color='green'>
+                      {text('recommended')}
+                    </Badge>
+                  ) : null
+                }
                 onSelect={() => setKind(entry.uuid)}
               />
             ))}
           </div>
+          {!showAll && otherKinds.length > 0 && (
+            <Button size='xs' variant='subtle' mt='xs' onClick={() => setShowAll(true)}>
+              {text('showAllTypes', { count: otherKinds.length })}
+            </Button>
+          )}
         </div>
         <Group gap='xs'>
           <Button size='xs' variant='default' onClick={() => setShare(fraction(main.share, minimum, 0.5))}>
@@ -222,6 +245,11 @@ function CreateModal({
           </Button>
         </Group>
         <ShareFields total={main.share} minimum={minimum} value={share} mainName={main.name} onChange={setShare} />
+        {!stopped && (
+          <Text size='sm' c='dimmed'>
+            {text('stopsServer')}
+          </Text>
+        )}
         <ModalFooter>
           <Button type='submit' loading={saving} disabled={!name.trim() || !kind}>
             {text('splitCreate')}
@@ -321,6 +349,57 @@ function PlanBars({ servers }: { servers: Part[] }) {
   );
 }
 
+function PartCard({ part, index, actions }: { part: Part; index: number; actions: ReactNode }) {
+  const text = useText();
+  const navigate = useNavigate();
+  const installed = useInstalledSoftware(part.uuid, part.egg, String(part.installing));
+  const { name, logo } = describeSoftware(part.egg, installed.data);
+
+  return (
+    <InstalledCard
+      accent={`var(--mantine-color-${PART_COLORS[index % PART_COLORS.length]}-filled)`}
+      logo={logo}
+      label={name}
+      title={part.name}
+      badges={
+        <>
+          {index === 0 && <Badge variant='light'>{text('splitMain')}</Badge>}
+          {part.installing && <Badge color='yellow'>{text('splitInstalling')}</Badge>}
+        </>
+      }
+      details={[
+        ...sliderFields.map(({ key }) => formatShare(key, part.share[key])),
+        ...countFields.map(({ key, label }) => `${part.share[key]} ${text(label).toLowerCase()}`),
+      ].join(' · ')}
+      actions={
+        <>
+          {!part.installing && canSwitchSoftware(part.egg) && (
+            <Button
+              size='xs'
+              variant='default'
+              leftSection={<FontAwesomeIcon icon={faCube} />}
+              onClick={() => navigate(`/server/${part.short}/software`)}
+            >
+              {text('software')}
+            </Button>
+          )}
+          {actions}
+          {index > 0 && (
+            <Button
+              size='xs'
+              variant='default'
+              rightSection={<FontAwesomeIcon icon={faArrowRight} />}
+              onClick={() => navigate(`/server/${part.short}`)}
+            >
+              {text('open')}
+            </Button>
+          )}
+        </>
+      }
+    />
+  );
+}
+
 export default function SplitPage() {
   const text = useText();
   const { addToast } = useToast();
@@ -329,6 +408,7 @@ export default function SplitPage() {
   const server = useServerStore((state) => state.server);
   const updateServer = useServerStore((state) => state.updateServer);
   const stopped = useServerStore((state) => state.state) === 'offline';
+  const canPower = useServerCan(['control.stop', 'control.start'], false);
   const canManage = useServerCan('settings.install');
   const [creating, setCreating] = useState(false);
   const [resizing, setResizing] = useState<Part | null>(null);
@@ -339,6 +419,7 @@ export default function SplitPage() {
   const overview = useQuery({
     queryKey,
     queryFn: async () => (await axiosInstance.get<Overview>(url)).data,
+    refetchInterval: (query) => (query.state.data?.parts.some((part) => part.installing) ? INSTALL_REFRESH_MS : false),
   });
 
   const reload = async () => {
@@ -407,9 +488,7 @@ export default function SplitPage() {
             disk: formatShare('disk', minimum.disk),
             cpu: minimum.cpu,
           })
-        : !stopped
-          ? text('splitStop')
-          : null;
+        : null;
 
   return (
     <ServerContentContainer
@@ -417,7 +496,7 @@ export default function SplitPage() {
       contentRight={
         <Button
           leftSection={<FontAwesomeIcon icon={faPlus} />}
-          disabled={!canManage || obstacle !== null}
+          disabled={!canManage || obstacle !== null || (!stopped && !canPower)}
           onClick={() => setCreating(true)}
         >
           {text('splitNew')}
@@ -435,32 +514,13 @@ export default function SplitPage() {
         )}
         {!unlimited && <PlanBars servers={servers} />}
         {servers.map((entry, index) => (
-          <Card key={entry.uuid} p='md'>
-            <Group justify='space-between'>
-              <Group gap='md'>
-                <span
-                  className='h-10 w-1 rounded-full'
-                  style={{
-                    backgroundColor: `var(--mantine-color-${PART_COLORS[index % PART_COLORS.length]}-filled)`,
-                  }}
-                />
-                <Logo source={logoOfEgg(entry.egg)} size={40} />
-                <div className='min-w-0'>
-                  <Group gap='xs'>
-                    <Text fw={600} className='break-all'>
-                      {entry.name}
-                    </Text>
-                    {index === 0 && <Badge variant='light'>{text('splitMain')}</Badge>}
-                    {entry.installing && <Badge color='yellow'>{text('splitInstalling')}</Badge>}
-                  </Group>
-                  <Text size='sm' c='dimmed'>
-                    {sliderFields.map(({ key }) => formatShare(key, entry.share[key])).join(' · ')}
-                    {countFields.map(({ key, label }) => ` · ${entry.share[key]} ${text(label).toLowerCase()}`)}
-                  </Text>
-                </div>
-              </Group>
-              {index > 0 && (
-                <Group gap='xs'>
+          <PartCard
+            key={entry.uuid}
+            part={entry}
+            index={index}
+            actions={
+              index > 0 && (
+                <>
                   <Button
                     size='xs'
                     variant='default'
@@ -480,17 +540,10 @@ export default function SplitPage() {
                   >
                     {text('splitMerge')}
                   </Button>
-                  <Button
-                    size='xs'
-                    rightSection={<FontAwesomeIcon icon={faArrowRight} />}
-                    onClick={() => navigate(`/server/${entry.short}`)}
-                  >
-                    {text('open')}
-                  </Button>
-                </Group>
-              )}
-            </Group>
-          </Card>
+                </>
+              )
+            }
+          />
         ))}
         {parts.length === 0 && (
           <EmptyState icon={faTableCells} title={text('splitNone')} description={text('splitNoneHint')} />
