@@ -1,4 +1,5 @@
 import {
+  faArrowRightArrowLeft,
   faBoxOpen,
   faCube,
   faEarthEurope,
@@ -22,9 +23,10 @@ const ModpacksPage = lazy(() => import('./ModpacksPage.tsx'));
 const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
 const SplitPage = lazy(() => import('./SplitPage.tsx'));
+const TransferPage = lazy(() => import('./TransferPage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
-const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds', '/address', '/split'];
+const TOOL_PATHS = ['/addons', '/software', '/modpacks', '/worlds', '/address', '/split', '/transfer'];
 const PATH_BELOW_TOOLS = '/backups';
 
 class RimeTailTools extends Extension {
@@ -77,6 +79,13 @@ class RimeTailTools extends Extension {
         element: SplitPage,
         permission: 'startup.read',
         filter: (server) => !server || server.isOwner,
+      })
+      .addServerRoute({
+        name: () => staticText('transfer'),
+        icon: faArrowRightArrowLeft,
+        path: '/transfer',
+        element: TransferPage,
+        permission: 'files.read',
       })
       .addServerRouteInterceptor((routes) => {
         const tools = routes.filter((route) => TOOL_PATHS.includes(route.path));
