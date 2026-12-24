@@ -2,14 +2,15 @@ import type { ServerStore } from '@/stores/server.ts';
 import createDirectory from '@/api/server/files/createDirectory.ts';
 import decompressFile from '@/api/server/files/decompressFile.ts';
 import deleteFiles from '@/api/server/files/deleteFiles.ts';
+import getDirectorySizes from '@/api/server/files/getDirectorySizes.ts';
 import getFileContent from '@/api/server/files/getFileContent.ts';
 import getFileUploadUrl from '@/api/server/files/getFileUploadUrl.ts';
-import loadDirectory from '@/api/server/files/loadDirectory.ts';
 import renameFiles from '@/api/server/files/renameFiles.ts';
 import { patchUploadChunk, withFileParam } from '@/api/server/files/resumableUpload.ts';
 import saveFileContent from '@/api/server/files/saveFileContent.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
 import { SocketEvent } from '@/plugins/websocket/useWebsocketEvent.ts';
+import { listEntries } from './files.ts';
 
 export interface World {
   name: string;
@@ -90,14 +91,8 @@ export async function readProperties(uuid: string): Promise<string> {
   return file?.file ? (await getFileContent(uuid, PROPERTIES_FILE)).text() : '';
 }
 
-async function listFolders(uuid: string, directory: string): Promise<string[]> {
-  const folders: string[] = [];
-  for (let page = 1; ; page++) {
-    const { entries } = await loadDirectory(uuid, directory, page, 'name_asc');
-    folders.push(...entries.data.filter((entry) => entry.directory).map((entry) => entry.name));
-    if (entries.data.length === 0 || page * entries.perPage >= entries.total) return folders;
-  }
-}
+const listFolders = async (uuid: string, directory: string): Promise<string[]> =>
+  (await listEntries(uuid, directory)).filter((entry) => entry.directory).map((entry) => entry.name);
 
 async function keepWorldFolders(uuid: string, root: string, folders: string[]): Promise<string[]> {
   const checks = await Promise.all(
@@ -119,6 +114,12 @@ export async function listWorlds(uuid: string): Promise<World[]> {
   );
 
   return groupWorlds([...new Set([...worlds, ...dimensions])], readProperty(properties, 'level-name') || 'world');
+}
+
+export async function readFolderSizes(uuid: string): Promise<Record<string, number>> {
+  const { children } = await getDirectorySizes(uuid, '/', 1);
+
+  return Object.fromEntries(children.map((folder) => [folder.name, folder.size]));
 }
 
 export async function activateWorld(uuid: string, name: string): Promise<void> {

@@ -1,13 +1,14 @@
 import { faDownload, faEarthEurope, faRotateLeft, faTrash, faUpload } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import downloadFiles from '@/api/server/files/downloadFiles.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import ServerContentContainer from '@/elements/containers/ServerContentContainer.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Card from '@/elements/data-display/Card.tsx';
+import Icon from '@/elements/data-display/Icon.tsx';
 import EmptyState from '@/elements/feedback/EmptyState.tsx';
 import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Progress from '@/elements/feedback/Progress.tsx';
@@ -18,18 +19,21 @@ import Group from '@/elements/layout/Group.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { Modal, ModalFooter } from '@/elements/modals/Modal.tsx';
 import Text from '@/elements/typography/Text.tsx';
+import { bytesToString } from '@/lib/format/size.ts';
 import { downloadUrl } from '@/lib/network/url.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { hasWorlds } from './software.ts';
-import { useText } from './text.ts';
+import { type TextKey, useText } from './text.ts';
+import { useStoppedServer } from './useSoftware.ts';
 import {
   activateWorld,
   deleteWorld,
   isWorldArchive,
   isWorldName,
   listWorlds,
+  readFolderSizes,
   resetWorld,
   suggestWorldName,
   uploadWorld,
@@ -117,12 +121,51 @@ function UploadModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+const dimensionLabels: { suffix: string; label: TextKey }[] = [
+  { suffix: '_nether', label: 'dimensionNether' },
+  { suffix: '_the_end', label: 'dimensionEnd' },
+];
+
+function WorldCard({ world, size, actions }: { world: World; size: number | null; actions: ReactNode }) {
+  const text = useText();
+  const dimensions = world.folders
+    .filter((folder) => folder !== world.name)
+    .flatMap((folder) => dimensionLabels.find(({ suffix }) => folder === world.name + suffix) ?? []);
+
+  return (
+    <Card p='md'>
+      <Group justify='space-between'>
+        <Group gap='md' wrap='nowrap' className='min-w-0'>
+          <Icon icon={faEarthEurope} size='2x' className='shrink-0 opacity-70' />
+          <div className='min-w-0'>
+            <Group gap='xs'>
+              <Text fw={600} size='lg' className='break-all'>
+                {world.name}
+              </Text>
+              {world.active && <Badge variant='light'>{text('activeWorld')}</Badge>}
+            </Group>
+            <Text size='sm' c='dimmed'>
+              {[
+                [text('dimensionOverworld'), ...dimensions.map(({ label }) => text(label))].join(', '),
+                ...(size === null ? [] : [bytesToString(size)]),
+              ].join(' · ')}
+            </Text>
+          </div>
+        </Group>
+        <Group gap='xs'>{actions}</Group>
+      </Group>
+    </Card>
+  );
+}
+
 export default function WorldsPage() {
   const text = useText();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const uuid = useServerStore((state) => state.server.uuid);
   const stopped = useServerStore((state) => state.state) === 'offline';
+  const canPower = useServerCan(['control.stop', 'control.start'], false);
+  const whileStopped = useStoppedServer();
   const canDownload = useServerCan('files.read-content');
   const canEdit = useServerCan(['files.read-content', 'files.update'], false);
   const canDelete = useServerCan('files.delete');
@@ -130,10 +173,17 @@ export default function WorldsPage() {
   const [uploading, setUploading] = useState(false);
   const [resetting, setResetting] = useState<World | null>(null);
   const [deleting, setDeleting] = useState<World | null>(null);
+  const [activating, setActivating] = useState<World | null>(null);
   const [seed, setSeed] = useState('');
 
   const supported = useServerStore((state) => hasWorlds(state.server.egg.name));
   const worlds = useQuery({ queryKey: worldsKey(uuid), queryFn: () => listWorlds(uuid), enabled: supported });
+
+  const sizes = useQuery({
+    queryKey: [...worldsKey(uuid), 'sizes'],
+    queryFn: () => readFolderSizes(uuid),
+    enabled: supported,
+  });
 
   const finish = async (message: string) => {
     await queryClient.invalidateQueries({ queryKey: worldsKey(uuid) });
@@ -149,14 +199,27 @@ export default function WorldsPage() {
     }
   };
 
-  const activate = async (world: World) => {
-    try {
-      await activateWorld(uuid, world.name);
-      await finish(text('worldActivated', { name: world.name }));
-    } catch (error) {
-      addToast(httpErrorToHuman(error), 'error');
-    }
-  };
+  const active = worlds.data?.find((world) => world.active);
+  const others = worlds.data?.filter((world) => !world.active) ?? [];
+  const canStop = stopped || canPower;
+  const sizeOf = (world: World) =>
+    sizes.data ? world.folders.reduce((total, folder) => total + (sizes.data[folder] ?? 0), 0) : null;
+  const restartNote = !stopped && (
+    <Text size='sm' mt='sm'>
+      {text('stopsServer')}
+    </Text>
+  );
+  const downloadButton = (world: World) => (
+    <Button
+      size='xs'
+      variant='default'
+      disabled={!canDownload}
+      leftSection={<FontAwesomeIcon icon={faDownload} />}
+      onClick={() => download(world)}
+    >
+      {text('download')}
+    </Button>
+  );
 
   if (!supported) {
     return (
@@ -179,12 +242,6 @@ export default function WorldsPage() {
         </Button>
       }
     >
-      {!stopped && (
-        <Text size='sm' c='dimmed' mb='sm'>
-          {text('worldsStopHint')}
-        </Text>
-      )}
-
       {worlds.isPending ? (
         <Spinner.Centered />
       ) : worlds.isError ? (
@@ -192,71 +249,83 @@ export default function WorldsPage() {
       ) : worlds.data.length === 0 ? (
         <EmptyState icon={faEarthEurope} title={text('noWorlds')} description={text('noWorldsHint')} />
       ) : (
-        <div className='flex flex-col gap-2'>
-          {worlds.data.map((world) => (
-            <Card key={world.name} p='sm'>
-              <Group justify='space-between'>
-                <div className='min-w-0'>
-                  <Group gap='xs'>
-                    <Text fw={600} className='break-all'>
-                      {world.name}
-                    </Text>
-                    {world.active && <Badge variant='light'>{text('activeWorld')}</Badge>}
-                  </Group>
-                  <Text size='xs' c='dimmed' className='break-all'>
-                    {world.folders.map((folder) => `/${folder}`).join(', ')}
-                  </Text>
-                </div>
-                <Group gap='xs'>
-                  <Button
-                    size='xs'
-                    variant='default'
-                    disabled={!canDownload}
-                    leftSection={<FontAwesomeIcon icon={faDownload} />}
-                    onClick={() => download(world)}
-                  >
-                    {text('download')}
-                  </Button>
-                  {world.active ? (
+        <div className='flex flex-col gap-6'>
+          {active ? (
+            <section>
+              <Text fw={600} mb='sm'>
+                {text('activeWorldTitle')}
+              </Text>
+              <WorldCard
+                world={active}
+                size={sizeOf(active)}
+                actions={
+                  <>
+                    {downloadButton(active)}
                     <Button
                       size='xs'
                       color='red'
                       variant='light'
-                      disabled={!stopped || !canEdit || !canDelete}
+                      disabled={!canStop || !canEdit || !canDelete}
                       leftSection={<FontAwesomeIcon icon={faRotateLeft} />}
                       onClick={() => {
                         setSeed('');
-                        setResetting(world);
+                        setResetting(active);
                       }}
                     >
                       {text('resetWorld')}
                     </Button>
-                  ) : (
-                    <>
-                      <Button
-                        size='xs'
-                        variant='default'
-                        disabled={!stopped || !canEdit || !isWorldName(world.name)}
-                        onClick={() => activate(world)}
-                      >
-                        {text('useWorld')}
-                      </Button>
-                      <Button
-                        size='xs'
-                        color='red'
-                        variant='light'
-                        disabled={!stopped || !canDelete}
-                        leftSection={<FontAwesomeIcon icon={faTrash} />}
-                        onClick={() => setDeleting(world)}
-                      >
-                        {text('remove')}
-                      </Button>
-                    </>
-                  )}
-                </Group>
-              </Group>
-            </Card>
-          ))}
+                  </>
+                }
+              />
+            </section>
+          ) : (
+            <Text size='sm' c='dimmed'>
+              {text('activeWorldMissing')}
+            </Text>
+          )}
+
+          <section>
+            <Text fw={600} mb='sm'>
+              {text('otherWorlds')}
+            </Text>
+            {others.length === 0 ? (
+              <Text size='sm' c='dimmed'>
+                {text('otherWorldsNone')}
+              </Text>
+            ) : (
+              <div className='flex flex-col gap-3'>
+                {others.map((world) => (
+                  <WorldCard
+                    key={world.name}
+                    world={world}
+                    size={sizeOf(world)}
+                    actions={
+                      <>
+                        <Button
+                          size='xs'
+                          disabled={!canStop || !canEdit || !isWorldName(world.name)}
+                          onClick={() => setActivating(world)}
+                        >
+                          {text('useWorld')}
+                        </Button>
+                        {downloadButton(world)}
+                        <Button
+                          size='xs'
+                          color='red'
+                          variant='light'
+                          disabled={!canStop || !canDelete}
+                          leftSection={<FontAwesomeIcon icon={faTrash} />}
+                          onClick={() => setDeleting(world)}
+                        >
+                          {text('remove')}
+                        </Button>
+                      </>
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -269,7 +338,7 @@ export default function WorldsPage() {
         confirm={text('resetWorld')}
         onConfirmed={async () => {
           if (!resetting) return;
-          await resetWorld(uuid, resetting, seed);
+          await whileStopped(() => resetWorld(uuid, resetting, seed));
           setResetting(null);
           await finish(text('worldReset'));
         }}
@@ -284,6 +353,7 @@ export default function WorldsPage() {
           maxLength={200}
           onChange={(event) => setSeed(event.currentTarget.value)}
         />
+        {restartNote}
       </ConfirmationModal>
 
       <ConfirmationModal
@@ -293,13 +363,34 @@ export default function WorldsPage() {
         confirm={text('remove')}
         onConfirmed={async () => {
           if (!deleting) return;
-          await deleteWorld(uuid, deleting);
+          await whileStopped(async () => {
+            await deleteWorld(uuid, deleting);
+          });
           const { name } = deleting;
           setDeleting(null);
           await finish(text('removedToast', { name }));
         }}
       >
-        {text('trashWarning')}
+        <Text size='sm'>{text('trashWarning')}</Text>
+        {restartNote}
+      </ConfirmationModal>
+
+      <ConfirmationModal
+        title={text('useWorldTitle', { name: activating?.name ?? '' })}
+        opened={activating !== null}
+        onClose={() => setActivating(null)}
+        confirm={text('useWorld')}
+        confirmColor='blue'
+        onConfirmed={async () => {
+          if (!activating) return;
+          const { name } = activating;
+          await whileStopped(() => activateWorld(uuid, name));
+          setActivating(null);
+          await finish(text('worldActivated', { name }));
+        }}
+      >
+        <Text size='sm'>{text('useWorldHint')}</Text>
+        {restartNote}
       </ConfirmationModal>
     </ServerContentContainer>
   );
