@@ -310,7 +310,7 @@ async function readStartedVersion(uuid: string, installedAt: Date | undefined): 
     content: '',
   }));
 
-  return /Starting minecraft server version (\d+(?:\.\d+)+)/i.exec(content)?.[1] ?? null;
+  return /(?:Starting minecraft server version|for Minecraft) (\d+(?:\.\d+)+)/i.exec(content)?.[1] ?? null;
 }
 
 export async function readInstalledSoftware(uuid: string, eggName: string): Promise<InstalledSoftware> {
