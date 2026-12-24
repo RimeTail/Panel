@@ -12,14 +12,22 @@ async-trait = { workspace = true }
 axum = { workspace = true }
 chrono = { workspace = true }
 compact_str = { workspace = true }
+futures-util = { workspace = true }
+parking_lot = { workspace = true }
 reqwest = { workspace = true }
 rule-validator = { workspace = true }
+russh = { workspace = true }
+russh-sftp = "4.0.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true }
+suppaftp = { version = "13.1.0", default-features = false, features = ["tokio-rustls-ring", "no-log"] }
 tokio = { workspace = true }
+tokio-rustls = { version = "0.26.4", default-features = false, features = ["ring", "tls12"] }
+tokio-util = { workspace = true }
 tracing = { workspace = true }
 utoipa = { workspace = true }
 utoipa-axum = { workspace = true }
 uuid = { workspace = true }
+webpki-roots = "1.0.12"
 wings-api = { workspace = true }

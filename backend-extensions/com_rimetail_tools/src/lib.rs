@@ -12,6 +12,7 @@ mod pack;
 mod routes;
 mod split;
 mod split_routes;
+mod transfer;
 
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(600);
 const FOLLOW_INTERVAL: Duration = Duration::from_secs(60);
@@ -35,6 +36,7 @@ impl Extension for ExtensionStruct {
                 router
                     .nest("/rimetail-subdomain", routes::router(&state))
                     .nest("/rimetail-split", split_routes::router(&state))
+                    .nest("/rimetail-transfer", transfer::router(&state))
             })
             .add_global_router(|router| router.nest("/api/rimetail-pack", pack::router(&state)))
     }
