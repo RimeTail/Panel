@@ -3,10 +3,10 @@ import {
   faBoxOpen,
   faCube,
   faEarthEurope,
+  faGamepad,
   faPuzzlePiece,
   faSignature,
   faTableCells,
-  faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
@@ -36,7 +36,7 @@ class RimeTailTools extends Extension {
     ctx.extensionRegistry.routes
       .addServerRoute({
         name: () => staticText('players'),
-        icon: faUsers,
+        icon: faGamepad,
         path: '/players',
         element: PlayersPage,
         permission: 'files.read',
