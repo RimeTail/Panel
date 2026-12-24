@@ -466,6 +466,62 @@ const english = {
     'This backup is from a newer Minecraft version than the world on the server. The player cannot be brought back.',
   partialNoAccess:
     'You need permission to restore backups, to read, create, change and delete files, and to stop and start the server.',
+  updatePageClosed: 'The page was closed before the work was done.',
+  updateStopTimeout: 'The server did not stop in time. Stop it on the console page and try again.',
+  updateStartTimeout: 'The server has not finished starting after 10 minutes. Look at the console.',
+  updateStoppedByHand: 'Someone stopped the server before the check was done.',
+  updateNotConnected: 'The connection to the server was lost. Reload the page and try again.',
+  updateFileGone: '{name} is no longer in the folder. Reload the page and try again.',
+  updateMoveFailed: 'Some plugin files could not be moved.',
+  updateCopyFailed: 'The settings could not be copied. Check that the server has free disk space.',
+  updateDamagedDownload: '{name} was damaged during the download.',
+  updateNothingChanged: 'No plugins were changed. {error}',
+  updateLatest: 'Up to date',
+  updateOutdated: 'Update available',
+  updateUnknown: 'Unknown',
+  updateNotFound: 'This file was not found on Modrinth. Check for updates where you downloaded it.',
+  updateOtherFile: 'This is an extra file on Modrinth. Update it by hand.',
+  updateNoGameVersion: 'Start the server once so we can see its Minecraft version.',
+  updateNoRelease: 'Modrinth has no stable version for your server software and Minecraft version.',
+  updateDuplicate: 'More than one file of this plugin is installed. Remove the extra ones first.',
+  updateCheckFailed: 'Updates could not be checked. {error}',
+  updateChecking: 'Checking for updates',
+  updateCount: 'Updates available: {count}',
+  updateNone: 'No updates found',
+  updateUnknownCount: 'Could not check: {count}',
+  updateNoPermission: 'You need permission to change files and to start and stop the server to update plugins.',
+  updateOne: 'Update',
+  updateAll: 'Update all',
+  updateTitle: 'Update plugins',
+  updateRestartWarning: 'The server restarts now. Everyone who is playing is disconnected.',
+  updateStartNotice: 'The server is started afterwards to check that it works.',
+  updateSafetyNotice:
+    'The old plugin files are saved first. Settings folders are saved too when we find them and they are smaller than 200 MB. If the server does not start, everything is put back.',
+  updateStepDownload: 'Downloading {current} of {total}',
+  updateStepStop: 'Stopping the server',
+  updateStepReplace: 'Replacing the plugin files',
+  updateStepStart: 'Starting the server and checking that it works',
+  updateStepRestore: 'Putting the old plugin files back',
+  updateKeepOpen: 'Keep this page open.',
+  updateDone: 'The plugins are updated and the server started.',
+  updateDoneProblem:
+    'The server started, but these plugins reported errors: {names}. Look at the console, or undo the update.',
+  updateEula:
+    'The plugins are updated. The server cannot start until you accept the Minecraft EULA. Start it on the console page to accept.',
+  updateFailedRestored: 'The server did not start with the new versions, so the old plugin files were put back.',
+  updateUndone: 'The old plugin files are back.',
+  updateStillBroken:
+    'The old plugin files are back, but the server still does not start. Look at the console to find the cause.',
+  updateUnfinishedTitle: 'A plugin update was not finished',
+  updateUnfinished:
+    'If it is still running in another window, wait for it. Otherwise you can finish it or put the old files back.',
+  updateFinish: 'Finish',
+  updateUndo: 'Undo',
+  updateUndoTitle: 'Put the old plugins back',
+  updateUndoSettings:
+    'Also put back the settings from before the update. What the plugins saved after the update is then no longer used.',
+  updateLast: 'Last update',
+  updateDamagedCopy: 'These safety copies cannot be read: {names}',
 };
 
 const swedish: typeof english = {
@@ -933,6 +989,63 @@ const swedish: typeof english = {
     'Backupen är från en nyare Minecraft-version än världen på servern. Spelaren kan inte hämtas tillbaka.',
   partialNoAccess:
     'Du behöver behörighet att återställa backuper, att läsa, skapa, ändra och ta bort filer, och att stoppa och starta servern.',
+  updatePageClosed: 'Sidan stängdes innan arbetet var klart.',
+  updateStopTimeout: 'Servern stannade inte i tid. Stoppa den på konsolsidan och försök igen.',
+  updateStartTimeout: 'Servern har inte startat klart efter 10 minuter. Titta i konsolen.',
+  updateStoppedByHand: 'Någon stoppade servern innan kontrollen var klar.',
+  updateNotConnected: 'Anslutningen till servern bröts. Ladda om sidan och försök igen.',
+  updateFileGone: '{name} finns inte längre i mappen. Ladda om sidan och försök igen.',
+  updateMoveFailed: 'Några pluginfiler kunde inte flyttas.',
+  updateCopyFailed: 'Inställningarna kunde inte kopieras. Kontrollera att servern har ledigt diskutrymme.',
+  updateDamagedDownload: '{name} skadades under nedladdningen.',
+  updateNothingChanged: 'Inga plugins ändrades. {error}',
+  updateLatest: 'Senaste versionen',
+  updateOutdated: 'Uppdatering finns',
+  updateUnknown: 'Okänd',
+  updateNotFound: 'Filen hittades inte på Modrinth. Leta efter uppdateringar där du laddade ner den.',
+  updateOtherFile: 'Det här är en extra fil på Modrinth. Uppdatera den för hand.',
+  updateNoGameVersion: 'Starta servern en gång så att vi kan se dess Minecraft-version.',
+  updateNoRelease: 'Modrinth har ingen stabil version för din serverprogramvara och Minecraft-version.',
+  updateDuplicate: 'Mer än en fil av det här pluginet är installerad. Ta bort de extra filerna först.',
+  updateCheckFailed: 'Det gick inte att söka efter uppdateringar. {error}',
+  updateChecking: 'Söker efter uppdateringar',
+  updateCount: 'Tillgängliga uppdateringar: {count}',
+  updateNone: 'Inga uppdateringar hittades',
+  updateUnknownCount: 'Kunde inte kontrolleras: {count}',
+  updateNoPermission:
+    'Du behöver behörighet att ändra filer och att starta och stoppa servern för att uppdatera plugins.',
+  updateOne: 'Uppdatera',
+  updateAll: 'Uppdatera alla',
+  updateTitle: 'Uppdatera plugins',
+  updateRestartWarning: 'Servern startas om nu. Alla som spelar kopplas från.',
+  updateStartNotice: 'Servern startas efteråt för att kontrollera att den fungerar.',
+  updateSafetyNotice:
+    'De gamla pluginfilerna sparas först. Inställningsmappar sparas också när vi hittar dem och de är mindre än 200 MB. Om servern inte startar läggs allt tillbaka.',
+  updateStepDownload: 'Laddar ner {current} av {total}',
+  updateStepStop: 'Stoppar servern',
+  updateStepReplace: 'Byter ut pluginfilerna',
+  updateStepStart: 'Startar servern och kontrollerar att den fungerar',
+  updateStepRestore: 'Lägger tillbaka de gamla pluginfilerna',
+  updateKeepOpen: 'Håll den här sidan öppen.',
+  updateDone: 'Pluginen är uppdaterade och servern startade.',
+  updateDoneProblem:
+    'Servern startade, men de här pluginen rapporterade fel: {names}. Titta i konsolen eller ångra uppdateringen.',
+  updateEula:
+    'Pluginen är uppdaterade. Servern kan inte starta förrän du godkänner Minecrafts EULA. Starta den på konsolsidan för att godkänna.',
+  updateFailedRestored: 'Servern startade inte med de nya versionerna, så de gamla pluginfilerna lades tillbaka.',
+  updateUndone: 'De gamla pluginfilerna är tillbaka.',
+  updateStillBroken:
+    'De gamla pluginfilerna är tillbaka, men servern startar fortfarande inte. Titta i konsolen för att hitta orsaken.',
+  updateUnfinishedTitle: 'En pluginuppdatering blev inte klar',
+  updateUnfinished:
+    'Vänta om den fortfarande körs i ett annat fönster. Annars kan du slutföra den eller lägga tillbaka de gamla filerna.',
+  updateFinish: 'Slutför',
+  updateUndo: 'Ångra',
+  updateUndoTitle: 'Lägg tillbaka de gamla pluginen',
+  updateUndoSettings:
+    'Lägg också tillbaka inställningarna från före uppdateringen. Det som pluginen sparade efter uppdateringen används då inte längre.',
+  updateLast: 'Senaste uppdateringen',
+  updateDamagedCopy: 'De här säkerhetskopiorna kan inte läsas: {names}',
 };
 
 export type TextKey = keyof typeof english;
@@ -943,7 +1056,8 @@ function translate(language: string, key: TextKey, values: Record<string, string
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
 }
 
-export const staticText = (key: TextKey): string => translate(globalTranslationHandle?.language ?? 'en', key);
+export const staticText = (key: TextKey, values?: Record<string, string | number>): string =>
+  translate(globalTranslationHandle?.language ?? 'en', key, values);
 
 export function useText() {
   const { language } = useTranslations();
