@@ -20,6 +20,7 @@ import { useServerCan } from '@/plugins/usePermissions.ts';
 import useWebsocketEvent, { SocketEvent, SocketRequest } from '@/plugins/websocket/useWebsocketEvent.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
+import PlayerHistory from './PlayerHistory.tsx';
 import PlayerModal, { type PlayerAction } from './PlayerModal.tsx';
 import {
   changeList,
@@ -38,7 +39,7 @@ import PlayerSkin from './PlayerSkin.tsx';
 import { hasWorlds } from './software.ts';
 import { type TextKey, useText } from './text.ts';
 
-type Tab = ListName | 'known';
+type Tab = ListName | 'known' | 'history';
 
 const STATUS_REFRESH_MS = 10_000;
 const COMMAND_DELAY_MS = 1_200;
@@ -49,6 +50,7 @@ const tabs: { id: Tab; label: TextKey; hint: TextKey; add?: PlayerAction }[] = [
   { id: 'whitelisted', label: 'playersWhitelisted', hint: 'playersWhitelistedHint', add: 'whitelist' },
   { id: 'banned', label: 'playersBanned', hint: 'playersBannedHint', add: 'ban' },
   { id: 'known', label: 'playersKnown', hint: 'playersKnownHint' },
+  { id: 'history', label: 'historyTab', hint: 'historyHint' },
 ];
 
 const commands: Record<Exclude<PlayerAction, 'wipe'>, string> = {
@@ -297,9 +299,9 @@ export default function PlayersPage() {
   };
 
   const current = tabs.find(({ id }) => id === tab) ?? tabs[0];
-  const found = (tab === 'known' ? data.known.filter((player) => !isOnline(player)) : data[tab]).filter((player) =>
-    player.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const listed =
+    tab === 'history' ? [] : tab === 'known' ? data.known.filter((player) => !isOnline(player)) : data[tab];
+  const found = listed.filter((player) => player.name.toLowerCase().includes(search.toLowerCase()));
   const grid = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4';
 
   return (
@@ -378,7 +380,8 @@ export default function PlayersPage() {
               )}
             </Group>
           </Card>
-          {(found.length > SHOWN_PLAYERS / 4 || search) && (
+          {tab === 'history' && <PlayerHistory running={running} players={everyone} onOpen={setSelected} />}
+          {tab !== 'history' && (found.length > SHOWN_PLAYERS / 4 || search) && (
             <TextInput
               className='w-full sm:w-72'
               aria-label={text('playersSearch')}
@@ -404,7 +407,7 @@ export default function PlayersPage() {
               </Button>
             )}
           </div>
-          {found.length === 0 && (
+          {tab !== 'history' && found.length === 0 && (
             <Text size='sm' c='dimmed'>
               {text('playersNone')}
             </Text>

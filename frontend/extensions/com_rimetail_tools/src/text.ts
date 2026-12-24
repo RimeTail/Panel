@@ -401,6 +401,30 @@ const english = {
   aboutMagma: 'Mods and Bukkit plugins together.',
   aboutLegacyFabric: 'Fabric for Minecraft 1.13.2 and older.',
   aboutVelocityCtd: 'Velocity with extra commands and tuning.',
+  historyTab: 'History',
+  historyHint: 'Playtime and joins, read from the log files of the server. Nothing is saved anywhere else.',
+  historyDays: 'Last {count} days',
+  historyPeriod: 'Period',
+  historyNoLogs: 'No logs yet',
+  historyNoLogsHint: 'The history shows up when the server has log files in the logs folder.',
+  historyNobody: 'Nobody played in this period.',
+  historyLimited: 'There are too many log files to read all of them. The history starts at {date}.',
+  historyUnreadable:
+    '{count} log files could not be read completely, because they are damaged or too large. The numbers can be too low.',
+  historyUnreadableOne:
+    'One log file could not be read completely, because it is damaged or too large. The numbers can be too low.',
+  historySince: 'The oldest log is from {date}.',
+  historyPlaytime: 'Total playtime',
+  historyPlayers: 'Players',
+  historyJoins: 'Joins',
+  historyPeak: 'Busiest hour',
+  historyJoinsPerDay: 'Joins per day',
+  historyHours: 'Time played by hour of the day',
+  historyMinutes: 'Minutes',
+  historyPlaytimePerPlayer: 'Playtime per player',
+  historyPlayer: 'Player',
+  historyLastSeen: 'Last online',
+  historyClock: 'Times follow the clock of the server.',
 };
 
 const swedish: typeof english = {
@@ -804,6 +828,30 @@ const swedish: typeof english = {
   aboutMagma: 'Moddar och Bukkit-plugins tillsammans.',
   aboutLegacyFabric: 'Fabric för Minecraft 1.13.2 och äldre.',
   aboutVelocityCtd: 'Velocity med extra kommandon och optimering.',
+  historyTab: 'Historik',
+  historyHint: 'Speltid och anslutningar, läst från serverns loggfiler. Inget sparas någon annanstans.',
+  historyDays: 'Senaste {count} dagarna',
+  historyPeriod: 'Period',
+  historyNoLogs: 'Inga loggar än',
+  historyNoLogsHint: 'Historiken visas när servern har loggfiler i mappen logs.',
+  historyNobody: 'Ingen spelade under perioden.',
+  historyLimited: 'Det finns för många loggfiler för att läsa alla. Historiken börjar {date}.',
+  historyUnreadable:
+    '{count} loggfiler kunde inte läsas helt, för att de är skadade eller för stora. Siffrorna kan vara för låga.',
+  historyUnreadableOne:
+    'En loggfil kunde inte läsas helt, för att den är skadad eller för stor. Siffrorna kan vara för låga.',
+  historySince: 'Den äldsta loggen är från {date}.',
+  historyPlaytime: 'Total speltid',
+  historyPlayers: 'Spelare',
+  historyJoins: 'Anslutningar',
+  historyPeak: 'Mest aktiva timmen',
+  historyJoinsPerDay: 'Anslutningar per dag',
+  historyHours: 'Speltid per timme på dygnet',
+  historyMinutes: 'Minuter',
+  historyPlaytimePerPlayer: 'Speltid per spelare',
+  historyPlayer: 'Spelare',
+  historyLastSeen: 'Senast online',
+  historyClock: 'Tiderna följer serverns klocka.',
 };
 
 export type TextKey = keyof typeof english;
