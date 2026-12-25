@@ -4,15 +4,17 @@ use shared::{
     State,
     models::{ByUuid, server::Server},
 };
-use std::{net::IpAddr, sync::LazyLock};
+use std::{collections::HashMap, net::IpAddr, sync::LazyLock};
 
 pub const DOMAIN: &str = "rimetail.com";
 
 const API_URL: &str = "https://api.cloudflare.com/client/v4/zones";
 const SERVICE_PREFIX: &str = "_minecraft._tcp.";
 const OWNER_PREFIX: &str = "panel-server:";
+const PAGE_PREFIX: &str = "panel-page:";
 const LOCK: &str = "rimetail::subdomains";
 const RECORD_LIMIT: usize = 190;
+const PAGE_RECORD_LIMIT: usize = 150;
 const SYNCHRONIZE_LOCK_SECONDS: u64 = 120;
 const RESERVED_NAMES: &[&str] = &[
     "abuse",
@@ -164,6 +166,18 @@ impl Record {
             .ok()
     }
 
+    fn page_owner(&self) -> Option<uuid::Uuid> {
+        if self.kind != "CNAME" {
+            return None;
+        }
+
+        self.comment
+            .as_deref()?
+            .strip_prefix(PAGE_PREFIX)?
+            .parse()
+            .ok()
+    }
+
     fn label(&self) -> Option<&str> {
         self.name
             .strip_prefix(SERVICE_PREFIX)
@@ -252,6 +266,30 @@ impl Zone {
                 "ttl": 60,
                 "comment": format!("{OWNER_PREFIX}{server}"),
                 "data": target,
+            })),
+        )
+        .await?;
+
+        Ok(())
+    }
+
+    async fn add_page(
+        &self,
+        state: &State,
+        name: &str,
+        server: uuid::Uuid,
+    ) -> Result<(), anyhow::Error> {
+        self.send::<serde_json::Value>(
+            state,
+            reqwest::Method::POST,
+            "",
+            Some(serde_json::json!({
+                "type": "CNAME",
+                "name": format!("{name}.{DOMAIN}"),
+                "content": DOMAIN,
+                "ttl": 1,
+                "proxied": true,
+                "comment": format!("{PAGE_PREFIX}{server}"),
             })),
         )
         .await?;
@@ -361,6 +399,7 @@ pub async fn claim(
 
     let taken = records.iter().any(|record| {
         record.owner() != Some(server.uuid)
+            && record.page_owner() != Some(server.uuid)
             && record
                 .label()
                 .is_some_and(|label| label == name || label.ends_with(&format!(".{name}")))
@@ -381,9 +420,64 @@ pub async fn release(zone: &Zone, state: &State, server: uuid::Uuid) -> Result<(
     let _lock = state.cache.lock(LOCK, Some(60), Some(10_000)).await?;
 
     for record in zone.records(state).await? {
-        if record.owner() == Some(server) {
+        if record.owner() == Some(server) || record.page_owner() == Some(server) {
             zone.delete(state, &record).await?;
         }
+    }
+
+    Ok(())
+}
+
+pub async fn names(
+    zone: &Zone,
+    state: &State,
+) -> Result<HashMap<uuid::Uuid, String>, anyhow::Error> {
+    Ok(names_of(&zone.records(state).await?))
+}
+
+fn names_of(records: &[Record]) -> HashMap<uuid::Uuid, String> {
+    records
+        .iter()
+        .filter_map(|record| Some((record.owner()?, record.label()?.to_string())))
+        .collect()
+}
+
+pub async fn align_pages(state: &State) -> Result<(), anyhow::Error> {
+    let Some(zone) = Zone::configured() else {
+        return Ok(());
+    };
+    let _lock = state.cache.lock(LOCK, Some(60), Some(10_000)).await?;
+
+    align_page_records(zone, state).await
+}
+
+async fn align_page_records(zone: &Zone, state: &State) -> Result<(), anyhow::Error> {
+    let records = zone.records(state).await?;
+    let listed = crate::listing::public_listings(state).await?;
+    let mut wanted: HashMap<uuid::Uuid, String> = names_of(&records)
+        .into_iter()
+        .filter(|(server, _)| listed.contains_key(server))
+        .collect();
+    let mut count = records.len();
+
+    for record in &records {
+        let Some(owner) = record.page_owner() else {
+            continue;
+        };
+        if wanted.get(&owner).map(String::as_str) == record.label() {
+            wanted.remove(&owner);
+        } else {
+            zone.delete(state, record).await?;
+            count -= 1;
+        }
+    }
+    for (server, name) in wanted {
+        if count >= PAGE_RECORD_LIMIT {
+            tracing::warn!("no room for more server pages in the dns zone");
+            break;
+        }
+        zone.add_page(state, &name, server).await?;
+        count += 1;
     }
 
     Ok(())
@@ -408,22 +502,32 @@ pub async fn synchronize(state: &State) -> Result<(), anyhow::Error> {
 
 async fn synchronize_records(zone: &Zone, state: &State) -> Result<(), anyhow::Error> {
     for record in zone.records(state).await? {
-        let Some(owner) = record.owner() else {
-            continue;
-        };
-        let Some(server) = Server::by_uuid_optional(&state.database, owner).await? else {
-            tracing::info!(name = record.name, "removing address of a deleted server");
-            zone.delete(state, &record).await?;
-            continue;
-        };
-
-        if let Some(name) = record.label()
-            && let Some(target) = target_of(state, &server).await?
-            && record.target().as_ref() != Some(&target)
-        {
-            zone.save(state, Some(&record), name, owner, &target)
-                .await?;
+        if let Err(error) = synchronize_record(zone, state, &record).await {
+            tracing::warn!(name = record.name, "could not update an address: {error:?}");
         }
+    }
+
+    align_page_records(zone, state).await
+}
+
+async fn synchronize_record(
+    zone: &Zone,
+    state: &State,
+    record: &Record,
+) -> Result<(), anyhow::Error> {
+    let Some(owner) = record.owner() else {
+        return Ok(());
+    };
+    let Some(server) = Server::by_uuid_optional(&state.database, owner).await? else {
+        tracing::info!(name = record.name, "removing address of a deleted server");
+        return zone.delete(state, record).await;
+    };
+
+    if let Some(name) = record.label()
+        && let Some(target) = target_of(state, &server).await?
+        && record.target().as_ref() != Some(&target)
+    {
+        zone.save(state, Some(record), name, owner, &target).await?;
     }
 
     Ok(())
@@ -510,6 +614,16 @@ mod tests {
         assert_eq!(
             own.target().map(|target| target.target),
             Some("node1.rimetail.com".to_string())
+        );
+        let page_comment = format!("{PAGE_PREFIX}{server}");
+        let page = record("CNAME", "fox.rimetail.com", Some(&page_comment));
+        assert_eq!(page.page_owner(), Some(server));
+        assert_eq!(page.owner(), None);
+        assert_eq!(page.label(), Some("fox"));
+        assert_eq!(own.page_owner(), None);
+        assert_eq!(
+            names_of(&[page, own]),
+            HashMap::from([(server, "fox".to_string())])
         );
         for other in [
             record("A", name, Some(&comment)),

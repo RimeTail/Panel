@@ -103,7 +103,7 @@ async fn update(
     limit(&state, "write", &server).await?;
 
     match dns::claim(zone, &state, &server, &name).await {
-        Ok(()) => {}
+        Ok(()) => crate::listing::follow(&state),
         Err(ClaimError::Taken) => {
             return ApiResponse::error("this name is taken")
                 .with_status(StatusCode::CONFLICT)

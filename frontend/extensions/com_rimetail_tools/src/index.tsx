@@ -6,6 +6,7 @@ import {
   faEarthEurope,
   faGamepad,
   faGaugeHigh,
+  faGlobe,
   faPalette,
   faPuzzlePiece,
   faSignature,
@@ -19,12 +20,14 @@ import CrashHelper from './CrashHelper.tsx';
 import CrashNotice from './CrashNotice.tsx';
 import MemoryWarning from './MemoryWarning.tsx';
 import { arrangeRoutes, categories } from './navigation.ts';
+import SetupHelper from './SetupHelper.tsx';
 import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
 import { staticText } from './text.ts';
 
 const AddressPage = lazy(() => import('./AddressPage.tsx'));
 const AddonsPage = lazy(() => import('./AddonsPage.tsx'));
+const ListingPage = lazy(() => import('./ListingPage.tsx'));
 const ModpacksPage = lazy(() => import('./ModpacksPage.tsx'));
 const WorldsPage = lazy(() => import('./WorldsPage.tsx'));
 const SoftwarePage = lazy(() => import('./SoftwarePage.tsx'));
@@ -97,6 +100,14 @@ class RimeTailTools extends Extension {
         filter: (server) => this.getIndexVariable('addresses') === true && (!server || canHaveAddress(server.egg.name)),
       })
       .addServerRoute({
+        name: () => staticText('listing'),
+        icon: faGlobe,
+        path: '/listing',
+        element: ListingPage,
+        permission: 'allocations.read',
+        filter: (server) => this.getIndexVariable('addresses') === true && (!server || canHaveAddress(server.egg.name)),
+      })
+      .addServerRoute({
         name: () => staticText('split'),
         icon: faTableCells,
         path: '/split',
@@ -144,7 +155,10 @@ class RimeTailTools extends Extension {
 
     ctx.extensionRegistry.pages.server.console
       .enterContainer((container) =>
-        container.prependContentComponent(MemoryWarning).prependContentComponent(CrashNotice),
+        container
+          .prependContentComponent(MemoryWarning)
+          .prependContentComponent(CrashNotice)
+          .prependContentComponent(SetupHelper),
       )
       .enterTerminalHeaderRightComponents((header) => header.prependComponent(SortedLog))
       .enterCrashes((crashes) => crashes.enterDetailComponents((detail) => detail.prependComponent(CrashHelper)))

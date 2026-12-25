@@ -148,6 +148,10 @@ fn default_variables(
     )
 }
 
+pub fn is_part(server: &Server) -> bool {
+    parent_uuid(server).is_some()
+}
+
 pub async fn available_eggs(state: &State, server: &Server) -> Result<Vec<NestEgg>, anyhow::Error> {
     let mut eggs = Vec::new();
     for egg in NestEgg::all_by_nest_uuid(&state.database, server.nest.uuid).await? {

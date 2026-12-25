@@ -8,14 +8,17 @@ use shared::{
 use std::time::Duration;
 
 mod dns;
+mod listing;
 mod pack;
 mod players;
 mod routes;
+mod setup;
 mod split;
 mod split_routes;
 mod transfer;
 
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(600);
+const LISTING_INTERVAL: Duration = Duration::from_secs(60);
 const FOLLOW_INTERVAL: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
@@ -39,8 +42,14 @@ impl Extension for ExtensionStruct {
                     .nest("/rimetail-split", split_routes::router(&state))
                     .nest("/rimetail-transfer", transfer::router(&state))
                     .nest("/rimetail-players", players::router(&state))
+                    .nest("/rimetail-setup", setup::router(&state))
+                    .nest("/rimetail-listing", listing::router(&state))
             })
-            .add_global_router(|router| router.nest("/api/rimetail-pack", pack::router(&state)))
+            .add_global_router(|router| {
+                router
+                    .nest("/api/rimetail-pack", pack::router(&state))
+                    .nest("/api/rimetail-servers", listing::public_router(&state))
+            })
     }
 
     async fn initialize_index_html(
@@ -72,6 +81,12 @@ impl Extension for ExtensionStruct {
                 .add_task("rimetail_subdomain_cleanup", async |state: State| {
                     tokio::time::sleep(CLEANUP_INTERVAL).await;
                     dns::synchronize(&state).await
+                })
+                .await;
+            builder
+                .add_task("rimetail_listing_refresh", async |state: State| {
+                    tokio::time::sleep(LISTING_INTERVAL).await;
+                    listing::refresh(&state).await
                 })
                 .await;
         }

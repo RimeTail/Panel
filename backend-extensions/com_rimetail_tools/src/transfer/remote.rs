@@ -1,14 +1,18 @@
 use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate};
-use russh_sftp::{client::SftpSession, protocol::OpenFlags};
+use russh_sftp::{
+    client::{SftpSession, error::Error as SftpError},
+    protocol::{OpenFlags, StatusCode},
+};
 use serde::Deserialize;
 use shared::env::Env;
 use std::{future::Future, net::SocketAddr, sync::Arc, time::Duration};
 use suppaftp::{
+    Status as FtpStatus,
     list::File as ListedFile,
     tokio::{AsyncRustlsConnector, AsyncRustlsFtpStream},
-    types::{FileType, Mode},
+    types::{FileType, FtpError, Mode},
 };
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio_rustls::{
     TlsConnector,
     rustls::{
@@ -20,10 +24,14 @@ use tokio_rustls::{
 };
 use utoipa::ToSchema;
 
-use super::pump::{Meter, pump};
+use super::{
+    budget::{Budget, Budgeted},
+    pump::{Meter, pump},
+};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_LISTING_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_FIELD_LENGTH: usize = 1024;
 const MAX_KEY_LENGTH: usize = 16 * 1024;
 
@@ -159,6 +167,7 @@ impl ServerCertVerifier for AnyCertificate {
 
 pub struct SftpRemote {
     files: SftpSession,
+    budget: Budget,
     fingerprint: Option<String>,
     _session: russh::client::Handle<HostKey>,
 }
@@ -234,11 +243,14 @@ async fn connect_sftp(
 
     let channel = answer(ANSWER_TIMEOUT, session.channel_open_session()).await?;
     answer(ANSWER_TIMEOUT, channel.request_subsystem(true, "sftp")).await?;
-    let files = answer(ANSWER_TIMEOUT, SftpSession::new(channel.into_stream())).await?;
+    let budget = Budget::default();
+    let stream = Budgeted::new(channel.into_stream(), budget.clone());
+    let files = answer(ANSWER_TIMEOUT, SftpSession::new(stream)).await?;
     let fingerprint = seen.lock().clone();
 
     Ok(SftpRemote {
         files,
+        budget,
         fingerprint,
         _session: session,
     })
@@ -303,6 +315,47 @@ async fn connect_ftp(
     answer(ANSWER_TIMEOUT, stream.transfer_type(FileType::Binary)).await?;
 
     Ok(stream)
+}
+
+fn too_many_files() -> anyhow::Error {
+    anyhow::anyhow!("this folder has too many files")
+}
+
+pub fn is_missing(error: &anyhow::Error) -> bool {
+    match error.downcast_ref() {
+        Some(SftpError::Status(status)) => status.status_code == StatusCode::NoSuchFile,
+        _ => match error.downcast_ref() {
+            Some(FtpError::UnexpectedResponse(response)) => match response.status {
+                FtpStatus::FileUnavailable => true,
+                FtpStatus::RequestFileActionIgnored => String::from_utf8_lossy(&response.body)
+                    .to_ascii_lowercase()
+                    .contains("no files"),
+                _ => false,
+            },
+            _ => false,
+        },
+    }
+}
+
+async fn list_ftp(
+    stream: &mut AsyncRustlsFtpStream,
+    command: &str,
+    path: &str,
+) -> Result<Vec<String>, anyhow::Error> {
+    let (_, mut data) = stream
+        .custom_data_command(
+            format!("{command} {path}"),
+            &[FtpStatus::AboutToSend, FtpStatus::AlreadyOpen],
+        )
+        .await?;
+    let mut limited = BufReader::new((&mut data).take(MAX_LISTING_BYTES));
+    let lines = AsyncRustlsFtpStream::get_lines_from_stream(&mut limited).await?;
+    if limited.get_ref().limit() == 0 {
+        return Err(too_many_files());
+    }
+    data.finish().await?;
+
+    Ok(lines)
 }
 
 fn parse_listing(lines: &[String]) -> Vec<Entry> {
@@ -373,24 +426,32 @@ impl Remote {
 
     pub async fn list(&mut self, path: &str) -> Result<Vec<Entry>, anyhow::Error> {
         match self {
-            Self::Sftp(remote) => Ok(answer(ANSWER_TIMEOUT, remote.files.read_dir(path))
-                .await?
-                .map(|entry| {
-                    let metadata = entry.metadata();
-                    let kind = entry.file_type();
-                    Entry {
-                        name: entry.file_name().to_string(),
-                        size: metadata.len(),
-                        directory: kind.is_dir(),
-                        special: kind.is_symlink() || kind.is_other(),
-                    }
-                })
-                .filter(|entry| !matches!(entry.name.as_str(), "." | ".."))
-                .collect()),
+            Self::Sftp(remote) => {
+                remote.budget.limit(MAX_LISTING_BYTES);
+                let listing = answer(ANSWER_TIMEOUT, remote.files.read_dir(path)).await;
+                if remote.budget.is_spent() {
+                    return Err(too_many_files());
+                }
+                remote.budget.lift();
+
+                Ok(listing?
+                    .map(|entry| {
+                        let metadata = entry.metadata();
+                        let kind = entry.file_type();
+                        Entry {
+                            name: entry.file_name().to_string(),
+                            size: metadata.len(),
+                            directory: kind.is_dir(),
+                            special: kind.is_symlink() || kind.is_other(),
+                        }
+                    })
+                    .filter(|entry| !matches!(entry.name.as_str(), "." | ".."))
+                    .collect())
+            }
             Self::Ftp(stream) => {
-                let lines = match answer(ANSWER_TIMEOUT, stream.mlsd(Some(path))).await {
+                let lines = match answer(ANSWER_TIMEOUT, list_ftp(stream, "MLSD", path)).await {
                     Ok(lines) => lines,
-                    Err(_) => answer(ANSWER_TIMEOUT, stream.list(Some(path))).await?,
+                    Err(_) => answer(ANSWER_TIMEOUT, list_ftp(stream, "LIST", path)).await?,
                 };
 
                 Ok(parse_listing(&lines))
@@ -451,7 +512,11 @@ impl Remote {
 
 #[cfg(test)]
 mod tests {
-    use super::{Endpoint, Protocol, parse_listing};
+    use super::{Endpoint, Entry, Protocol, Remote, connect_ftp, is_missing, parse_listing};
+    use tokio::{
+        io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+        net::TcpListener,
+    };
 
     fn endpoint() -> Endpoint {
         Endpoint {
@@ -507,5 +572,69 @@ mod tests {
             ]
         );
         assert_eq!(entries[1].size, 12);
+    }
+
+    async fn list_from_server(path: &str) -> Result<Vec<Entry>, anyhow::Error> {
+        let control = TcpListener::bind("127.0.0.1:0").await?;
+        let address = control.local_addr()?;
+        tokio::spawn(async move {
+            let (stream, _) = control.accept().await.unwrap();
+            let (reader, mut writer) = stream.into_split();
+            let mut commands = BufReader::new(reader).lines();
+            let data = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let port = data.local_addr().unwrap().port();
+            writer.write_all(b"220 ready\r\n").await.unwrap();
+            while let Ok(Some(command)) = commands.next_line().await {
+                let answer = match command.as_str() {
+                    "USER steve" => "331 password".to_owned(),
+                    "PASS secret" => "230 welcome".to_owned(),
+                    "PASV" => format!("227 ok (127,0,0,1,{},{})", port >> 8, port & 0xff),
+                    "MLSD /missing" | "LIST /missing" => "550 not found".to_owned(),
+                    "MLSD /my files" | "MLSD /endless" | "LIST /endless" => {
+                        let (mut listing, _) = data.accept().await.unwrap();
+                        writer.write_all(b"150 listing\r\n").await.unwrap();
+                        let line = b"type=file;size=12; notes.txt\r\n";
+                        if command.ends_with("/endless") {
+                            while listing.write_all(&line.repeat(1000)).await.is_ok() {}
+                        } else {
+                            listing.write_all(line).await.unwrap();
+                        }
+                        drop(listing);
+                        "226 done".to_owned()
+                    }
+                    _ => "200 ok".to_owned(),
+                };
+                if writer
+                    .write_all(format!("{answer}\r\n").as_bytes())
+                    .await
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        });
+        let stream = connect_ftp(&[address], &endpoint()).await?;
+
+        Remote::Ftp(Box::new(stream)).list(path).await
+    }
+
+    #[tokio::test]
+    async fn folders_are_listed_over_ftp() {
+        let entries = list_from_server("/my files").await.unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(
+            (entries[0].name.as_str(), entries[0].size),
+            ("notes.txt", 12)
+        );
+
+        let error = list_from_server("/missing").await.err().unwrap();
+        assert!(is_missing(&error));
+    }
+
+    #[tokio::test]
+    async fn endless_listings_are_refused() {
+        let error = list_from_server("/endless").await.err().unwrap();
+        assert_eq!(error.to_string(), "this folder has too many files");
+        assert!(!is_missing(&error));
     }
 }

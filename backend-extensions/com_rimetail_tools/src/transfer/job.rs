@@ -2,7 +2,7 @@ use super::{
     local::Local,
     paths::{Filters, is_name, join},
     pump::Meter,
-    remote::{Endpoint, Entry, Remote},
+    remote::{Endpoint, Entry, Remote, is_missing},
 };
 use serde::{Deserialize, Serialize};
 use shared::{State, models::server::Server};
@@ -17,8 +17,10 @@ use tokio::{
 use utoipa::ToSchema;
 
 const MAX_JOBS: usize = 4;
+const MAX_JOBS_PER_OWNER: usize = 2;
 const CONNECTIONS: usize = 4;
 const MAX_FILES: usize = 100_000;
+const MAX_PATH_BYTES: usize = 4096;
 const MAX_FAILURES: u64 = 500;
 const KEPT_PROBLEMS: usize = 100;
 const KEPT_HISTORY: usize = 10;
@@ -89,6 +91,7 @@ pub struct Plan {
 }
 
 pub struct Job {
+    owner: uuid::Uuid,
     snapshot: parking_lot::Mutex<Snapshot>,
     meter: Meter,
 }
@@ -114,8 +117,9 @@ struct Work {
 }
 
 impl Job {
-    fn new(plan: &Plan) -> Self {
+    fn new(plan: &Plan, owner: uuid::Uuid) -> Self {
         Self {
+            owner,
             snapshot: parking_lot::Mutex::new(Snapshot {
                 id: uuid::Uuid::new_v4(),
                 direction: plan.direction,
@@ -210,12 +214,21 @@ pub async fn start(state: &State, server: &Server, plan: Plan) -> Result<Snapsho
         .try_acquire_owned()
         .map_err(|_| anyhow::anyhow!("many transfers are running right now, try again later"))?;
     let local = Local::new(state, server).await?;
-    let job = Arc::new(Job::new(&plan));
+    let job = Arc::new(Job::new(&plan, server.owner.uuid));
     {
         let mut jobs = JOBS.lock();
         if jobs.contains_key(&server.uuid) {
             return Err(anyhow::anyhow!(
                 "this server already has a transfer running"
+            ));
+        }
+        let running = jobs
+            .values()
+            .filter(|running| running.owner == job.owner)
+            .count();
+        if running >= MAX_JOBS_PER_OWNER {
+            return Err(anyhow::anyhow!(
+                "{MAX_JOBS_PER_OWNER} of your servers already have a transfer running"
             ));
         }
         jobs.insert(server.uuid, Arc::clone(&job));
@@ -323,17 +336,23 @@ async fn run(work: Arc<Work>, disk: i64) -> Result<(), anyhow::Error> {
     }
 }
 
-async fn list_target(work: &Work, remote: &mut Remote, path: &str) -> HashMap<String, bool> {
+async fn list_target(
+    work: &Work,
+    remote: &mut Remote,
+    path: &str,
+) -> Result<HashMap<String, bool>, anyhow::Error> {
     let entries = match work.plan.direction {
-        Direction::Import => work.local.list(path).await,
-        Direction::Export => remote.list(path).await,
+        Direction::Import => work.local.list_if_exists(path).await?,
+        Direction::Export => match remote.list(path).await {
+            Err(error) if is_missing(&error) => Vec::new(),
+            result => result?,
+        },
     };
 
-    entries
-        .unwrap_or_default()
+    Ok(entries
         .into_iter()
         .map(|entry| (entry.name, entry.directory))
-        .collect()
+        .collect())
 }
 
 async fn list_source(
@@ -372,24 +391,33 @@ async fn scan(work: &Work, remote: &mut Remote) -> Result<Vec<String>, anyhow::E
         included: false,
     }]);
 
+    let mut scanned = 0;
+
     while let Some(folder) = waiting.pop_front() {
         if job.is_cancelled() {
             return Ok(created);
         }
         let is_root = folder.path.is_empty();
-        let entries = match list_source(work, remote, &join(&plan.source, &folder.path)).await {
-            Ok(entries) => entries,
+        scanned += 1;
+        let listings = async {
+            let entries = list_source(work, remote, &join(&plan.source, &folder.path)).await?;
+            let existing = if folder.exists {
+                list_target(work, remote, &join(&plan.target, &folder.path)).await?
+            } else {
+                HashMap::new()
+            };
+
+            Ok::<_, anyhow::Error>((entries, existing))
+        }
+        .await;
+        let (entries, existing) = match listings {
+            Ok(listings) => listings,
             Err(error) if is_root => return Err(error),
             Err(error) => {
                 job.skip(folder.path, &readable(&error));
                 *remote = Remote::connect(&work.state.env, &plan.endpoint).await?;
                 continue;
             }
-        };
-        let existing = if folder.exists {
-            list_target(work, remote, &join(&plan.target, &folder.path)).await
-        } else {
-            HashMap::new()
         };
 
         for entry in entries {
@@ -401,6 +429,10 @@ async fn scan(work: &Work, remote: &mut Remote) -> Result<Vec<String>, anyhow::E
                 .to_owned();
             if !is_name(&entry.name) {
                 job.skip(path, "the name is not supported");
+                continue;
+            }
+            if path.len() > MAX_PATH_BYTES {
+                job.skip(path, "the path is too long");
                 continue;
             }
             if plan.filters.excludes(&path, entry.directory) {
@@ -440,7 +472,7 @@ async fn scan(work: &Work, remote: &mut Remote) -> Result<Vec<String>, anyhow::E
                 }
             }
         }
-        if work.queue.lock().len() + waiting.len() > MAX_FILES {
+        if work.queue.lock().len() + waiting.len() + scanned > MAX_FILES {
             return Err(anyhow::anyhow!(
                 "there are more than {MAX_FILES} files, pick fewer folders"
             ));

@@ -16,6 +16,7 @@ use shared::{
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
+mod budget;
 mod job;
 mod local;
 mod paths;
@@ -24,6 +25,8 @@ mod remote;
 
 const MAX_SHOWN_ENTRIES: usize = 1000;
 const MAX_SELECTION: usize = 1000;
+const BROWSE_LOCK_SECONDS: u64 = 240;
+const BROWSE_WAIT_MILLISECONDS: u64 = 30_000;
 
 #[derive(ToSchema, Serialize)]
 struct Overview {
@@ -142,6 +145,14 @@ async fn browse(
         return refuse(problem);
     }
     limit(&state, "browse", &user).await?;
+    let _lock = state
+        .cache
+        .lock(
+            format!("rimetail::transfer::browse::{}", user.uuid),
+            Some(BROWSE_LOCK_SECONDS),
+            Some(BROWSE_WAIT_MILLISECONDS),
+        )
+        .await?;
 
     let listing = async {
         let mut remote = Remote::connect(&state.env, &data.endpoint).await?;

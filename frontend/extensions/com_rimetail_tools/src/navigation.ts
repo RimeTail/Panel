@@ -22,7 +22,7 @@ const layout: { id: string; name: string | (() => string); routes: string[] }[] 
   {
     id: 'network',
     name: () => staticText('navNetwork'),
-    routes: ['/network', '/address'],
+    routes: ['/network', '/address', '/listing'],
   },
   {
     id: 'environment',

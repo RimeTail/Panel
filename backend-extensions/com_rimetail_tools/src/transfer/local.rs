@@ -1,8 +1,9 @@
 use super::remote::Entry;
+use axum::http::StatusCode;
 use compact_str::{CompactString, ToCompactString};
 use shared::{State, models::server::Server};
 use tokio::io::AsyncRead;
-use wings_api::client::{AsyncRequestReader, AsyncResponseReader, WingsClient};
+use wings_api::client::{ApiHttpError, AsyncRequestReader, AsyncResponseReader, WingsClient};
 
 const PAGE_ENTRIES: u64 = 500;
 
@@ -39,6 +40,17 @@ impl Local {
     }
 
     pub async fn list(&self, path: &str) -> Result<Vec<Entry>, anyhow::Error> {
+        Ok(self.read_folder(path).await?)
+    }
+
+    pub async fn list_if_exists(&self, path: &str) -> Result<Vec<Entry>, anyhow::Error> {
+        match self.read_folder(path).await {
+            Err(ApiHttpError::Http(StatusCode::NOT_FOUND, _)) => Ok(Vec::new()),
+            result => Ok(result?),
+        }
+    }
+
+    async fn read_folder(&self, path: &str) -> Result<Vec<Entry>, ApiHttpError> {
         let mut entries = Vec::new();
         for page in 1.. {
             let query = wings_api::servers_server_files_list::get::Query {

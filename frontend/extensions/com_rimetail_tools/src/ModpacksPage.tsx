@@ -1,7 +1,7 @@
 import { faBoxOpen } from '@fortawesome/free-solid-svg-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import deleteFiles from '@/api/server/files/deleteFiles.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
@@ -45,7 +45,8 @@ function InstallPackModal({
   const stopped = useServerStore((state) => state.state) === 'offline';
   const canChangeJava = useServerCan('startup.docker-image');
   const [versionId, setVersionId] = useState<string | null>(null);
-  const [wipe, setWipe] = useState(false);
+  const [searchParams] = useSearchParams();
+  const [wipe, setWipe] = useState(searchParams.get('fresh') === '1');
   const [installing, setInstalling] = useState(false);
   const safetyBackup = useSafetyBackup(true);
 

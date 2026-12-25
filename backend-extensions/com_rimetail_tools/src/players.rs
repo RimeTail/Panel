@@ -20,6 +20,9 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 const PING_TIMEOUT: Duration = Duration::from_secs(4);
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(8);
 const MAX_STATUS_BYTES: usize = 512 * 1024;
+const MAX_ICON_LENGTH: usize = 64 * 1024;
+const MAX_VERSION_LENGTH: usize = 40;
+const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
 const MAX_NAME_LENGTH: usize = 16;
 const FOUND_SECONDS: u64 = 12 * 60 * 60;
 const MISSING_SECONDS: u64 = 60 * 60;
@@ -63,6 +66,22 @@ struct FoundProfile {
 #[derive(Deserialize)]
 struct RawStatus {
     players: Option<RawPlayers>,
+    #[serde(default)]
+    version: Option<RawVersion>,
+    #[serde(default)]
+    favicon: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RawVersion {
+    name: String,
+}
+
+pub struct PublicStatus {
+    pub online: u32,
+    pub max: u32,
+    pub version: Option<String>,
+    pub icon: Option<Vec<u8>>,
 }
 
 #[derive(Deserialize)]
@@ -166,6 +185,45 @@ async fn ask_status(
     read_status(stream).await
 }
 
+fn read_icon(favicon: &str) -> Option<Vec<u8>> {
+    let encoded = favicon
+        .strip_prefix("data:image/png;base64,")
+        .filter(|encoded| encoded.len() <= MAX_ICON_LENGTH)?;
+    let icon = base64::engine::general_purpose::STANDARD
+        .decode(encoded.replace('\n', ""))
+        .ok()?;
+
+    icon.starts_with(PNG_SIGNATURE).then_some(icon)
+}
+
+pub async fn public_status(
+    state: &State,
+    host: &str,
+    port: u16,
+) -> Result<PublicStatus, anyhow::Error> {
+    let addresses =
+        shared::net::resolve_allowed_addresses(&state.env, host, port, "server list").await?;
+    let mut stream = TcpStream::connect(addresses.as_slice()).await?;
+    let status = ask_status(&mut stream, host, port).await?;
+    let (online, max) = status
+        .players
+        .map_or((0, 0), |players| (players.online, players.max));
+
+    Ok(PublicStatus {
+        online: online.clamp(0, i64::from(u32::MAX)) as u32,
+        max: max.clamp(0, i64::from(u32::MAX)) as u32,
+        version: status.version.map(|version| {
+            version
+                .name
+                .chars()
+                .filter(|character| !character.is_control())
+                .take(MAX_VERSION_LENGTH)
+                .collect()
+        }),
+        icon: status.favicon.as_deref().and_then(read_icon),
+    })
+}
+
 async fn ping(state: &State, host: &str, port: u16) -> Result<LiveStatus, anyhow::Error> {
     let addresses =
         shared::net::resolve_allowed_addresses(&state.env, host, port, "player status").await?;
@@ -187,9 +245,11 @@ async fn ping(state: &State, host: &str, port: u16) -> Result<LiveStatus, anyhow
             .unwrap_or_default()
             .into_iter()
             .filter(|player| is_player(&player.name))
-            .map(|player| OnlinePlayer {
-                uuid: player.id,
-                name: player.name,
+            .filter_map(|player| {
+                Some(OnlinePlayer {
+                    uuid: uuid::Uuid::try_parse(&player.id).ok()?.to_string(),
+                    name: player.name,
+                })
             })
             .collect(),
     })
