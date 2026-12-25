@@ -12,7 +12,7 @@ const layout: { id: string; name: string | (() => string); routes: string[] }[] 
   {
     id: 'minecraft',
     name: 'Minecraft',
-    routes: ['/software', '/addons', '/modpacks', '/worlds', '/players', '/customization'],
+    routes: ['/software', '/addons', '/modpacks', '/worlds', '/players', '/customization', '/lag'],
   },
   {
     id: 'operations',

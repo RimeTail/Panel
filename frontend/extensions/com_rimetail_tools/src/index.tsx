@@ -5,6 +5,7 @@ import {
   faCube,
   faEarthEurope,
   faGamepad,
+  faGaugeHigh,
   faPalette,
   faPuzzlePiece,
   faSignature,
@@ -12,8 +13,10 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
+import AddressCard from './AddressCard.tsx';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
 import CrashHelper from './CrashHelper.tsx';
+import CrashNotice from './CrashNotice.tsx';
 import MemoryWarning from './MemoryWarning.tsx';
 import { arrangeRoutes, categories } from './navigation.ts';
 import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
@@ -29,6 +32,7 @@ const SplitPage = lazy(() => import('./SplitPage.tsx'));
 const CustomizationPage = lazy(() => import('./CustomizationPage.tsx'));
 const PlayersPage = lazy(() => import('./PlayersPage.tsx'));
 const PartialRestorePage = lazy(() => import('./PartialRestorePage.tsx'));
+const LagPage = lazy(() => import('./LagPage.tsx'));
 const TransferPage = lazy(() => import('./TransferPage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
@@ -108,6 +112,14 @@ class RimeTailTools extends Extension {
         permission: 'files.read',
       })
       .addServerRoute({
+        name: () => staticText('lag'),
+        icon: faGaugeHigh,
+        path: '/lag',
+        element: LagPage,
+        permission: 'control.console',
+        filter: (server) => !server || hasWorlds(server.egg.name),
+      })
+      .addServerRoute({
         name: undefined,
         path: '/backups/partial',
         element: PartialRestorePage,
@@ -126,8 +138,14 @@ class RimeTailTools extends Extension {
       }),
     );
 
+    if (this.getIndexVariable('addresses') === true) {
+      ctx.extensionRegistry.pages.server.console.addStatCard(AddressCard);
+    }
+
     ctx.extensionRegistry.pages.server.console
-      .enterContainer((container) => container.prependContentComponent(MemoryWarning))
+      .enterContainer((container) =>
+        container.prependContentComponent(MemoryWarning).prependContentComponent(CrashNotice),
+      )
       .enterTerminalHeaderRightComponents((header) => header.prependComponent(SortedLog))
       .enterCrashes((crashes) => crashes.enterDetailComponents((detail) => detail.prependComponent(CrashHelper)))
       .enterXTerm((xterm) =>

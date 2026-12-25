@@ -17,12 +17,8 @@ import { formatAllocation } from '@/lib/domain/server.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
+import { type Address, addressKey, addressUrl, fetchAddress } from './address.ts';
 import { useText } from './text.ts';
-
-interface Address {
-  domain: string;
-  name: string | null;
-}
 
 const NAME_PATTERN = /^(?!.*--)[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 
@@ -67,9 +63,9 @@ export default function AddressPage() {
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
 
-  const url = `/api/client/servers/${uuid}/rimetail-subdomain`;
-  const queryKey = ['rimetail', 'address', uuid];
-  const address = useQuery({ queryKey, queryFn: async () => (await axiosInstance.get<Address>(url)).data });
+  const url = addressUrl(uuid);
+  const queryKey = addressKey(uuid);
+  const address = useQuery({ queryKey, queryFn: () => fetchAddress(uuid) });
   const current = address.data?.name ? `${address.data.name}.${address.data.domain}` : null;
 
   const save = async (event: FormEvent) => {
