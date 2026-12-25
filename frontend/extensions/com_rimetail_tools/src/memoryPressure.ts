@@ -11,7 +11,8 @@ interface Sample {
 const WINDOW_MS = 10 * 60 * 1000;
 const SAMPLE_MS = 5_000;
 const MAX_GAP_MS = 60_000;
-const FULL_SHARE = 0.88;
+const JAVA_FULL_SHARE = 0.8;
+const BOT_FULL_SHARE = 0.88;
 
 const plans = {
   minecraft: [
@@ -31,14 +32,14 @@ const heapShare = (mebibytes: number): number => (mebibytes < 2048 ? 0.58 : mebi
 
 const history = new Map<string, Sample[]>();
 
-export function isUnderPressure(samples: Sample[], now: number): boolean {
+export function isUnderPressure(samples: Sample[], fullShare: number, now: number): boolean {
   const recent = samples.filter(({ at }) => at > now - WINDOW_MS - MAX_GAP_MS);
 
   return (
     recent.length > 1 &&
     recent[0].at <= now - WINDOW_MS &&
     recent.every(({ at }, index) => index === 0 || at - recent[index - 1].at <= MAX_GAP_MS) &&
-    recent.every(({ share }) => share >= FULL_SHARE)
+    recent.every(({ share }) => share >= fullShare)
   );
 }
 
@@ -77,7 +78,7 @@ export function useMemoryPressure(): boolean {
 
     const kept = [...samples.filter(({ at }) => at > now - WINDOW_MS - MAX_GAP_MS), { at: now, share: used / limit }];
     history.set(uuid, kept);
-    setIsHigh(isUnderPressure(kept, now));
+    setIsHigh(isUnderPressure(kept, isMinecraft ? JAVA_FULL_SHARE : BOT_FULL_SHARE, now));
   }, [uuid, isRunning, isMinecraft, used, limit, stats]);
 
   return isHigh;
