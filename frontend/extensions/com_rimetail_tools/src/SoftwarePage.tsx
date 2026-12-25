@@ -23,6 +23,7 @@ import { useServerStore } from '@/stores/server.ts';
 import ChoiceCard from './ChoiceCard.tsx';
 import InstalledCard from './InstalledCard.tsx';
 import { softwareLogos } from './logos.ts';
+import { SafetyBackupChoice, useSafetyBackup } from './SafetyBackup.tsx';
 import { canSwitchSoftware, fetchVersions, installSoftware } from './software.ts';
 import {
   changesWorldFormat,
@@ -61,6 +62,7 @@ export default function SoftwarePage() {
   const [softwareChoice, setSoftwareChoice] = useState<SoftwareId | null>(null);
   const [versionChoice, setVersionChoice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const safetyBackup = useSafetyBackup(confirming);
   const software = softwareChoice ?? current ?? softwareOfEgg(server.egg.name) ?? 'paper';
 
   const versions = useQuery({
@@ -115,7 +117,10 @@ export default function SoftwarePage() {
     if (!version) return;
 
     try {
-      await whileStopped(() => replaceSoftware(version));
+      await whileStopped(async () => {
+        await safetyBackup.run();
+        await replaceSoftware(version);
+      });
       setConfirming(false);
       addToast(text(running ? 'switchedStarting' : 'switchedToast', { name: targetName }), 'success');
     } finally {
@@ -311,6 +316,7 @@ export default function SoftwarePage() {
             {text('switchWorldWarning')}
           </Text>
         )}
+        <SafetyBackupChoice backup={safetyBackup} />
       </ConfirmationModal>
     </ServerContentContainer>
   );

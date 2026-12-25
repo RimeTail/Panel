@@ -35,7 +35,7 @@ const english = {
   switchTo: 'Switch to {name}',
   switchTitle: 'Change server software?',
   switchWarning:
-    'The server file is replaced by {name}. The old file goes to the file trash. Make a backup first: a world opened in a newer Minecraft version cannot go back to an older one.',
+    'The server file is replaced by {name}. The old file goes to the file trash. A world opened in a newer Minecraft version cannot go back to an older one.',
   stopFirst: 'Stop the server first.',
   switchWorldWarning:
     'Worlds from plugin servers such as Paper often do not open on mod servers or Vanilla, and the other way around. Blocks and items from mods are lost without the mods. The server may then not start until you reset the world under Worlds.',
@@ -66,7 +66,7 @@ const english = {
   packWarning:
     'The server is reinstalled with this pack. The old mods folder goes to the file trash, worlds and other files stay.',
   packWipe: 'Delete everything first',
-  packWipeHint: 'Removes all files on this server for good, worlds included. Make a backup first.',
+  packWipeHint: 'Removes all files on this server for good, worlds included.',
   packWipeConfirm: 'Delete everything and install',
   packInstalling: 'Installing {name}. Follow it in the console.',
   findCause: 'Find the cause',
@@ -525,6 +525,15 @@ const english = {
     'Also put back the settings from before the update. What the plugins saved after the update is then no longer used.',
   updateLast: 'Last update',
   updateDamagedCopy: 'These safety copies cannot be read: {names}',
+  safetyBackup: 'Make a backup first',
+  safetyBackupHint: 'Nothing is changed until the backup is done. You can restore it on the Backups page.',
+  safetyBackupReplaces: 'Replaces "{name}", because all backup slots are used. Your own backups stay.',
+  safetyBackupFull:
+    'No automatic backup: your plan has no free backup slot. Delete an old backup first if you want one.',
+  safetyBackupNoPermission: 'No automatic backup: you do not have permission to make backups on this server.',
+  safetyBackupRunning: 'Working on the backup. Keep this page open.',
+  safetyBackupFailed: 'The backup failed, so nothing was changed.',
+  safetyBackupTimeout: 'The backup was not done after an hour, so nothing was changed.',
 };
 
 const swedish: typeof english = {
@@ -561,7 +570,7 @@ const swedish: typeof english = {
   switchTo: 'Byt till {name}',
   switchTitle: 'Byta programvara?',
   switchWarning:
-    'Serverfilen ersätts av {name}. Den gamla filen hamnar i papperskorgen. Gör en säkerhetskopia först: en värld som öppnats i en nyare Minecraft-version kan inte gå tillbaka till en äldre.',
+    'Serverfilen ersätts av {name}. Den gamla filen hamnar i papperskorgen. En värld som öppnats i en nyare Minecraft-version kan inte gå tillbaka till en äldre.',
   stopFirst: 'Stoppa servern först.',
   switchWorldWarning:
     'Världar från pluginservrar som Paper går ofta inte att öppna på moddservrar eller Vanilla, och tvärtom. Block och föremål från moddar försvinner utan moddarna. Servern startar då kanske inte förrän du återställer världen under Världar.',
@@ -592,7 +601,7 @@ const swedish: typeof english = {
   packWarning:
     'Servern installeras om med det här paketet. Den gamla moddmappen hamnar i papperskorgen, världar och andra filer finns kvar.',
   packWipe: 'Radera allt först',
-  packWipeHint: 'Tar bort alla filer på servern för gott, även världar. Gör en säkerhetskopia först.',
+  packWipeHint: 'Tar bort alla filer på servern för gott, även världar.',
   packWipeConfirm: 'Radera allt och installera',
   packInstalling: 'Installerar {name}. Följ det i konsolen.',
   findCause: 'Hitta orsaken',
@@ -1052,6 +1061,15 @@ const swedish: typeof english = {
     'Lägg också tillbaka inställningarna från före uppdateringen. Det som pluginen sparade efter uppdateringen används då inte längre.',
   updateLast: 'Senaste uppdateringen',
   updateDamagedCopy: 'De här säkerhetskopiorna kan inte läsas: {names}',
+  safetyBackup: 'Gör en säkerhetskopia först',
+  safetyBackupHint: 'Inget ändras förrän säkerhetskopian är klar. Du kan återställa den på sidan för säkerhetskopior.',
+  safetyBackupReplaces: 'Ersätter "{name}", eftersom alla platser är upptagna. Dina egna säkerhetskopior finns kvar.',
+  safetyBackupFull:
+    'Ingen automatisk säkerhetskopia: din plan har ingen ledig plats. Ta bort en gammal säkerhetskopia först om du vill ha en.',
+  safetyBackupNoPermission: 'Ingen automatisk säkerhetskopia: du får inte göra säkerhetskopior på den här servern.',
+  safetyBackupRunning: 'Arbetar med säkerhetskopian. Håll sidan öppen.',
+  safetyBackupFailed: 'Säkerhetskopian misslyckades, så inget ändrades.',
+  safetyBackupTimeout: 'Säkerhetskopian var inte klar efter en timme, så inget ändrades.',
 };
 
 export type TextKey = keyof typeof english;

@@ -24,6 +24,7 @@ import { downloadUrl } from '@/lib/network/url.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
+import { SafetyBackupChoice, useSafetyBackup } from './SafetyBackup.tsx';
 import { hasWorlds } from './software.ts';
 import { type TextKey, useText } from './text.ts';
 import { useStoppedServer } from './useSoftware.ts';
@@ -175,6 +176,7 @@ export default function WorldsPage() {
   const [deleting, setDeleting] = useState<World | null>(null);
   const [activating, setActivating] = useState<World | null>(null);
   const [seed, setSeed] = useState('');
+  const safetyBackup = useSafetyBackup(resetting !== null);
 
   const supported = useServerStore((state) => hasWorlds(state.server.egg.name));
   const worlds = useQuery({ queryKey: worldsKey(uuid), queryFn: () => listWorlds(uuid), enabled: supported });
@@ -338,7 +340,10 @@ export default function WorldsPage() {
         confirm={text('resetWorld')}
         onConfirmed={async () => {
           if (!resetting) return;
-          await whileStopped(() => resetWorld(uuid, resetting, seed));
+          await whileStopped(async () => {
+            await safetyBackup.run();
+            await resetWorld(uuid, resetting, seed);
+          });
           setResetting(null);
           await finish(text('worldReset'));
         }}
@@ -353,6 +358,7 @@ export default function WorldsPage() {
           maxLength={200}
           onChange={(event) => setSeed(event.currentTarget.value)}
         />
+        <SafetyBackupChoice backup={safetyBackup} />
         {restartNote}
       </ConfirmationModal>
 

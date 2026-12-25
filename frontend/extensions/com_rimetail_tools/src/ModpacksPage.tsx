@@ -22,6 +22,7 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { fetchPackVersions, type ModrinthProject, searchModpacks, preferReleases } from './modrinth.ts';
 import ProjectBrowser from './ProjectBrowser.tsx';
+import { SafetyBackupChoice, useSafetyBackup } from './SafetyBackup.tsx';
 import { isModpackEgg, javaFor, pickJavaImage } from './software.ts';
 import { useText } from './text.ts';
 
@@ -46,6 +47,7 @@ function InstallPackModal({
   const [versionId, setVersionId] = useState<string | null>(null);
   const [wipe, setWipe] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const safetyBackup = useSafetyBackup(true);
 
   const versions = useQuery({
     queryKey: ['rimetail', 'pack-versions', project.project_id, gameVersion],
@@ -59,6 +61,7 @@ function InstallPackModal({
     setInstalling(true);
     let removedMods = false;
     try {
+      await safetyBackup.run();
       const java = javaFor(selected.game_versions.at(-1) ?? '');
       const image = pickJavaImage(server.egg.dockerImages, java);
       if (image && image !== server.image && canChangeJava) {
@@ -120,6 +123,7 @@ function InstallPackModal({
             checked={wipe}
             onChange={(event) => setWipe(event.currentTarget.checked)}
           />
+          <SafetyBackupChoice backup={safetyBackup} />
           {!stopped && (
             <Text size='sm' c='yellow' mt='sm'>
               {text('stopFirst')}
