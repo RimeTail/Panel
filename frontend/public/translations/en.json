@@ -1546,7 +1546,7 @@
         "steps": {
           "welcome": {
             "label": "Welcome",
-            "description": "Welcome to Calagopus"
+            "description": "Welcome to RimeTail"
           },
           "register": {
             "label": "Register",
