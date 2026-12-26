@@ -777,6 +777,13 @@ mod tests {
     }
 
     #[test]
+    fn nodes_without_crash_settings_are_understood() {
+        let egg = serde_json::json!({ "id": uuid::Uuid::nil(), "file_denylist": [] });
+        let egg: wings_api::ServerConfigurationEgg = serde_json::from_value(egg).unwrap();
+        assert_eq!(egg.crash_detection.enabled, None);
+    }
+
+    #[test]
     fn repositories_are_unpacked_without_their_top_folder() {
         let comment = format!("52 comment={COMMIT}\n");
         let archive = pack(&[

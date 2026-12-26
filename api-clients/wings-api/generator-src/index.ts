@@ -78,6 +78,7 @@ const compatBodyProperties: Record<string, Record<string, 'client' | 'extra'>> =
 
 /** Properties wings only started sending after the schema shipped, so older nodes omit them. */
 const serdeDefaultProperties: Record<string, string[]> = {
+    ServerConfigurationEgg: ['crash_detection'],
     QueryResultSet: ['truncated'],
     ResourceUsage: ['trash_bytes', 'disk'],
     SystemStatsMemory: ['available'],

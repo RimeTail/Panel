@@ -753,7 +753,8 @@ nestify::nest! {
             #[schema(inline)]
             pub file_denylist: Vec<compact_str::CompactString>,
             #[schema(inline)]
-            pub crash_detection: #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct ServerConfigurationEggCrashDetection {
+            #[serde(default)]
+            pub crash_detection: #[derive(Debug, ToSchema, Deserialize, Serialize, Clone, Default)] pub struct ServerConfigurationEggCrashDetection {
                 #[schema(inline)]
                 pub enabled: Option<bool>,
                 #[schema(inline)]
