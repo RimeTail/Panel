@@ -18,6 +18,8 @@ import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { type Address, addressKey, addressUrl, fetchAddress } from './address.ts';
+import { joinTarget } from './customDomain.ts';
+import CustomDomainCard from './CustomDomainCard.tsx';
 import { useText } from './text.ts';
 
 const NAME_PATTERN = /^(?!.*--)[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
@@ -58,6 +60,7 @@ export default function AddressPage() {
   const uuid = useServerStore((state) => state.server.uuid);
   const allocation = useServerStore((state) => state.server.allocation);
   const numbered = allocation ? formatAllocation(allocation) : null;
+  const target = allocation ? joinTarget(allocation.ipAlias || allocation.ip, allocation.port) : null;
   const canEdit = useServerCan('allocations.update');
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -148,6 +151,8 @@ export default function AddressPage() {
               </Button>
             </form>
           </Card>
+
+          {target && <CustomDomainCard target={target} />}
         </div>
       )}
 
