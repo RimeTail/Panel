@@ -2,6 +2,7 @@ import { fetchJson } from './software.ts';
 
 const LOOKUP_URL = 'https://cloudflare-dns.com/dns-query';
 const SRV_TYPE = 33;
+const NOT_FOUND = 3;
 const SERVICE = '_minecraft._tcp';
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 
@@ -10,7 +11,11 @@ export interface JoinTarget {
   port: number;
 }
 
-export type DomainCheck = { state: 'correct' | 'missing' } | { state: 'different'; found: string };
+export interface DomainTest {
+  hasDomain: boolean;
+  isDoubled: boolean;
+  records: JoinTarget[];
+}
 
 interface LookupAnswer {
   Status: number;
@@ -45,24 +50,33 @@ export const recordName = (prefix: string): string => (prefix ? `${SERVICE}.${pr
 
 export const joinName = (prefix: string, domain: string): string => (prefix ? `${prefix}.${domain}` : domain);
 
-export async function checkDomain(address: string, target: JoinTarget): Promise<DomainCheck> {
-  const { Status, Answer } = await fetchJson<LookupAnswer>(
-    `${LOOKUP_URL}?${new URLSearchParams({ name: `${SERVICE}.${address}`, type: 'SRV' })}`,
-    undefined,
-    { headers: { Accept: 'application/dns-json' } },
-  );
-  if (Status !== 0 && Status !== 3) throw new Error(`DNS: ${Status}`);
+async function lookUp(name: string, type: 'NS' | 'SRV'): Promise<LookupAnswer> {
+  const answer = await fetchJson<LookupAnswer>(`${LOOKUP_URL}?${new URLSearchParams({ name, type })}`, undefined, {
+    headers: { Accept: 'application/dns-json' },
+    cache: 'no-store',
+  });
+  if (answer.Status !== 0 && answer.Status !== NOT_FOUND) throw new Error(`DNS: ${answer.Status}`);
 
-  const found = (Answer ?? [])
+  return answer;
+}
+
+const findRecords = async (address: string): Promise<JoinTarget[]> =>
+  ((await lookUp(`${SERVICE}.${address}`, 'SRV')).Answer ?? [])
     .filter(({ type }) => type === SRV_TYPE)
     .map(({ data }) => {
       const [, , port, host] = data.split(/\s+/);
 
-      return `${host.replace(/\.$/, '').toLowerCase()}:${port}`;
+      return { host: host.replace(/\.$/, '').toLowerCase(), port: Number(port) };
     });
-  if (found.length === 0) return { state: 'missing' };
 
-  return found.every((entry) => entry === `${target.host}:${target.port}`)
-    ? { state: 'correct' }
-    : { state: 'different', found: found.join(', ') };
+export async function testDomain(prefix: string, domain: string): Promise<DomainTest> {
+  const address = joinName(prefix, domain);
+  const [{ Status }, records] = await Promise.all([lookUp(domain, 'NS'), findRecords(address)]);
+  const isMissing = Status === 0 && records.length === 0;
+
+  return {
+    hasDomain: Status === 0,
+    isDoubled: isMissing && (await findRecords(`${address}.${domain}`)).length > 0,
+    records,
+  };
 }

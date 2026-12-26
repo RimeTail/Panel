@@ -1,4 +1,4 @@
-import { faArrowUpRightFromSquare, faCopy } from '@fortawesome/free-solid-svg-icons';
+import { faArrowUpRightFromSquare, faCircleCheck, faCircleXmark, faCopy } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -10,7 +10,16 @@ import Anchor from '@/elements/typography/Anchor.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { handleCopyToClipboard } from '@/lib/clipboard/copy.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
-import { checkDomain, joinName, type JoinTarget, parseDomain, parsePrefix, recordName } from './customDomain.ts';
+import { useServerStore } from '@/stores/server.ts';
+import {
+  type DomainTest,
+  joinName,
+  type JoinTarget,
+  parseDomain,
+  parsePrefix,
+  recordName,
+  testDomain,
+} from './customDomain.ts';
 import { type TextKey, useText } from './text.ts';
 
 const GUIDE_URL = 'https://rimetail.com/help/domain/';
@@ -59,6 +68,92 @@ function Step({ number, title, children }: { number: number; title: string; chil
   );
 }
 
+function TestRow({ isOk, title, help }: { isOk: boolean; title: string; help?: string }) {
+  const text = useText();
+
+  return (
+    <li className='flex items-start gap-3'>
+      <Text c={isOk ? 'green' : 'red'}>
+        <FontAwesomeIcon
+          icon={isOk ? faCircleCheck : faCircleXmark}
+          title={text(isOk ? 'domainPassed' : 'domainFailed')}
+        />
+      </Text>
+      <div className='min-w-0'>
+        <Text className='break-words'>{title}</Text>
+        {!isOk && help && (
+          <Text size='sm' c='dimmed' className='break-words'>
+            {help}
+          </Text>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function TestResult({
+  test,
+  domain,
+  address,
+  target,
+}: {
+  test: DomainTest;
+  domain: string;
+  address: string;
+  target: JoinTarget;
+}) {
+  const text = useText();
+  const isRunning = useServerStore((state) => state.state === 'running');
+  const hasRecord = test.records.length > 0;
+  const hasHost = test.records.every(({ host }) => host === target.host);
+  const hasPort = test.records.every(({ port }) => port === target.port);
+  const list = (values: (string | number)[]) => [...new Set(values)].join(', ');
+
+  return (
+    <div className='flex flex-col gap-3'>
+      <ul className='flex flex-col gap-3'>
+        <TestRow
+          isOk={test.hasDomain}
+          title={text(test.hasDomain ? 'domainExists' : 'domainUnknown', { domain })}
+          help={text('domainUnknownHelp')}
+        />
+        {test.hasDomain && (
+          <TestRow
+            isOk={hasRecord}
+            title={text(hasRecord ? 'domainRecordFound' : 'domainRecordMissing')}
+            help={text(test.isDoubled ? 'domainDoubled' : 'domainMissing', { domain })}
+          />
+        )}
+        {hasRecord && (
+          <>
+            <TestRow
+              isOk={hasHost}
+              title={text(hasHost ? 'domainHostRight' : 'domainHostWrong')}
+              help={text('domainDifferent', { found: list(test.records.map(({ host }) => host)), target: target.host })}
+            />
+            <TestRow
+              isOk={hasPort}
+              title={text(hasPort ? 'domainPortRight' : 'domainPortWrong')}
+              help={text('domainDifferent', {
+                found: list(test.records.map(({ port }) => port)),
+                target: String(target.port),
+              })}
+            />
+            <TestRow
+              isOk={isRunning}
+              title={text(isRunning ? 'domainServerOn' : 'domainServerOff')}
+              help={text('domainServerHelp')}
+            />
+          </>
+        )}
+      </ul>
+      {test.hasDomain && hasRecord && hasHost && hasPort && (
+        <Text fw={600}>{text(isRunning ? 'domainCorrect' : 'domainLinked', { address })}</Text>
+      )}
+    </div>
+  );
+}
+
 export default function CustomDomainCard({ target }: { target: JoinTarget }) {
   const text = useText();
   const [domainInput, setDomainInput] = useState('');
@@ -68,7 +163,9 @@ export default function CustomDomainCard({ target }: { target: JoinTarget }) {
   const domain = parseDomain(domainInput);
   const prefix = parsePrefix(prefixInput);
   const address = domain && prefix !== null ? joinName(prefix, domain) : null;
-  const check = useMutation({ mutationFn: (name: string) => checkDomain(name, target) });
+  const check = useMutation({
+    mutationFn: (name: { prefix: string; domain: string }) => testDomain(name.prefix, name.domain),
+  });
 
   return (
     <Card p='md'>
@@ -139,31 +236,19 @@ export default function CustomDomainCard({ target }: { target: JoinTarget }) {
               disabled={!address}
               loading={check.isPending}
               onClick={() => {
-                if (address) check.mutate(address);
+                if (domain && prefix !== null) check.mutate({ prefix, domain });
               }}
             >
               {text('domainCheck')}
             </Button>
-            <div role='status'>
+            <div role='status' className='w-full max-w-2xl'>
               {check.isError && (
                 <Text size='sm' c='red'>
                   {httpErrorToHuman(check.error)}
                 </Text>
               )}
-              {check.data?.state === 'correct' && (
-                <Text size='sm' c='green'>
-                  {text('domainCorrect', { address: address ?? '' })}
-                </Text>
-              )}
-              {check.data?.state === 'missing' && (
-                <Text size='sm' c='yellow'>
-                  {text('domainMissing')}
-                </Text>
-              )}
-              {check.data?.state === 'different' && (
-                <Text size='sm' c='yellow'>
-                  {text('domainDifferent', { found: check.data.found, target: `${target.host}:${target.port}` })}
-                </Text>
+              {check.data && domain && address && (
+                <TestResult test={check.data} domain={domain} address={address} target={target} />
               )}
             </div>
           </Step>
