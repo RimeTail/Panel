@@ -7,6 +7,9 @@ use shared::{
 };
 use std::time::Duration;
 
+mod alerts;
+mod capacity;
+mod deploy;
 mod dns;
 mod listing;
 mod pack;
@@ -19,6 +22,7 @@ mod transfer;
 
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(600);
 const LISTING_INTERVAL: Duration = Duration::from_secs(60);
+const ALERT_INTERVAL: Duration = Duration::from_secs(15);
 const FOLLOW_INTERVAL: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
@@ -28,6 +32,7 @@ pub struct ExtensionStruct;
 impl Extension for ExtensionStruct {
     async fn initialize(&mut self, _state: State) {
         split::register_handlers();
+        alerts::register_handlers();
     }
 
     async fn initialize_router(
@@ -44,11 +49,17 @@ impl Extension for ExtensionStruct {
                     .nest("/rimetail-players", players::router(&state))
                     .nest("/rimetail-setup", setup::router(&state))
                     .nest("/rimetail-listing", listing::router(&state))
+                    .nest("/rimetail-alerts", alerts::router(&state))
+                    .nest("/rimetail-deploy", deploy::router(&state))
+            })
+            .add_admin_api_router(|router| {
+                router.nest("/rimetail-capacity", capacity::router(&state))
             })
             .add_global_router(|router| {
                 router
                     .nest("/api/rimetail-pack", pack::router(&state))
                     .nest("/api/rimetail-servers", listing::public_router(&state))
+                    .nest("/api/rimetail-deploy", deploy::public_router(&state))
             })
     }
 
@@ -73,6 +84,12 @@ impl Extension for ExtensionStruct {
             .add_task("rimetail_split_follow", async |state: State| {
                 tokio::time::sleep(FOLLOW_INTERVAL).await;
                 split::follow_parents(&state).await
+            })
+            .await;
+        builder
+            .add_task("rimetail_server_alerts", async |state: State| {
+                tokio::time::sleep(ALERT_INTERVAL).await;
+                alerts::watch(&state).await
             })
             .await;
 

@@ -1,6 +1,9 @@
 import {
   faArrowRightArrowLeft,
+  faBell,
   faBoxOpen,
+  faChartPie,
+  faCodeBranch,
   faFileImport,
   faCube,
   faEarthEurope,
@@ -10,18 +13,20 @@ import {
   faPalette,
   faPuzzlePiece,
   faSignature,
+  faSliders,
   faTableCells,
 } from '@fortawesome/free-solid-svg-icons';
 import { lazy } from 'react';
 import { Extension, ExtensionContext } from 'shared';
 import AddressCard from './AddressCard.tsx';
+import CapacityWarning from './CapacityWarning.tsx';
 import { releaseTerminal, trackTerminal } from './consoleLog.ts';
 import CrashHelper from './CrashHelper.tsx';
 import CrashNotice from './CrashNotice.tsx';
 import MemoryWarning from './MemoryWarning.tsx';
 import { arrangeRoutes, categories } from './navigation.ts';
 import SetupHelper from './SetupHelper.tsx';
-import { canHaveAddress, canSwitchSoftware, hasWorlds, isModpackEgg, isSupportedEgg } from './software.ts';
+import { canHaveAddress, canSwitchSoftware, hasWorlds, isBotEgg, isModpackEgg, isSupportedEgg } from './software.ts';
 import SortedLog from './SortedLog.tsx';
 import { staticText } from './text.ts';
 
@@ -36,6 +41,10 @@ const CustomizationPage = lazy(() => import('./CustomizationPage.tsx'));
 const PlayersPage = lazy(() => import('./PlayersPage.tsx'));
 const PartialRestorePage = lazy(() => import('./PartialRestorePage.tsx'));
 const LagPage = lazy(() => import('./LagPage.tsx'));
+const ConfigPage = lazy(() => import('./ConfigPage.tsx'));
+const AlertsPage = lazy(() => import('./AlertsPage.tsx'));
+const DeployPage = lazy(() => import('./DeployPage.tsx'));
+const CapacityPage = lazy(() => import('./CapacityPage.tsx'));
 const TransferPage = lazy(() => import('./TransferPage.tsx'));
 
 const SCROLLBACK_LINES = 5_000;
@@ -50,6 +59,30 @@ class RimeTailTools extends Extension {
         element: CustomizationPage,
         permission: 'files.read',
         filter: (server) => !server || hasWorlds(server.egg.name),
+      })
+      .addServerRoute({
+        name: () => staticText('config'),
+        icon: faSliders,
+        path: '/config',
+        element: ConfigPage,
+        permission: 'files.read-content',
+        filter: (server) => !server || hasWorlds(server.egg.name),
+      })
+      .addServerRoute({
+        name: () => staticText('alerts'),
+        icon: faBell,
+        path: '/alerts',
+        element: AlertsPage,
+        permission: 'activity.read',
+        filter: (server) => !server || server.isOwner,
+      })
+      .addServerRoute({
+        name: () => staticText('deploy'),
+        icon: faCodeBranch,
+        path: '/deploy',
+        element: DeployPage,
+        permission: 'files.update',
+        filter: (server) => !server || (server.isOwner && isBotEgg(server.egg.name)),
       })
       .addServerRoute({
         name: () => staticText('players'),
@@ -136,6 +169,14 @@ class RimeTailTools extends Extension {
         element: PartialRestorePage,
         permission: 'backups.read',
       })
+      .addAdminRoute({
+        name: () => staticText('capacity'),
+        icon: faChartPie,
+        path: '/rimetail-capacity',
+        element: CapacityPage,
+        permission: ['nodes.read'],
+        category: 'infrastructure',
+      })
       .addServerRouteInterceptor(arrangeRoutes);
     for (const category of categories) ctx.extensionRegistry.routes.addServerRouteCategory(category);
 
@@ -147,6 +188,10 @@ class RimeTailTools extends Extension {
           link: `${items[0].link}/partial`,
         });
       }),
+    );
+
+    ctx.extensionRegistry.pages.admin.home.enterContainer((container) =>
+      container.prependContentComponent(CapacityWarning),
     );
 
     if (this.getIndexVariable('addresses') === true) {

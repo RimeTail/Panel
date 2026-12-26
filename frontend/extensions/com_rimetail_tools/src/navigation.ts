@@ -7,17 +7,17 @@ const layout: { id: string; name: string | (() => string); routes: string[] }[] 
   {
     id: 'configuration',
     name: () => staticText('navConfiguration'),
-    routes: ['/split', '/transfer'],
+    routes: ['/split', '/transfer', '/deploy'],
   },
   {
     id: 'minecraft',
     name: 'Minecraft',
-    routes: ['/software', '/addons', '/modpacks', '/worlds', '/players', '/customization', '/lag'],
+    routes: ['/software', '/addons', '/modpacks', '/worlds', '/players', '/config', '/customization', '/lag'],
   },
   {
     id: 'operations',
     name: () => staticText('navOperations'),
-    routes: ['/schedules', '/databases', '/backups'],
+    routes: ['/schedules', '/databases', '/backups', '/alerts'],
   },
   {
     id: 'network',
