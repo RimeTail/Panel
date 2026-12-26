@@ -18,7 +18,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod budget;
 mod job;
-mod local;
+pub mod local;
 mod paths;
 mod pump;
 mod remote;

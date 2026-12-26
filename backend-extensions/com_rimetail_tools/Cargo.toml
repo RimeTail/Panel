@@ -13,16 +13,22 @@ axum = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
 compact_str = { workspace = true }
+flate2 = "1.1.11"
 futures-util = { workspace = true }
+hex = { workspace = true }
+hmac = { workspace = true }
 parking_lot = { workspace = true }
+rand = { workspace = true }
 reqwest = { workspace = true }
 rule-validator = { workspace = true }
 russh = { workspace = true }
 russh-sftp = "4.0.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 sqlx = { workspace = true }
 suppaftp = { version = "13.1.0", default-features = false, features = ["tokio-rustls-ring", "no-log"] }
+tar = "0.4.46"
 tokio = { workspace = true }
 tokio-rustls = { version = "0.26.4", default-features = false, features = ["ring", "tls12"] }
 tokio-util = { workspace = true }
