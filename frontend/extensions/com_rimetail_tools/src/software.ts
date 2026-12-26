@@ -64,6 +64,10 @@ export const isSupportedEgg = (eggName: string): boolean => canSwitchSoftware(eg
 
 export const isModpackEgg = (eggName: string): boolean => eggName === 'Modrinth Generic';
 
+const botEggs = ['Node.js', 'Python', 'Rust'];
+
+export const isBotEgg = (eggName: string): boolean => botEggs.includes(eggName);
+
 const packEggs = ['Modrinth Generic', 'CurseForge Generic', 'FTB Server'];
 const proxyEggs = ['Velocity', 'Bungeecord', 'Waterfall'];
 
