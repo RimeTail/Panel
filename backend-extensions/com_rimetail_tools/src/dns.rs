@@ -335,9 +335,7 @@ fn is_reserved(name: &str) -> bool {
 }
 
 pub fn target_of(server: &Server) -> Option<Target> {
-    let Some(allocation) = server.allocation.as_ref().map(|own| &own.allocation) else {
-        return None;
-    };
+    let allocation = &server.allocation.as_ref()?.allocation;
 
     let alias = allocation
         .ip_alias
