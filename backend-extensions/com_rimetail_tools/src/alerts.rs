@@ -34,6 +34,7 @@ const DISCORD_HOSTS: &[&str] = &[
 const MAX_WEBHOOK_LENGTH: usize = 300;
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 const CRASH_REPORT_DELAY: Duration = Duration::from_secs(3);
+const CRASH_LOOP_WINDOW: chrono::TimeDelta = chrono::TimeDelta::seconds(60);
 const SERVERS_AT_ONCE: usize = 8;
 const MESSAGES_PER_WINDOW: u64 = 20;
 const WINDOW_SECONDS: u64 = 600;
@@ -276,6 +277,10 @@ fn describe_crash(crash: &Crash) -> Message {
     }
 }
 
+fn is_recent(last_crash: Option<DateTime<Local>>, now: DateTime<Local>) -> bool {
+    last_crash.is_some_and(|crash| now - crash < CRASH_LOOP_WINDOW)
+}
+
 async fn inspect(state: &State, alert: &Alert, usage: &ResourceUsage) {
     let before = SEEN.lock().get(&alert.server_uuid).copied();
     let Some(before) = before else {
@@ -310,6 +315,20 @@ async fn inspect(state: &State, alert: &Alert, usage: &ResourceUsage) {
                 last_crash = Some(crash.timestamp);
                 if alert.events.crash {
                     announce(state, alert, describe_crash(&crash)).await;
+                }
+            }
+            None if is_recent(last_crash, Local::now()) => {
+                if alert.events.crash || alert.events.stop {
+                    announce(
+                        state,
+                        alert,
+                        Message {
+                            title: "Server is offline after a crash".into(),
+                            text: "It does not start again by itself. Open the console page to see the crash report.".into(),
+                            color: RED,
+                        },
+                    )
+                    .await;
                 }
             }
             None if alert.events.stop => {
@@ -613,6 +632,20 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stop_right_after_a_crash_is_not_a_normal_stop() {
+        let now = chrono::Local::now();
+        assert!(super::is_recent(
+            Some(now - chrono::TimeDelta::seconds(20)),
+            now
+        ));
+        assert!(!super::is_recent(
+            Some(now - chrono::TimeDelta::seconds(90)),
+            now
+        ));
+        assert!(!super::is_recent(None, now));
+    }
 
     #[test]
     fn only_discord_webhooks_are_accepted() {
