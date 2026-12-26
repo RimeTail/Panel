@@ -1,30 +1,35 @@
 use futures_util::StreamExt;
 use rand::RngExt;
-use shared::models::{
-    ByUuid, CreatableModel,
-    admin_activity::AdminActivity,
-    announcement::Announcement,
-    backup_configuration::BackupConfiguration,
-    egg_repository::EggRepository,
-    node::Node,
-    oauth_provider_mapping::OAuthProviderMapping,
-    server_activity::{CreateServerActivityOptions, ServerActivity},
-    server_backup::{BackupDisk, CreateServerBackupOptions, ServerBackup, ServerBackupKind},
-    server_database_instance::ServerDatabaseInstance,
-    system_backup_policy::SystemBackupPolicy,
-    system_backup_policy_run::SystemBackupPolicyRun,
-    system_backup_policy_run_target::{
-        SystemBackupPolicyRunTarget, SystemBackupPolicyRunTargetClaim,
-        SystemBackupPolicyRunTargetReason, SystemBackupPolicyRunTargetStatus,
+use shared::{
+    models::{
+        ByUuid, CreatableModel,
+        admin_activity::AdminActivity,
+        admin_api_key::AdminApiKey,
+        announcement::Announcement,
+        backup_configuration::BackupConfiguration,
+        egg_repository::EggRepository,
+        node::Node,
+        oauth_provider_mapping::OAuthProviderMapping,
+        server_activity::{CreateServerActivityOptions, ServerActivity},
+        server_backup::{BackupDisk, CreateServerBackupOptions, ServerBackup, ServerBackupKind},
+        server_database_instance::ServerDatabaseInstance,
+        system_backup_policy::SystemBackupPolicy,
+        system_backup_policy_run::SystemBackupPolicyRun,
+        system_backup_policy_run_target::{
+            SystemBackupPolicyRunTarget, SystemBackupPolicyRunTargetClaim,
+            SystemBackupPolicyRunTargetReason, SystemBackupPolicyRunTargetStatus,
+        },
+        team_activity::TeamActivity,
+        user_activity::UserActivity,
+        user_api_key::UserApiKey,
+        user_email_verification::UserEmailVerification,
+        user_password_reset::UserPasswordReset,
+        user_security_key::UserSecurityKey,
+        user_server_group::UserServerGroup,
+        user_session::UserSession,
+        user_two_factor_code::UserTwoFactorCode,
     },
-    user_activity::UserActivity,
-    user_api_key::UserApiKey,
-    user_email_verification::UserEmailVerification,
-    user_password_reset::UserPasswordReset,
-    user_security_key::UserSecurityKey,
-    user_server_group::UserServerGroup,
-    user_session::UserSession,
-    user_two_factor_code::UserTwoFactorCode,
+    secret::StoredSecrets,
 };
 use std::str::FromStr;
 
@@ -115,17 +120,7 @@ async fn dispatch_system_backup_target(
         ));
     }
 
-    let node = match server.node.fetch_cached(&state.database).await {
-        Ok(node) => node,
-        Err(err) => {
-            tracing::warn!(
-                server = %server.uuid,
-                "failed to load node for system backup: {err:#?}"
-            );
-            return SystemBackupTargetOutcome::Deferred(None);
-        }
-    };
-    if node.maintenance_enabled {
+    if server.node.maintenance_enabled {
         return SystemBackupTargetOutcome::Deferred(Some(
             SystemBackupPolicyRunTargetReason::NodeMaintenance,
         ));
@@ -454,6 +449,11 @@ pub async fn define_background_tasks(
                     tracing::info!("deleted {} expired user api keys", deleted_api_keys);
                 }
 
+                let deleted_admin_api_keys = AdminApiKey::delete_expired(&state.database).await?;
+                if deleted_admin_api_keys > 0 {
+                    tracing::info!("deleted {} expired admin api keys", deleted_admin_api_keys);
+                }
+
                 Ok(())
             },
         )
@@ -662,14 +662,16 @@ pub async fn define_background_tasks(
                             continue;
                         }
 
-                        let mut restic = restic.clone();
-                        if let Err(err) = restic.decrypt(&state.database).await {
-                            tracing::error!(
-                                backup_configuration = %config_uuid,
-                                "failed to decrypt restic configuration for prune job: {err:#?}"
-                            );
-                            continue;
-                        }
+                        let restic = match restic.clone().decrypt(&state.database).await {
+                            Ok(restic) => restic,
+                            Err(err) => {
+                                tracing::error!(
+                                    backup_configuration = %config_uuid,
+                                    "failed to decrypt restic configuration for prune job: {err:#?}"
+                                );
+                                continue;
+                            }
+                        };
                         let configuration = restic.into_wings_configuration();
 
                         for node_uuid in due_nodes {
@@ -739,6 +741,8 @@ pub async fn define_background_tasks(
             let admin_retention_count = settings.activity.admin_log_retention_count;
             let user_retention_days = settings.activity.user_log_retention_days;
             let user_retention_count = settings.activity.user_log_retention_count;
+            let team_retention_days = settings.activity.team_log_retention_days;
+            let team_retention_count = settings.activity.team_log_retention_count;
             let server_retention_days = settings.activity.server_log_retention_days;
             let server_retention_count = settings.activity.server_log_retention_count;
             drop(settings);
@@ -787,6 +791,30 @@ pub async fn define_background_tasks(
                         "deleted {} old user activity logs to retain latest {} logs",
                         deleted_user_activity,
                         user_retention_count
+                    );
+                }
+            }
+
+            let deleted_team_activity = TeamActivity::delete_older_than(
+                &state.database,
+                chrono::Utc::now() - chrono::Duration::days(team_retention_days as i64),
+            )
+            .await?;
+            if deleted_team_activity > 0 {
+                tracing::info!("deleted {} old team activity logs", deleted_team_activity);
+            }
+
+            if let Some(team_retention_count) = team_retention_count {
+                let deleted_team_activity = TeamActivity::retain_latest_logs_per_team(
+                    &state.database,
+                    team_retention_count as i64,
+                )
+                .await?;
+                if deleted_team_activity > 0 {
+                    tracing::info!(
+                        "deleted {} old team activity logs to retain latest {} logs",
+                        deleted_team_activity,
+                        team_retention_count
                     );
                 }
             }

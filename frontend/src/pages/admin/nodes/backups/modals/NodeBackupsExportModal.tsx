@@ -7,18 +7,17 @@ import queryNodeBackup from '@/api/admin/nodes/backups/queryNodeBackup.ts';
 import getNodeServers from '@/api/admin/nodes/servers/getNodeServers.ts';
 import getServers from '@/api/admin/servers/getServers.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import DirectoryBrowser from '@/elements/files/DirectoryBrowser.tsx';
 import Select from '@/elements/input/Select.tsx';
 import ServerSelect from '@/elements/input/ServerSelect.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { archiveFormatLabelMapping, streamingArchiveFormatLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
+import { adminNodeRefSchema } from '@/lib/schemas/admin/nodes.ts';
 import { adminServerBackupSchema, adminServerSchema } from '@/lib/schemas/admin/servers.ts';
 import { streamingArchiveFormat } from '@/lib/schemas/generic.ts';
 import { archiveFormat } from '@/lib/schemas/server/files.ts';
@@ -26,12 +25,12 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type Props = ModalProps & {
-  node: z.infer<typeof adminNodeSchema>;
+  node: z.infer<typeof adminNodeRefSchema>;
   backup: z.infer<typeof adminServerBackupSchema>;
 };
 
 export default function NodeBackupsExportModal({ node, backup, ...props }: Props) {
-  const { t } = useTranslations();
+  const { t, tReact } = useTranslations();
   const { addToast } = useToast();
 
   const [selectedServer, setSelectedServer] = useState<z.infer<typeof adminServerSchema> | null>(null);
@@ -73,7 +72,7 @@ export default function NodeBackupsExportModal({ node, backup, ...props }: Props
     exportNodeBackup(node.uuid, backup.uuid, {
       serverUuid: selectedServer.uuid,
       path: join(directory, `${name}${extension}`),
-      archiveFormat: format,
+      archiveFormat: streamingArchiveFormat.safeParse(forcedFormat).data ?? format,
       foreground: false,
     })
       .then(() => {
@@ -155,23 +154,24 @@ export default function NodeBackupsExportModal({ node, backup, ...props }: Props
       </Stack>
 
       <p className='mt-2 text-sm md:text-base break-all'>
-        <span>{t('pages.server.files.modal.createArchive.createdAs', {})}</span>
-        <Code>
-          /home/container/
-          <span className='text-(--mantine-color-cyan-text)'>
-            {join(directory, `${name}${extension}`).replace(/^(\.\.\/|\/)+/, '')}
-          </span>
-        </Code>
+        {tReact('pages.server.files.modal.createArchive.createdAs', {
+          path: (
+            <Code>
+              /home/container/
+              <span className='text-(--mantine-color-cyan-text)'>
+                {join(directory, `${name}${extension}`).replace(/^(\.\.\/|\/)+/, '')}
+              </span>
+            </Code>
+          ),
+        })}
       </p>
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!selectedServer}>
-          {t('common.button.export', {})}
-        </Button>
-        <Button variant='default' onClick={props.onClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.export', {})}
+        loading={loading}
+        disabled={!selectedServer}
+        onClose={props.onClose}
+      />
     </FormModal>
   );
 }

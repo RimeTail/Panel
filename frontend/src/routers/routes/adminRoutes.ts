@@ -15,7 +15,9 @@ import {
   faFingerprint,
   faFolderOpen,
   faFolderTree,
+  faKey,
   faMicrochip,
+  faPeopleGroup,
   faPuzzlePiece,
   faScroll,
   faServer,
@@ -25,6 +27,7 @@ import {
 import { faComputer } from '@fortawesome/free-solid-svg-icons/faComputer';
 import type { LazyString } from '@/lib/lazy.ts';
 import AdminActivity from '@/pages/admin/activity/AdminActivity.tsx';
+import AdminAdminApiKeys from '@/pages/admin/admin-api-keys/AdminAdminApiKeys.tsx';
 import AdminAnnouncements from '@/pages/admin/announcements/AdminAnnouncements.tsx';
 import AdminAssets from '@/pages/admin/assets/AdminAssets.tsx';
 import AdminBackupConfigurations from '@/pages/admin/backup-configurations/AdminBackupConfigurations.tsx';
@@ -47,6 +50,7 @@ import AdminRoles from '@/pages/admin/roles/AdminRoles.tsx';
 import AdminServers from '@/pages/admin/servers/AdminServers.tsx';
 import AdminSettings from '@/pages/admin/settings/AdminSettings.tsx';
 import AdminSystemBackupPolicies from '@/pages/admin/system-backup-policies/AdminSystemBackupPolicies.tsx';
+import AdminTeams from '@/pages/admin/teams/AdminTeams.tsx';
 import AdminUsers from '@/pages/admin/users/AdminUsers.tsx';
 import { getTranslations } from '@/providers/TranslationProvider.tsx';
 
@@ -202,11 +206,27 @@ const routes: AdminRouteDefinition[] = [
     category: 'access',
   },
   {
+    name: () => getTranslations().t('pages.admin.teams.title', {}),
+    icon: faPeopleGroup,
+    path: '/teams/*',
+    element: AdminTeams,
+    permission: ['teams.*'],
+    category: 'access',
+  },
+  {
     name: () => getTranslations().t('pages.admin.oAuthProviders.title', {}),
     icon: faFingerprint,
     path: '/oauth-providers/*',
     element: AdminOAuthProviders,
     permission: ['oauth-providers.*'],
+    category: 'access',
+  },
+  {
+    name: () => getTranslations().t('pages.admin.adminApiKeys.title', {}),
+    icon: faKey,
+    path: '/admin-api-keys',
+    element: AdminAdminApiKeys,
+    permission: ['admin-api-keys.*'],
     category: 'access',
   },
   {
@@ -223,7 +243,7 @@ const routes: AdminRouteDefinition[] = [
     icon: faWrench,
     path: '/settings/*',
     element: AdminSettings,
-    permission: ['settings.*'],
+    permission: ['settings.read', 'email-templates.read'],
     category: 'system',
   },
   {

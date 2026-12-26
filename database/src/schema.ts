@@ -93,6 +93,8 @@ export const systemBackupPolicyRunTargetReasonEnum = pgEnum('system_backup_polic
 export const serverDatabaseInstanceStatusEnum = pgEnum('server_database_instance_status', ['RESTORING_BACKUP']);
 export const announcementTypeEnum = pgEnum('announcement_type', ['INFO', 'SUCCESS', 'WARNING', 'ERROR']);
 export const tunnelProtocolEnum = pgEnum('tunnel_protocol', ['TCP', 'UDP']);
+export const teamMemberManagementEnum = pgEnum('team_member_management', ['MEMBERS', 'PRESETS']);
+export const userSessionReauthenticationLevelEnum = pgEnum('user_session_reauthentication_level', ['ANY', 'FULL']);
 
 // Tables
 export const settingsTable = pgTable('settings', {
@@ -210,6 +212,7 @@ export const adminActivitiesTable = pgTable(
     user_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
     impersonator_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
     api_key_uuid: uuid().references(() => userApiKeysTable.uuid, { onDelete: 'set null' }),
+    admin_api_key_uuid: uuid().references(() => adminApiKeysTable.uuid, { onDelete: 'set null' }),
     event: varchar({ length: 255 }).notNull(),
     ip: inet(),
     data: jsonb().notNull(),
@@ -218,8 +221,13 @@ export const adminActivitiesTable = pgTable(
   (cols) => [
     index('admin_activities_impersonator_uuid_idx').on(cols.impersonator_uuid),
     index('admin_activities_api_key_uuid_idx').on(cols.api_key_uuid),
+    index('admin_activities_admin_api_key_uuid_created_idx').on(cols.admin_api_key_uuid, cols.created),
     index('admin_activities_created_idx').on(cols.created),
     index('admin_activities_user_uuid_created_idx').on(cols.user_uuid, cols.created),
+    check(
+      'admin_activities_api_key_check',
+      sql`${cols.api_key_uuid} IS NULL OR ${cols.admin_api_key_uuid} IS NULL`,
+    ),
   ],
 );
 
@@ -259,6 +267,8 @@ export const userSessionsTable = pgTable(
     ip: inet().notNull(),
     user_agent: varchar({ length: 255 }).notNull(),
     last_used: timestamp().defaultNow().notNull(),
+    reauthenticated: timestamp(),
+    reauthentication_level: userSessionReauthenticationLevelEnum(),
     created: timestamp().defaultNow().notNull(),
   },
   (cols) => [
@@ -418,16 +428,51 @@ export const userApiKeysTable = pgTable(
     user_permissions: varchar({ length: 64 }).array().notNull(),
     admin_permissions: varchar({ length: 64 }).array().notNull(),
     server_permissions: varchar({ length: 64 }).array().notNull(),
+    unrestricted_admin: boolean().default(false).notNull(),
     last_used: timestamp(),
     expires: timestamp(),
+    deleted: timestamp(),
     created: timestamp().defaultNow().notNull(),
   },
   (cols) => [
     index('user_api_keys_user_uuid_idx').on(cols.user_uuid),
-    uniqueIndex('user_api_keys_user_uuid_name_idx').on(cols.user_uuid, cols.name),
-    uniqueIndex('user_api_keys_user_uuid_key_start_idx').on(cols.user_uuid, cols.key_start),
+    uniqueIndex('user_api_keys_user_uuid_name_idx')
+      .on(cols.user_uuid, cols.name)
+      .where(sql`${cols.deleted} IS NULL`),
+    uniqueIndex('user_api_keys_user_uuid_key_start_idx')
+      .on(cols.user_uuid, cols.key_start)
+      .where(sql`${cols.deleted} IS NULL`),
+    index('user_api_keys_key_start_idx').on(cols.key_start),
     uniqueIndex('user_api_keys_key_idx').on(cols.key),
     index('user_api_keys_expires_idx').on(cols.expires),
+  ],
+);
+
+export const adminApiKeysTable = pgTable(
+  'admin_api_keys',
+  {
+    uuid: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    creator_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
+    name: varchar({ length: 31 * UTF8_MAX_SCALAR_SIZE }).notNull(),
+    key_start: char({ length: 16 }).notNull(),
+    key: text().notNull(),
+    allowed_ips: inet().array().default([]).notNull(),
+    enabled: boolean().default(true).notNull(),
+    admin_permissions: varchar({ length: 64 }).array().notNull(),
+    server_permissions: varchar({ length: 64 }).array().notNull(),
+    unrestricted_admin: boolean().default(false).notNull(),
+    last_used: timestamp(),
+    expires: timestamp(),
+    deleted: timestamp(),
+    created: timestamp().defaultNow().notNull(),
+  },
+  (cols) => [
+    uniqueIndex('admin_api_keys_name_idx').on(cols.name).where(sql`${cols.deleted} IS NULL`),
+    uniqueIndex('admin_api_keys_key_idx').on(cols.key),
+    index('admin_api_keys_expires_idx').on(cols.expires),
   ],
 );
 
@@ -512,6 +557,97 @@ export const rolesTable = pgTable(
   (cols) => [uniqueIndex('roles_name_idx').on(cols.name)],
 );
 
+export const teamsTable = pgTable(
+  'teams',
+  {
+    uuid: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    owner_uuid: uuid()
+      .references(() => usersTable.uuid, { onDelete: 'cascade' })
+      .notNull(),
+    name: varchar({ length: 255 * UTF8_MAX_SCALAR_SIZE }).notNull(),
+    description: text(),
+    created: timestamp().defaultNow().notNull(),
+  },
+  (cols) => [
+    index('teams_owner_uuid_idx').on(cols.owner_uuid),
+    uniqueIndex('teams_uuid_owner_uuid_idx').on(cols.uuid, cols.owner_uuid),
+  ],
+);
+
+export const teamPresetsTable = pgTable(
+  'team_presets',
+  {
+    uuid: uuid()
+      .default(sql`gen_random_uuid()`)
+      .primaryKey()
+      .notNull(),
+    team_uuid: uuid()
+      .references(() => teamsTable.uuid, { onDelete: 'cascade' })
+      .notNull(),
+    name: varchar({ length: 255 * UTF8_MAX_SCALAR_SIZE }).notNull(),
+    description: text(),
+    weight: integer().default(0).notNull(),
+    permissions: varchar({ length: 64 }).array().notNull(),
+    ignored_files: text().array().notNull(),
+    created: timestamp().defaultNow().notNull(),
+  },
+  (cols) => [
+    index('team_presets_team_uuid_idx').on(cols.team_uuid),
+    uniqueIndex('team_presets_team_uuid_name_idx').on(cols.team_uuid, cols.name),
+  ],
+);
+
+export const teamMembersTable = pgTable(
+  'team_members',
+  {
+    team_uuid: uuid()
+      .references(() => teamsTable.uuid, { onDelete: 'cascade' })
+      .notNull(),
+    user_uuid: uuid()
+      .references(() => usersTable.uuid, { onDelete: 'cascade' })
+      .notNull(),
+    preset_uuid: uuid()
+      .references(() => teamPresetsTable.uuid)
+      .notNull(),
+    management: teamMemberManagementEnum().array().default([]).notNull(),
+    inviter_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
+    accepted: timestamp(),
+    created: timestamp().defaultNow().notNull(),
+  },
+  (cols) => [
+    primaryKey({ name: 'team_members_pk', columns: [cols.team_uuid, cols.user_uuid] }),
+    index('team_members_team_uuid_idx').on(cols.team_uuid),
+    index('team_members_user_uuid_idx').on(cols.user_uuid),
+    index('team_members_preset_uuid_idx').on(cols.preset_uuid),
+  ],
+);
+
+export const teamActivitiesTable = pgTable(
+  'team_activities',
+  {
+    team_uuid: uuid()
+      .references(() => teamsTable.uuid, { onDelete: 'cascade' })
+      .notNull(),
+    user_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
+    impersonator_uuid: uuid().references(() => usersTable.uuid, { onDelete: 'set null' }),
+    api_key_uuid: uuid().references(() => userApiKeysTable.uuid, { onDelete: 'set null' }),
+    event: varchar({ length: 255 }).notNull(),
+    ip: inet(),
+    data: jsonb().notNull(),
+    created: timestamp().defaultNow().notNull(),
+  },
+  (cols) => [
+    index('team_activities_team_uuid_created_idx').on(cols.team_uuid, cols.created),
+    index('team_activities_impersonator_uuid_idx').on(cols.impersonator_uuid),
+    index('team_activities_api_key_uuid_idx').on(cols.api_key_uuid),
+    index('team_activities_created_idx').on(cols.created),
+    index('team_activities_user_uuid_created_idx').on(cols.user_uuid, cols.created),
+  ],
+);
+
 export const oauthProvidersTable = pgTable(
   'oauth_providers',
   {
@@ -531,6 +667,7 @@ export const oauthProvidersTable = pgTable(
     scopes: varchar({ length: 64 }).array().notNull(),
     identifier_path: varchar({ length: 255 }).notNull(),
     email_path: varchar({ length: 255 }),
+    email_verified_path: varchar({ length: 255 }),
     username_path: varchar({ length: 255 }),
     name_first_path: varchar({ length: 255 }),
     name_last_path: varchar({ length: 255 }),
@@ -539,6 +676,7 @@ export const oauthProvidersTable = pgTable(
     enabled: boolean().default(false).notNull(),
     login_viewable: boolean().default(true).notNull(),
     login_only: boolean().default(false).notNull(),
+    registration_require_verified_email: boolean().default(false).notNull(),
     login_bypass_two_factor: boolean().default(true).notNull(),
     link_viewable: boolean().default(false).notNull(),
     api_linkable: boolean().default(false).notNull(),
@@ -939,6 +1077,8 @@ export const nodeAllocationsTable = pgTable(
   (cols) => [
     index('allocations_node_uuid_ip_inet_port_idx').on(cols.node_uuid, cols.ip, cols.port),
     uniqueIndex('allocations_node_uuid_ip_port_idx').on(cols.node_uuid, sql`host(${cols.ip})`, cols.port),
+    index('allocations_ip_port_idx').on(sql`host(${cols.ip})`, cols.port),
+    index('allocations_ip_alias_idx').on(cols.ip_alias),
   ],
 );
 
@@ -1031,6 +1171,7 @@ export const eggConfigurationsTable = pgTable(
     config_allocations: jsonb(),
     config_startup: jsonb(),
     config_routes: jsonb(),
+    config_backups: jsonb(),
     config_features: jsonb(),
     created: timestamp().defaultNow().notNull(),
   },
@@ -1071,6 +1212,7 @@ export const nestEggsTable = pgTable(
     config_startup: jsonb().notNull(),
     config_stop: jsonb().notNull(),
     config_script: jsonb().notNull(),
+    config_crash_detection: jsonb().default({}).notNull(),
     startup_commands: json().notNull(),
     force_outgoing_ip: boolean().default(false).notNull(),
     separate_port: boolean().default(false).notNull(),
@@ -1294,6 +1436,7 @@ export const serversTable = pgTable(
     owner_uuid: uuid()
       .references(() => usersTable.uuid)
       .notNull(),
+    team_uuid: uuid().references(() => teamsTable.uuid, { onDelete: 'set null' }),
     egg_uuid: uuid()
       .references(() => nestEggsTable.uuid)
       .notNull(),
@@ -1327,11 +1470,16 @@ export const serversTable = pgTable(
     created: timestamp().defaultNow().notNull(),
   },
   (cols) => [
+    foreignKey({
+      columns: [cols.team_uuid, cols.owner_uuid],
+      foreignColumns: [teamsTable.uuid, teamsTable.owner_uuid],
+    }),
     index('servers_external_id_idx').on(cols.external_id),
     index('servers_allocation_uuid_idx').on(cols.allocation_uuid),
     index('servers_node_uuid_idx').on(cols.node_uuid),
     index('servers_destination_node_uuid_idx').on(cols.destination_node_uuid),
     index('servers_owner_uuid_idx').on(cols.owner_uuid),
+    index('servers_team_uuid_idx').on(cols.team_uuid),
     index('servers_egg_uuid_idx').on(cols.egg_uuid),
     index('servers_backup_configuration_uuid_idx').on(cols.backup_configuration_uuid),
     uniqueIndex('servers_uuid_short_idx').on(cols.uuid_short),

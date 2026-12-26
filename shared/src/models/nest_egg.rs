@@ -76,6 +76,7 @@ fn true_fn() -> bool {
 #[serde(rename_all = "snake_case")]
 pub enum ServerConfigurationFileParser {
     File,
+    #[serde(alias = "yml")]
     Yaml,
     Properties,
     Ini,
@@ -133,6 +134,20 @@ pub struct NestEggConfigStop {
     pub value: Option<compact_str::CompactString>,
 }
 
+#[derive(ToSchema, Serialize, Deserialize, Clone, Default, PartialEq)]
+pub struct NestEggConfigCrashDetection {
+    pub enabled: Option<bool>,
+    pub detect_clean_exit_as_crash: Option<bool>,
+    pub timeout: Option<u64>,
+    pub clean_exit_codes: Option<Vec<i32>>,
+}
+
+impl NestEggConfigCrashDetection {
+    pub fn is_unset(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 #[derive(ToSchema, Serialize, Deserialize, Clone)]
 pub struct NestEggConfigScript {
     pub container: compact_str::CompactString,
@@ -177,6 +192,14 @@ pub struct ExportedNestEggConfigs {
         deserialize_with = "crate::deserialize::deserialize_nest_egg_config_stop"
     )]
     pub stop: NestEggConfigStop,
+    #[garde(skip)]
+    #[schema(inline)]
+    #[serde(
+        default,
+        deserialize_with = "crate::deserialize::deserialize_defaultable",
+        skip_serializing_if = "NestEggConfigCrashDetection::is_unset"
+    )]
+    pub crash_detection: NestEggConfigCrashDetection,
 }
 
 #[derive(ToSchema, Validate, Serialize, Deserialize, Clone)]
@@ -299,7 +322,7 @@ impl ExportedNestEgg {
 #[derive(Serialize, Deserialize, Clone)]
 pub struct NestEgg {
     pub uuid: uuid::Uuid,
-    pub nest: Fetchable<super::nest::Nest>,
+    pub nest: super::nest::Nest,
     pub egg_repository_egg: Option<Fetchable<super::egg_repository_egg::EggRepositoryEgg>>,
     pub egg_repository_egg_hash: Option<compact_str::CompactString>,
 
@@ -311,6 +334,7 @@ pub struct NestEgg {
     pub config_startup: NestEggConfigStartup,
     pub config_stop: NestEggConfigStop,
     pub config_script: NestEggConfigScript,
+    pub config_crash_detection: NestEggConfigCrashDetection,
 
     pub startup_commands: IndexMap<compact_str::CompactString, compact_str::CompactString>,
     pub force_outgoing_ip: bool,
@@ -325,8 +349,45 @@ pub struct NestEgg {
     extension_data: super::ModelExtensionData,
 }
 
+impl PreviewSample for NestEgg {
+    fn preview_sample(settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            uuid: uuid::Uuid::nil(),
+            nest: super::nest::Nest::preview_sample(settings),
+            egg_repository_egg: None,
+            egg_repository_egg_hash: None,
+            name: "Paper".into(),
+            description: None,
+            author: "support@example.com".into(),
+            config_files: Vec::new(),
+            config_startup: NestEggConfigStartup::default(),
+            config_stop: NestEggConfigStop::default(),
+            config_script: NestEggConfigScript {
+                container: "ghcr.io/example/installer:latest".into(),
+                entrypoint: "bash".into(),
+                content: String::new(),
+            },
+            config_crash_detection: NestEggConfigCrashDetection::default(),
+            startup_commands: IndexMap::new(),
+            force_outgoing_ip: false,
+            separate_port: false,
+            features: Vec::new(),
+            docker_images: IndexMap::new(),
+            file_denylist: Vec::new(),
+            created: chrono::Utc::now().naive_utc(),
+            extension_data: Vec::new(),
+        }
+    }
+}
+
 impl BaseModel for NestEgg {
     const NAME: &'static str = "nest_egg";
+    const TABLE: &'static str = "nest_eggs";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<super::nest::Nest>(
+        "nest_",
+        "nest_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -347,10 +408,6 @@ impl BaseModel for NestEgg {
             (
                 "nest_eggs.uuid",
                 compact_str::format_compact!("{prefix}uuid"),
-            ),
-            (
-                "nest_eggs.nest_uuid",
-                compact_str::format_compact!("{prefix}nest_uuid"),
             ),
             (
                 "nest_eggs.egg_repository_egg_uuid",
@@ -389,6 +446,10 @@ impl BaseModel for NestEgg {
                 compact_str::format_compact!("{prefix}config_script"),
             ),
             (
+                "nest_eggs.config_crash_detection",
+                compact_str::format_compact!("{prefix}config_crash_detection"),
+            ),
+            (
                 "nest_eggs.startup_commands",
                 compact_str::format_compact!("{prefix}startup_commands"),
             ),
@@ -425,9 +486,10 @@ impl BaseModel for NestEgg {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            nest: super::nest::Nest::get_fetchable(
-                row.try_get(compact_str::format_compact!("{prefix}nest_uuid").as_str())?,
-            ),
+            nest: super::nest::Nest::map(
+                Some(&compact_str::format_compact!("{prefix}nest_")),
+                row,
+            )?,
             egg_repository_egg: row
                 .try_get::<Option<uuid::Uuid>, _>(
                     compact_str::format_compact!("{prefix}egg_repository_egg_uuid").as_str(),
@@ -440,29 +502,46 @@ impl BaseModel for NestEgg {
             description: row
                 .try_get(compact_str::format_compact!("{prefix}description").as_str())?,
             author: row.try_get(compact_str::format_compact!("{prefix}author").as_str())?,
-            config_files: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}config_files").as_str())?,
-            )?,
-            config_startup: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}config_startup").as_str())?,
-            )?,
-            config_stop: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}config_stop").as_str())?,
-            )?,
-            config_script: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}config_script").as_str())?,
-            )?,
-            startup_commands: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}startup_commands").as_str())?,
-            )?,
+            config_files: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}config_files").as_str(),
+                )?
+                .0,
+            config_startup: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}config_startup").as_str(),
+                )?
+                .0,
+            config_stop: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}config_stop").as_str(),
+                )?
+                .0,
+            config_script: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}config_script").as_str(),
+                )?
+                .0,
+            config_crash_detection: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}config_crash_detection").as_str(),
+                )?
+                .0,
+            startup_commands: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}startup_commands").as_str(),
+                )?
+                .0,
             force_outgoing_ip: row
                 .try_get(compact_str::format_compact!("{prefix}force_outgoing_ip").as_str())?,
             separate_port: row
                 .try_get(compact_str::format_compact!("{prefix}separate_port").as_str())?,
             features: row.try_get(compact_str::format_compact!("{prefix}features").as_str())?,
-            docker_images: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}docker_images").as_str())?,
-            )?,
+            docker_images: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}docker_images").as_str(),
+                )?
+                .0,
             file_denylist: row
                 .try_get(compact_str::format_compact!("{prefix}file_denylist").as_str())?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
@@ -494,7 +573,11 @@ impl NestEgg {
             CreateNestEggOptions {
                 nest_uuid,
                 egg_repository_egg_uuid: egg_repository_egg.map(|egg| egg.uuid),
-                egg_repository_egg_hash: egg_repository_egg.map(|_| exported_egg.content_hash()),
+                egg_repository_egg_hash: egg_repository_egg.map(|egg| {
+                    egg.hash
+                        .clone()
+                        .unwrap_or_else(|| egg.exported_egg.content_hash())
+                }),
                 author: exported_egg.author,
                 name: exported_egg.name,
                 description: exported_egg.description,
@@ -512,6 +595,7 @@ impl NestEgg {
                 config_startup: exported_egg.config.startup,
                 config_stop: exported_egg.config.stop,
                 config_script: exported_egg.scripts.installation,
+                config_crash_detection: exported_egg.config.crash_detection,
                 startup_commands: exported_egg.startup_commands,
                 force_outgoing_ip: exported_egg.force_outgoing_ip,
                 separate_port: exported_egg.separate_port,
@@ -558,7 +642,8 @@ impl NestEgg {
     }
 
     /// `from_repository` records the imported definition's hash so a later repository sync can
-    /// tell whether the egg has changed upstream; a file or url update leaves it unknown.
+    /// tell whether the egg has changed upstream and keeps the egg's local name; a file or url
+    /// update leaves the hash unknown and takes the name from the file.
     pub async fn import_update(
         &self,
         database: &crate::database::Database,
@@ -577,11 +662,15 @@ impl NestEgg {
                 config_script = $8, startup_commands = $9::json,
                 force_outgoing_ip = $10, separate_port = $11, features = $12,
                 docker_images = $13::json, file_denylist = $14,
-                egg_repository_egg_hash = $15
+                egg_repository_egg_hash = $15, config_crash_detection = $16
             WHERE nest_eggs.uuid = $1",
             self.uuid,
             &exported_egg.author,
-            &exported_egg.name,
+            if from_repository {
+                &self.name
+            } else {
+                &exported_egg.name
+            },
             exported_egg.description.as_deref(),
             serde_json::to_value(
                 &exported_egg
@@ -614,6 +703,7 @@ impl NestEgg {
                 .map(|f| f.into())
                 .collect::<Vec<_>>(),
             from_repository.then(|| exported_egg_hash.as_str()),
+            serde_json::to_value(&exported_egg.config.crash_detection)?,
         )
         .execute(&mut *transaction)
         .await?;
@@ -719,9 +809,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             ORDER BY nest_eggs.created, nest_eggs.uuid
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .fetch_all(database.read())
         .await?;
@@ -743,8 +835,10 @@ impl NestEgg {
             format!(
                 r#"
                 FROM nest_eggs
+                {joins}
                 WHERE ($1::uuid IS NULL OR nest_eggs.nest_uuid = $1) AND {search}
                 "#,
+                joins = Self::joins_sql(),
                 search = super::search_sql(2, &["nest_eggs.name"], &["nest_eggs.uuid"]),
             ),
             "nest_eggs.name, nest_eggs.created",
@@ -767,8 +861,10 @@ impl NestEgg {
             format!(
                 r#"
                 FROM nest_eggs
+                {joins}
                 WHERE nest_eggs.nest_uuid = $1 AND {search}
                 "#,
+                joins = Self::joins_sql(),
                 search = super::search_sql(2, &["nest_eggs.name"], &["nest_eggs.uuid"]),
             ),
             "nest_eggs.created, nest_eggs.uuid",
@@ -794,14 +890,17 @@ impl NestEgg {
                     SELECT DISTINCT ON (nest_eggs.uuid) {}
                     FROM servers
                     JOIN nest_eggs ON nest_eggs.uuid = servers.egg_uuid
-                    LEFT JOIN server_subusers ON server_subusers.server_uuid = servers.uuid AND server_subusers.user_uuid = $1
-                    JOIN nests ON nests.uuid = nest_eggs.nest_uuid
-                    WHERE (servers.owner_uuid = $1 OR server_subusers.user_uuid = $1 OR $2)
+                    {access_joins}
+                    {joins}
+                    WHERE ({accessible} OR $2)
                         AND {search}
                     ORDER BY nest_eggs.uuid
                 ) AS eggs
                 "#,
                 Self::columns_sql(None),
+                joins = Self::joins_sql(),
+                access_joins = super::server::Server::ACCESS_JOINS_SQL,
+                accessible = super::server::Server::ACCESSIBLE_SQL,
                 search = super::search_sql(3, &["nest_eggs.name"], &["nest_eggs.uuid"]),
             ),
             "eggs.created, eggs.uuid",
@@ -822,9 +921,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.nest_uuid = $1 AND nest_eggs.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(nest_uuid)
         .bind(uuid)
@@ -843,9 +944,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.nest_uuid = $1 AND nest_eggs.name = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(nest_uuid)
         .bind(name)
@@ -863,9 +966,11 @@ impl NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.nest_uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(nest_uuid)
         .fetch_all(database.read())
@@ -919,6 +1024,7 @@ impl NestEgg {
                     .collect(),
                 startup: self.config_startup,
                 stop: self.config_stop,
+                crash_detection: self.config_crash_detection,
             },
             scripts: ExportedNestEggScripts {
                 installation: self.config_script,
@@ -960,7 +1066,7 @@ impl IntoAdminApiObject for NestEgg {
                         egg_repository_egg
                             .fetch_cached(&state.database)
                             .await?
-                            .into_admin_egg_api_object(state, ())
+                            .fetch_admin_ref_api_object(&state.database)
                             .await?,
                     ),
                     None => None,
@@ -973,6 +1079,7 @@ impl IntoAdminApiObject for NestEgg {
                 config_startup: self.config_startup,
                 config_stop: self.config_stop,
                 config_script: self.config_script,
+                config_crash_detection: self.config_crash_detection,
                 startup_commands: self.startup_commands,
                 force_outgoing_ip: self.force_outgoing_ip,
                 separate_port: self.separate_port,
@@ -1030,9 +1137,11 @@ impl ByUuid for NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -1049,9 +1158,11 @@ impl ByUuid for NestEgg {
             r#"
             SELECT {}
             FROM nest_eggs
+            {joins}
             WHERE nest_eggs.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql(),
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)
@@ -1091,6 +1202,10 @@ pub struct CreateNestEggOptions {
     #[garde(skip)]
     #[schema(inline)]
     pub config_script: NestEggConfigScript,
+    #[garde(skip)]
+    #[schema(inline)]
+    #[serde(default)]
+    pub config_crash_detection: NestEggConfigCrashDetection,
     #[garde(custom(validate_startup_commands))]
     pub startup_commands: IndexMap<compact_str::CompactString, compact_str::CompactString>,
     #[garde(skip)]
@@ -1154,6 +1269,10 @@ impl CreatableModel for NestEgg {
                 "config_script",
                 serde_json::to_value(&options.config_script)?,
             )
+            .set(
+                "config_crash_detection",
+                serde_json::to_value(&options.config_crash_detection)?,
+            )
             .set("startup_commands", OrderedJson(&options.startup_commands))
             .set("force_outgoing_ip", options.force_outgoing_ip)
             .set("separate_port", options.separate_port)
@@ -1162,10 +1281,11 @@ impl CreatableModel for NestEgg {
             .set("file_denylist", &options.file_denylist);
 
         let row = query_builder
-            .returning(&Self::columns_sql(None))
+            .returning("uuid")
             .fetch_one(&mut **transaction)
             .await?;
-        let mut nest_egg = Self::map(None, &row)?;
+        let mut nest_egg =
+            Self::by_uuid_with_transaction(transaction, row.try_get("uuid")?).await?;
 
         Self::run_after_create_handlers(&mut nest_egg, &options, state, transaction).await?;
 
@@ -1208,6 +1328,9 @@ pub struct UpdateNestEggOptions {
     #[garde(skip)]
     #[schema(inline)]
     pub config_script: Option<NestEggConfigScript>,
+    #[garde(skip)]
+    #[schema(inline)]
+    pub config_crash_detection: Option<NestEggConfigCrashDetection>,
     #[garde(inner(custom(validate_startup_commands)))]
     pub startup_commands: Option<IndexMap<compact_str::CompactString, compact_str::CompactString>>,
     #[garde(skip)]
@@ -1317,6 +1440,14 @@ impl UpdatableModel for NestEgg {
                     .transpose()?,
             )
             .set(
+                "config_crash_detection",
+                options
+                    .config_crash_detection
+                    .as_ref()
+                    .map(serde_json::to_value)
+                    .transpose()?,
+            )
+            .set(
                 "startup_commands",
                 options.startup_commands.as_ref().map(OrderedJson),
             )
@@ -1356,6 +1487,9 @@ impl UpdatableModel for NestEgg {
         }
         if let Some(config_script) = options.config_script {
             self.config_script = config_script;
+        }
+        if let Some(config_crash_detection) = options.config_crash_detection {
+            self.config_crash_detection = config_crash_detection;
         }
         if let Some(startup_commands) = options.startup_commands {
             self.startup_commands = startup_commands;
@@ -1465,6 +1599,10 @@ impl DuplicableModel for NestEgg {
             )
             .set("config_stop", serde_json::to_value(&self.config_stop)?)
             .set("config_script", serde_json::to_value(&self.config_script)?)
+            .set(
+                "config_crash_detection",
+                serde_json::to_value(&self.config_crash_detection)?,
+            )
             .set("startup_commands", OrderedJson(&self.startup_commands))
             .set("force_outgoing_ip", self.force_outgoing_ip)
             .set("separate_port", self.separate_port)
@@ -1473,10 +1611,11 @@ impl DuplicableModel for NestEgg {
             .set("file_denylist", &self.file_denylist);
 
         let row = query_builder
-            .returning(&Self::columns_sql(None))
+            .returning("uuid")
             .fetch_one(&mut **transaction)
             .await?;
-        let mut nest_egg = Self::map(None, &row)?;
+        let mut nest_egg =
+            Self::by_uuid_with_transaction(transaction, row.try_get("uuid")?).await?;
 
         sqlx::query!(
             "INSERT INTO nest_egg_variables (
@@ -1533,7 +1672,7 @@ impl DuplicableModel for NestEgg {
 #[schema(title = "AdminNestEgg")]
 pub struct AdminApiNestEgg {
     pub uuid: uuid::Uuid,
-    pub egg_repository_egg: Option<super::egg_repository_egg::AdminApiEggEggRepositoryEgg>,
+    pub egg_repository_egg: Option<super::egg_repository_egg::AdminApiEggEggRepositoryEggRef>,
     pub egg_repository_egg_hash: Option<compact_str::CompactString>,
 
     pub name: compact_str::CompactString,
@@ -1548,6 +1687,8 @@ pub struct AdminApiNestEgg {
     pub config_stop: NestEggConfigStop,
     #[schema(inline)]
     pub config_script: NestEggConfigScript,
+    #[schema(inline)]
+    pub config_crash_detection: NestEggConfigCrashDetection,
 
     pub startup_commands: IndexMap<compact_str::CompactString, compact_str::CompactString>,
     pub force_outgoing_ip: bool,
@@ -1558,6 +1699,25 @@ pub struct AdminApiNestEgg {
     pub file_denylist: Vec<compact_str::CompactString>,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNestEggRef")]
+pub struct AdminApiNestEggRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for NestEgg {
+    type AdminApiRefObject = AdminApiNestEggRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiNestEggRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
 }
 
 #[schema_extension_derive::extendible]

@@ -1,6 +1,5 @@
 import { faClone, faFileDownload, faPlay, faPlayCircle, faShareAlt, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { dump } from 'js-yaml';
 import { forwardRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -9,11 +8,11 @@ import deleteSchedule from '@/api/server/schedules/deleteSchedule.ts';
 import exportSchedule from '@/api/server/schedules/exportSchedule.ts';
 import triggerSchedule from '@/api/server/schedules/triggerSchedule.ts';
 import Badge from '@/elements/data-display/Badge.tsx';
-import { TableData, TableRow, TableSelectionCell } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
-import { downloadTextFile } from '@/lib/download/download.ts';
+import { downloadExportFile, type ResourceExportFormat } from '@/lib/download/export.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverScheduleSchema } from '@/lib/schemas/server/schedules.ts';
 import ScheduleDuplicateModal from '@/pages/server/schedules/modals/ScheduleDuplicateModal.tsx';
@@ -55,16 +54,11 @@ const ScheduleRow = forwardRef<HTMLTableRowElement, ScheduleRowProps>(function S
       });
   };
 
-  const doExport = (format: 'json' | 'yaml') =>
+  const doExport = (format: ResourceExportFormat) =>
     exportSchedule(server.uuid, schedule.uuid)
       .then((data) => {
         addToast(t('pages.server.schedules.toast.exported', {}), 'success');
-
-        if (format === 'json') {
-          downloadTextFile(JSON.stringify(data, undefined, 2), `schedule-${schedule.uuid}.json`);
-        } else {
-          downloadTextFile(dump(data, { flowLevel: -1, forceQuotes: true }), `schedule-${schedule.uuid}.yml`);
-        }
+        downloadExportFile(data, `schedule-${schedule.uuid}`, format);
       })
       .catch((msg) => {
         addToast(httpErrorToHuman(msg), 'error');
@@ -88,7 +82,7 @@ const ScheduleRow = forwardRef<HTMLTableRowElement, ScheduleRowProps>(function S
         confirm={t('common.button.delete', {})}
         onConfirmed={doDelete}
       >
-        {t('pages.server.schedules.modal.deleteSchedule.content', { name: schedule.name })}
+        {t('common.modal.deleteFromServer.content', { name: schedule.name }).md()}
       </ConfirmationModal>
 
       <ScheduleDuplicateModal
@@ -97,7 +91,16 @@ const ScheduleRow = forwardRef<HTMLTableRowElement, ScheduleRowProps>(function S
         onClose={() => setOpenModal(null)}
       />
 
-      <ContextMenu
+      <ContextMenuTableRow
+        ref={ref}
+        isSelected={isSelected}
+        onSelectionChange={onSelectionChange}
+        selectionId={schedule.uuid}
+        className='cursor-pointer'
+        onClick={(e) => {
+          onClick?.(e);
+          if (!e.defaultPrevented) navigate(navigateUrl);
+        }}
         items={[
           {
             type: 'action',
@@ -163,48 +166,26 @@ const ScheduleRow = forwardRef<HTMLTableRowElement, ScheduleRowProps>(function S
           },
         ]}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            ref={ref}
-            className='cursor-pointer'
-            bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-            onClick={(e) => {
-              onClick?.(e);
-              if (!e.defaultPrevented) navigate(navigateUrl);
-            }}
-          >
-            {onSelectionChange !== undefined && (
-              <TableSelectionCell id={schedule.uuid} checked={isSelected} onChange={onSelectionChange} />
-            )}
+        <TableData>{schedule.name}</TableData>
 
-            <TableData>{schedule.name}</TableData>
+        <TableData>
+          {schedule.lastRun ? <FormattedTimestamp timestamp={schedule.lastRun} /> : t('common.na', {})}
+        </TableData>
 
-            <TableData>
-              {schedule.lastRun ? <FormattedTimestamp timestamp={schedule.lastRun} /> : t('common.na', {})}
-            </TableData>
+        <TableData>
+          {schedule.lastFailure ? <FormattedTimestamp timestamp={schedule.lastFailure} /> : t('common.na', {})}
+        </TableData>
 
-            <TableData>
-              {schedule.lastFailure ? <FormattedTimestamp timestamp={schedule.lastFailure} /> : t('common.na', {})}
-            </TableData>
+        <TableData>
+          <Badge className='w-max!' color={schedule.enabled ? 'green' : 'red'}>
+            {schedule.enabled ? t('common.badge.active', {}) : t('common.badge.inactive', {})}
+          </Badge>
+        </TableData>
 
-            <TableData>
-              <Badge className='w-max!' color={schedule.enabled ? 'green' : 'red'}>
-                {schedule.enabled ? t('common.badge.active', {}) : t('common.badge.inactive', {})}
-              </Badge>
-            </TableData>
-
-            <TableData>
-              <FormattedTimestamp timestamp={schedule.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <FormattedTimestamp timestamp={schedule.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 });

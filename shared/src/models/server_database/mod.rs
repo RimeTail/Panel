@@ -45,6 +45,14 @@ pub struct ServerDatabase {
 
 impl BaseModel for ServerDatabase {
     const NAME: &'static str = "server_database";
+    const TABLE: &'static str = "server_databases";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<
+        super::database_host::DatabaseHost,
+    >(
+        "database_host_",
+        "database_host_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -61,7 +69,7 @@ impl BaseModel for ServerDatabase {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "server_databases.uuid",
                 compact_str::format_compact!("{prefix}uuid"),
@@ -90,13 +98,7 @@ impl BaseModel for ServerDatabase {
                 "server_databases.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::database_host::DatabaseHost::base_columns(Some(
-            "database_host_",
-        )));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -108,7 +110,10 @@ impl BaseModel for ServerDatabase {
             server: super::server::Server::get_fetchable(
                 row.try_get(compact_str::format_compact!("{prefix}server_uuid").as_str())?,
             ),
-            database_host: super::database_host::DatabaseHost::map(Some("database_host_"), row)?,
+            database_host: super::database_host::DatabaseHost::map(
+                Some(&compact_str::format_compact!("{prefix}database_host_")),
+                row,
+            )?,
             name: row.try_get(compact_str::format_compact!("{prefix}name").as_str())?,
             locked: row.try_get(compact_str::format_compact!("{prefix}locked").as_str())?,
             username: row.try_get(compact_str::format_compact!("{prefix}username").as_str())?,
@@ -137,10 +142,11 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.server_uuid = $1 AND server_databases.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .bind(uuid)
@@ -159,13 +165,37 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.database_host_uuid = $1 AND server_databases.uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(database_host_uuid)
         .bind(uuid)
+        .fetch_optional(database.read())
+        .await?;
+
+        row.try_map(|row| Self::map(None, &row))
+    }
+
+    pub async fn by_name_or_username(
+        database: &crate::database::Database,
+        identifier: &str,
+    ) -> Result<Option<Self>, crate::database::DatabaseError> {
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+            r#"
+            SELECT {}
+            FROM server_databases
+            {joins}
+            WHERE server_databases.username = $1 OR server_databases.name = $1
+            ORDER BY server_databases.username = $1 DESC
+            LIMIT 1
+            "#,
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
+        )))
+        .bind(identifier)
         .fetch_optional(database.read())
         .await?;
 
@@ -184,11 +214,12 @@ impl ServerDatabase {
             format!(
                 r#"
                 FROM server_databases
-                JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+                {joins}
                 WHERE server_databases.database_host_uuid = $1 AND {search}
                 "#,
                 search =
                     super::search_sql(2, &["server_databases.name"], &["server_databases.uuid"]),
+                joins = Self::joins_sql()
             ),
             "server_databases.created, server_databases.uuid",
         )
@@ -210,11 +241,12 @@ impl ServerDatabase {
             format!(
                 r#"
                 FROM server_databases
-                JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+                {joins}
                 WHERE server_databases.server_uuid = $1 AND {search}
                 "#,
                 search =
                     super::search_sql(2, &["server_databases.name"], &["server_databases.uuid"]),
+                joins = Self::joins_sql()
             ),
             "server_databases.created, server_databases.uuid",
         )
@@ -232,10 +264,11 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.server_uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .fetch_all(database.read())
@@ -270,10 +303,11 @@ impl ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.database_host_uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(database_host_uuid)
         .fetch_all(database.read())
@@ -526,7 +560,6 @@ impl ServerDatabase {
                 name: self.name,
                 is_locked: self.locked,
                 username: self.username,
-                password: self.password.decrypt(&state.database).await?,
                 created: self.created.and_utc(),
             },
             api_object,
@@ -540,12 +573,12 @@ impl ServerDatabase {
 #[async_trait::async_trait]
 impl IntoAdminApiObject for ServerDatabase {
     type AdminApiObject = AdminApiServerDatabase;
-    type ExtraArgs<'a> = &'a crate::storage::StorageUrlRetriever<'a>;
+    type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
         self,
         state: &crate::State,
-        storage_url_retriever: Self::ExtraArgs<'a>,
+        _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiServerDatabase::init_hooks(&self, state).await?;
 
@@ -562,8 +595,7 @@ impl IntoAdminApiObject for ServerDatabase {
                     .server
                     .fetch_cached(&state.database)
                     .await?
-                    .into_admin_api_object(state, storage_url_retriever)
-                    .await?,
+                    .into_admin_summary_api_object(),
                 r#type: self.database_host.r#type,
                 host: self.database_host.public_host.unwrap_or(details.host),
                 port: self
@@ -573,7 +605,6 @@ impl IntoAdminApiObject for ServerDatabase {
                 name: self.name,
                 is_locked: self.locked,
                 username: self.username,
-                password: self.password.decrypt(&state.database).await?,
                 created: self.created.and_utc(),
             },
             api_object,
@@ -640,10 +671,11 @@ impl ByUuid for ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -660,10 +692,11 @@ impl ByUuid for ServerDatabase {
             r#"
             SELECT {}
             FROM server_databases
-            JOIN database_hosts ON database_hosts.uuid = server_databases.database_host_uuid
+            {joins}
             WHERE server_databases.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)
@@ -761,7 +794,8 @@ impl CreatableModel for ServerDatabase {
                     return Err(err.into());
                 }
                 if let Err(err) = sqlx::query(sqlx::AssertSqlSafe(format!(
-                    "GRANT ALL PRIVILEGES ON `{name}`.* TO '{username}'@'%' WITH GRANT OPTION"
+                    "GRANT ALL PRIVILEGES ON `{}`.* TO '{username}'@'%' WITH GRANT OPTION",
+                    name.replace('_', "\\_").replace('%', "\\%")
                 )))
                 .execute(&mut *transaction)
                 .await
@@ -1156,7 +1190,6 @@ pub struct AdminApiServerServerDatabase {
     pub is_locked: bool,
 
     pub username: compact_str::CompactString,
-    pub password: compact_str::CompactString,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }
@@ -1168,7 +1201,7 @@ pub struct AdminApiServerServerDatabase {
 #[schema(title = "AdminServerDatabase")]
 pub struct AdminApiServerDatabase {
     pub uuid: uuid::Uuid,
-    pub server: super::server::AdminApiServer,
+    pub server: super::server::AdminApiServerSummary,
 
     pub r#type: DatabaseType,
     pub host: compact_str::CompactString,
@@ -1178,7 +1211,6 @@ pub struct AdminApiServerDatabase {
     pub is_locked: bool,
 
     pub username: compact_str::CompactString,
-    pub password: compact_str::CompactString,
 
     pub created: chrono::DateTime<chrono::Utc>,
 }

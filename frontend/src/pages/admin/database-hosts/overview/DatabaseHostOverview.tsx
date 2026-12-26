@@ -36,21 +36,12 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 type DatabaseHost = z.infer<typeof adminDatabaseHostSchema>;
 
 function credentialsAddress(credentials: DatabaseHost['credentials']): string | null {
-  if (credentials.type === 'details') {
-    return `${credentials.host}:${credentials.port}`;
-  }
-
-  try {
-    const url = new URL(credentials.connectionString);
-    return url.port ? `${url.hostname}:${url.port}` : url.hostname;
-  } catch {
-    return null;
-  }
+  return credentials.type === 'details' ? `${credentials.host}:${credentials.port}` : null;
 }
 
 export default function DatabaseHostOverview({ databaseHost }: { databaseHost: DatabaseHost }) {
   const { t, tItem } = useTranslations();
-  const [page, setPage] = useState(1);
+  const [selectedPage, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
   const { data: version, error: versionError } = useResource({
@@ -67,6 +58,7 @@ export default function DatabaseHostOverview({ databaseHost }: { databaseHost: D
   });
 
   const address = credentialsAddress(databaseHost.credentials);
+  const page = Math.min(selectedPage, Math.max(1, Math.ceil((sizesResource.data?.length ?? 0) / perPage)));
   const totalSize = sizesResource.data?.reduce((sum, database) => sum + database.size, 0);
 
   return (
@@ -79,13 +71,13 @@ export default function DatabaseHostOverview({ databaseHost }: { databaseHost: D
       <Group mb='md' gap='xs'>
         <Badge color={databaseHost.deploymentEnabled ? 'green' : 'red'} variant='light'>
           {databaseHost.deploymentEnabled
-            ? t('pages.admin.databaseHosts.tabs.overview.page.status.deploymentEnabled', {})
-            : t('pages.admin.databaseHosts.tabs.overview.page.status.deploymentDisabled', {})}
+            ? t('common.badge.deploymentEnabled', {})
+            : t('common.badge.deploymentDisabled', {})}
         </Badge>
         <Badge color={databaseHost.maintenanceEnabled ? 'red' : 'gray'} variant='light'>
           {databaseHost.maintenanceEnabled
-            ? t('pages.admin.databaseHosts.tabs.overview.page.status.maintenanceEnabled', {})
-            : t('pages.admin.databaseHosts.tabs.overview.page.status.maintenanceDisabled', {})}
+            ? t('common.badge.maintenanceEnabled', {})
+            : t('common.badge.maintenanceDisabled', {})}
         </Badge>
       </Group>
 
@@ -143,23 +135,23 @@ export default function DatabaseHostOverview({ databaseHost }: { databaseHost: D
                 )}
               </InfoRow>
               <InfoRow label={t('pages.admin.databaseHosts.tabs.overview.page.label.databases', {})}>
-                {sizesResource.data ? (
-                  <Text size='sm'>{sizesResource.data.length}</Text>
-                ) : sizesResource.error || databaseHost.maintenanceEnabled ? (
+                {databaseHost.maintenanceEnabled || (sizesResource.error && !sizesResource.data) ? (
                   <Text size='sm' c='dimmed'>
                     {t('pages.admin.databaseHosts.tabs.overview.page.label.unavailable', {})}
                   </Text>
+                ) : sizesResource.data ? (
+                  <Text size='sm'>{sizesResource.data.length}</Text>
                 ) : (
                   <Spinner size={16} />
                 )}
               </InfoRow>
               <InfoRow label={t('pages.admin.databaseHosts.tabs.overview.page.label.totalSize', {})}>
-                {totalSize !== undefined ? (
-                  <Text size='sm'>{bytesToString(totalSize)}</Text>
-                ) : sizesResource.error || databaseHost.maintenanceEnabled ? (
+                {databaseHost.maintenanceEnabled || (sizesResource.error && !sizesResource.data) ? (
                   <Text size='sm' c='dimmed'>
                     {t('pages.admin.databaseHosts.tabs.overview.page.label.unavailable', {})}
                   </Text>
+                ) : totalSize !== undefined ? (
+                  <Text size='sm'>{bytesToString(totalSize)}</Text>
                 ) : (
                   <Spinner size={16} />
                 )}

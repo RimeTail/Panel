@@ -1,30 +1,37 @@
 import { faSliders } from '@fortawesome/free-solid-svg-icons';
-import classNames from 'classnames';
 import { z } from 'zod';
-import TitleCard from '@/elements/data-display/TitleCard.tsx';
+import AccountCard, { ACCOUNT_CARD_ORDER, AccountCardProps } from '@/elements/containers/AccountCard.tsx';
 import Select from '@/elements/input/Select.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import UserSettingScopeMenu from '@/elements/UserSettingScopeMenu.tsx';
+import { isAdmin } from '@/lib/auth/permissions.ts';
+import { mappingToSelectData, userToastPositionLabelMapping } from '@/lib/enums.ts';
 import { userToastPosition } from '@/lib/schemas/user.ts';
+import { ANIMATIONS_KEY, useAnimations } from '@/plugins/motion/useAnimations.ts';
+import { ADMIN_LINKS_AT_BOTTOM_KEY, useAdminLinksAtBottom } from '@/plugins/navigation/useAdminLinksAtBottom.ts';
 import { REDACT_ADDRESSES_KEY, useRedactAddresses } from '@/plugins/privacy/useRedactAddresses.ts';
 import { START_ON_GROUPED_SERVERS_KEY, useStartOnGroupedServers } from '@/plugins/server/useStartOnGroupedServers.ts';
 import { TOAST_POSITION_KEY, useToastPosition } from '@/plugins/toast/useToastPosition.ts';
+import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import { AccountCardProps } from './DashboardAccount.tsx';
 
 export default function PreferencesContainer({ requireTwoFactorActivation }: AccountCardProps) {
   const { t } = useTranslations();
+  const { user } = useAuth();
 
   const [toastPosition, setToastPosition] = useToastPosition();
   const [startOnGroupedServers, setStartOnGroupedServers] = useStartOnGroupedServers();
   const [redactAddresses, setRedactAddresses] = useRedactAddresses();
+  const [animations, setAnimations] = useAnimations();
+  const [adminLinksAtBottom, setAdminLinksAtBottom] = useAdminLinksAtBottom();
 
   return (
-    <TitleCard
+    <AccountCard
       title={t('pages.account.account.containers.preferences.title', {})}
       icon={faSliders}
-      className={classNames('h-full order-55', requireTwoFactorActivation && 'blur-xs pointer-events-none select-none')}
+      order={ACCOUNT_CARD_ORDER.preferences}
+      blocked={requireTwoFactorActivation}
     >
       <Stack>
         <Select
@@ -34,32 +41,7 @@ export default function PreferencesContainer({ requireTwoFactorActivation }: Acc
               <UserSettingScopeMenu settingKey={TOAST_POSITION_KEY} value={toastPosition} />
             </>
           }
-          data={[
-            {
-              label: t('common.enum.userToastPosition.topLeft', {}),
-              value: 'top_left',
-            },
-            {
-              label: t('common.enum.userToastPosition.topCenter', {}),
-              value: 'top_center',
-            },
-            {
-              label: t('common.enum.userToastPosition.topRight', {}),
-              value: 'top_right',
-            },
-            {
-              label: t('common.enum.userToastPosition.bottomLeft', {}),
-              value: 'bottom_left',
-            },
-            {
-              label: t('common.enum.userToastPosition.bottomCenter', {}),
-              value: 'bottom_center',
-            },
-            {
-              label: t('common.enum.userToastPosition.bottomRight', {}),
-              value: 'bottom_right',
-            },
-          ]}
+          data={mappingToSelectData(userToastPositionLabelMapping)}
           value={toastPosition}
           onChange={(value) => value && setToastPosition(value as z.infer<typeof userToastPosition>)}
         />
@@ -83,7 +65,29 @@ export default function PreferencesContainer({ requireTwoFactorActivation }: Acc
           checked={redactAddresses}
           onChange={(e) => setRedactAddresses(e.target.checked)}
         />
+        <Switch
+          label={
+            <>
+              {t('pages.account.account.containers.preferences.form.animations', {})}&nbsp;
+              <UserSettingScopeMenu settingKey={ANIMATIONS_KEY} value={animations} />
+            </>
+          }
+          checked={animations}
+          onChange={(e) => setAnimations(e.target.checked)}
+        />
+        {isAdmin(user) && (
+          <Switch
+            label={
+              <>
+                {t('pages.account.account.containers.preferences.form.adminLinksAtBottom', {})}&nbsp;
+                <UserSettingScopeMenu settingKey={ADMIN_LINKS_AT_BOTTOM_KEY} value={adminLinksAtBottom} />
+              </>
+            }
+            checked={adminLinksAtBottom}
+            onChange={(e) => setAdminLinksAtBottom(e.target.checked)}
+          />
+        )}
       </Stack>
-    </TitleCard>
+    </AccountCard>
   );
 }

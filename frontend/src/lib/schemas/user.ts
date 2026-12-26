@@ -30,6 +30,8 @@ export const userSchema = z.looseObject({
 
 export const twoFactorMethod = z.enum(['totp', 'security_key', 'email']);
 
+export const reauthenticationLevel = z.enum(['any', 'full']);
+
 export const fullUserSchema = z.lazy(() =>
   userSchema.extend({
     email: z.string(),
@@ -45,6 +47,7 @@ export const fullUserSchema = z.lazy(() =>
     twoFactorSatisfied: z.boolean(),
     emailVerified: z.boolean(),
     requireEmailVerification: z.boolean(),
+    requireEmailVerificationForCredentials: z.boolean().default(false),
     passwordLoginDisabled: z.boolean(),
     hasPassword: z.boolean(),
     admin: z.boolean(),
@@ -53,6 +56,8 @@ export const fullUserSchema = z.lazy(() =>
     language: z.string(),
   }),
 );
+
+export const userServerGroupNameSchema = z.string().min(2).max(31);
 
 export const userServerGroupSchema = z.looseObject({
   uuid: z.string(),

@@ -101,8 +101,36 @@ pub struct Node {
     extension_data: super::ModelExtensionData,
 }
 
+impl PreviewSample for Node {
+    fn preview_sample(settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            uuid: uuid::Uuid::nil(),
+            location: super::location::Location::preview_sample(settings),
+            backup_configuration: None,
+            name: "Node 1".into(),
+            description: None,
+            deployment_enabled: true,
+            maintenance_enabled: false,
+            public_url: None,
+            url: reqwest::Url::parse("https://node.example.com:8080").expect("valid url"),
+            sftp_host: None,
+            sftp_port: 2022,
+            memory: 16384,
+            disk: 102400,
+            token_id: compact_str::CompactString::default(),
+            token: EncryptedString::default(),
+            created: chrono::Utc::now().naive_utc(),
+            extension_data: Vec::new(),
+        }
+    }
+}
+
 impl BaseModel for Node {
     const NAME: &'static str = "node";
+    const TABLE: &'static str = "nodes";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<
+        super::location::Location,
+    >("location_", "location_uuid", "uuid")];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -119,7 +147,7 @@ impl BaseModel for Node {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             ("nodes.uuid", compact_str::format_compact!("{prefix}uuid")),
             (
                 "nodes.backup_configuration_uuid",
@@ -165,11 +193,7 @@ impl BaseModel for Node {
                 "nodes.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::location::Location::base_columns(Some("location_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -178,7 +202,10 @@ impl BaseModel for Node {
 
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
-            location: super::location::Location::map(Some("location_"), row)?,
+            location: super::location::Location::map(
+                Some(&compact_str::format_compact!("{prefix}location_")),
+                row,
+            )?,
             backup_configuration:
                 super::backup_configuration::BackupConfiguration::get_fetchable_from_row(
                     row,
@@ -245,10 +272,11 @@ impl ResolvableModel for Node {
             r#"
             SELECT {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.token_id = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(token_id)
         .fetch_optional(database.read())
@@ -270,7 +298,26 @@ impl ResolvableModel for Node {
 }
 
 impl Node {
+    /// UUID version not v4, hardcoded and same on all instances.
     pub const AIO_NODE_UUID: uuid::Uuid = uuid::uuid!("7dbbbb63-1734-48c4-e1de-d1a65f62cada");
+
+    #[deprecated(note = "`Server.node` is inlined now, use it directly")]
+    #[inline]
+    pub async fn fetch(
+        &self,
+        _database: &crate::database::Database,
+    ) -> Result<Self, anyhow::Error> {
+        Ok(self.clone())
+    }
+
+    #[deprecated(note = "`Server.node` is inlined now, use it directly")]
+    #[inline]
+    pub async fn fetch_cached(
+        &self,
+        _database: &crate::database::Database,
+    ) -> Result<Self, anyhow::Error> {
+        Ok(self.clone())
+    }
 
     pub async fn by_location_uuid_with_pagination(
         database: &crate::database::Database,
@@ -284,10 +331,11 @@ impl Node {
             format!(
                 r#"
                 FROM nodes
-                JOIN locations ON locations.uuid = nodes.location_uuid
+                {joins}
                 WHERE nodes.location_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["nodes.name"], &["nodes.uuid"]),
+                joins = Self::joins_sql()
             ),
             "nodes.created, nodes.uuid",
         )
@@ -309,10 +357,11 @@ impl Node {
             format!(
                 r#"
                 FROM nodes
-                JOIN locations ON locations.uuid = nodes.location_uuid
+                {joins}
                 WHERE nodes.backup_configuration_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["nodes.name"], &["nodes.uuid"]),
+                joins = Self::joins_sql()
             ),
             "nodes.created, nodes.uuid",
         )
@@ -333,10 +382,11 @@ impl Node {
             format!(
                 r#"
                 FROM nodes
-                JOIN locations ON locations.uuid = nodes.location_uuid
+                {joins}
                 WHERE {search}
                 "#,
                 search = super::search_sql(1, &["nodes.name"], &["nodes.uuid"]),
+                joins = Self::joins_sql()
             ),
             "nodes.created, nodes.uuid",
         )
@@ -365,7 +415,7 @@ impl Node {
             )
             SELECT {}, COALESCE(u.used_memory, 0) AS used_memory, COALESCE(u.used_disk, 0) AS used_disk
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             LEFT JOIN server_usage u ON nodes.uuid = u.node_uuid
             WHERE nodes.location_uuid = ANY($1)
             AND nodes.deployment_enabled
@@ -387,6 +437,7 @@ impl Node {
                 )
             "#,
             Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(location_uuids)
         .bind(limits.memory)
@@ -449,10 +500,11 @@ impl Node {
             r#"
             SELECT {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.name = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(name)
         .fetch_optional(database.read())
@@ -612,11 +664,51 @@ impl Node {
                 &format!("node::{}::server_resources", self.uuid),
                 15,
                 || async {
-                    let resources = self
+                    let resources = match self
                         .api_client(database)
                         .await?
                         .get_servers_utilization()
-                        .await?;
+                        .await
+                    {
+                        Ok(resources) => resources,
+                        Err(wings_api::client::ApiHttpError::Reqwest(err)) => {
+                            let status = if err.is_connect() || err.is_timeout() {
+                                axum::http::StatusCode::GATEWAY_TIMEOUT
+                            } else {
+                                axum::http::StatusCode::BAD_GATEWAY
+                            };
+
+                            tracing::warn!(
+                                node = %self.uuid,
+                                "failed to fetch server resources: {:#?}",
+                                err.without_url()
+                            );
+
+                            return Err(crate::response::DisplayError::new(
+                                "failed to connect to upstream",
+                            )
+                            .with_status(status)
+                            .into());
+                        }
+                        Err(wings_api::client::ApiHttpError::Http(
+                            status @ (axum::http::StatusCode::BAD_GATEWAY
+                            | axum::http::StatusCode::SERVICE_UNAVAILABLE
+                            | axum::http::StatusCode::GATEWAY_TIMEOUT),
+                            _,
+                        )) => {
+                            tracing::warn!(
+                                node = %self.uuid,
+                                "failed to fetch server resources: upstream responded with {status}"
+                            );
+
+                            return Err(crate::response::DisplayError::new(
+                                "failed to connect to upstream",
+                            )
+                            .with_status(axum::http::StatusCode::BAD_GATEWAY)
+                            .into());
+                        }
+                        Err(err) => return Err(err.into()),
+                    };
 
                     Ok::<_, anyhow::Error>(resources.into_iter().collect())
                 },
@@ -651,6 +743,24 @@ impl Node {
         self.replace_token(state, Some(expected_token_id)).await
     }
 
+    /// Servers embed their node, so cached servers go stale with it.
+    async fn invalidate_cached_servers(&self, database: &crate::database::Database) {
+        match sqlx::query_scalar!(
+            "SELECT servers.uuid FROM servers WHERE servers.node_uuid = $1",
+            self.uuid
+        )
+        .fetch_all(database.read())
+        .await
+        {
+            Ok(server_uuids) => {
+                super::server::Server::invalidate_cached_many(database, server_uuids).await
+            }
+            Err(err) => {
+                tracing::warn!(node = %self.uuid, "failed to invalidate cached servers: {err:#?}")
+            }
+        }
+    }
+
     async fn replace_token(
         &self,
         state: &crate::State,
@@ -679,6 +789,7 @@ impl Node {
         }
 
         Self::invalidate_cached(&state.database, self.uuid).await;
+        self.invalidate_cached_servers(&state.database).await;
 
         Self::get_event_emitter().emit(
             state.clone(),
@@ -1062,28 +1173,17 @@ impl IntoAdminApiObject for Node {
             self.public_url.map(|url| url.to_string())
         };
 
-        let (location, backup_configuration) =
-            tokio::join!(self.location.into_admin_api_object(state, ()), async {
-                if let Some(backup_configuration) = self.backup_configuration {
-                    if let Ok(backup_configuration) =
-                        backup_configuration.fetch_cached(&state.database).await
-                    {
-                        backup_configuration
-                            .into_admin_api_object(state, ())
-                            .await
-                            .ok()
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            });
+        let backup_configuration =
+            super::backup_configuration::BackupConfiguration::admin_ref_from_fetchable(
+                &state.database,
+                self.backup_configuration,
+            )
+            .await;
 
         let api_object = finish_extendible!(
             AdminApiNode {
                 uuid: self.uuid,
-                location: location?,
+                location: self.location.into_admin_ref_api_object(),
                 backup_configuration,
                 name: self.name,
                 description: self.description,
@@ -1115,11 +1215,12 @@ impl ByUuid for Node {
             r#"
             SELECT {}, {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.uuid = $1
             "#,
             Self::columns_sql(None),
             super::location::Location::columns_sql(Some("location_")),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -1136,11 +1237,12 @@ impl ByUuid for Node {
             r#"
             SELECT {}, {}
             FROM nodes
-            JOIN locations ON locations.uuid = nodes.location_uuid
+            {joins}
             WHERE nodes.uuid = $1
             "#,
             Self::columns_sql(None),
             super::location::Location::columns_sql(Some("location_")),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)
@@ -1323,6 +1425,29 @@ impl UpdatableModel for Node {
             LazyLock::new(|| Arc::new(ModelHandlerList::default()));
 
         &UPDATE_LISTENERS
+    }
+
+    async fn update(
+        &mut self,
+        state: &crate::State,
+        options: Self::UpdateOptions,
+    ) -> Result<(), crate::database::DatabaseError> {
+        let mut transaction = state.database.write().begin().await?;
+
+        if let Err(err) = self
+            .update_with_transaction(state, options, &mut transaction)
+            .await
+        {
+            transaction.rollback().await?;
+            return Err(err);
+        }
+
+        transaction.commit().await?;
+
+        super::invalidate_cache_keys(&state.database, &self.cache_invalidation_keys()).await;
+        self.invalidate_cached_servers(&state.database).await;
+
+        Ok(())
     }
 
     async fn update_with_transaction(
@@ -1609,8 +1734,8 @@ impl DuplicableModel for Node {
 #[schema(title = "Node")]
 pub struct AdminApiNode {
     pub uuid: uuid::Uuid,
-    pub location: super::location::AdminApiLocation,
-    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfiguration>,
+    pub location: super::location::AdminApiLocationRef,
+    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
 
     pub name: compact_str::CompactString,
     pub description: Option<compact_str::CompactString>,
@@ -1629,6 +1754,58 @@ pub struct AdminApiNode {
     pub disk: i64,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNodeRef")]
+pub struct AdminApiNodeRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNodeSummary")]
+pub struct AdminApiNodeSummary {
+    pub uuid: uuid::Uuid,
+    pub location: super::location::AdminApiLocationRef,
+
+    pub name: compact_str::CompactString,
+
+    #[schema(format = "uri")]
+    pub url: String,
+    pub sftp_host: Option<compact_str::CompactString>,
+    pub sftp_port: i32,
+
+    pub memory: i64,
+    pub disk: i64,
+}
+
+impl IntoAdminApiRefObject for Node {
+    type AdminApiRefObject = AdminApiNodeRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiNodeRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
+}
+
+impl Node {
+    #[inline]
+    pub fn into_admin_summary_api_object(self) -> AdminApiNodeSummary {
+        AdminApiNodeSummary {
+            uuid: self.uuid,
+            location: self.location.into_admin_ref_api_object(),
+            name: self.name,
+            url: self.url.to_string(),
+            sftp_host: self.sftp_host,
+            sftp_port: self.sftp_port,
+            memory: self.memory,
+            disk: self.disk,
+        }
+    }
 }
 
 #[cfg(test)]

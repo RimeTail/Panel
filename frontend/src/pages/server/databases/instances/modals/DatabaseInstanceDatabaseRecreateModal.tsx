@@ -1,11 +1,10 @@
 import { ModalProps } from '@mantine/core';
 import { z } from 'zod';
 import recreateDatabaseInstanceDatabase from '@/api/server/databases/instances/recreateDatabaseInstanceDatabase.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import {
   serverDatabaseInstanceDatabaseSchema,
@@ -29,7 +28,7 @@ export default function DatabaseInstanceDatabaseRecreateModal({ instance, databa
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm({
     initialValues: { name: '' },
-    validate: { name: (value) => (value !== database.name ? 'Name does not match' : null) },
+    validate: { name: (value) => (value !== database.name ? t('common.form.rule.nameMismatch', {}) : null) },
     onClose: props.onClose,
     onSubmit: async () => {
       await recreateDatabaseInstanceDatabase(server.uuid, instance.uuid, database.uuid);
@@ -58,14 +57,13 @@ export default function DatabaseInstanceDatabaseRecreateModal({ instance, databa
           {...form.getInputProps('name')}
         />
 
-        <ModalFooter>
-          <Button color='red' type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.recreate', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.recreate', {})}
+          submitColor='red'
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

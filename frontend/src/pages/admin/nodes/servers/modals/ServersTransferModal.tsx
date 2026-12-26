@@ -17,7 +17,7 @@ import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { MAX_TRANSFER_MULTIPLEX_CHANNELS, NODE_AIO_UUID } from '@/lib/domain/node.ts';
 import { compressionLevelLabelMapping, mappingToSelectData, transferArchiveFormatLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
-import { adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
+import { adminNodeRefSchema, adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
 import { serverSelectorSchema, transferArchiveFormat } from '@/lib/schemas/generic.ts';
 import { compressionLevel as compressionLevelEnum } from '@/lib/schemas/server/files.ts';
 import { useInfiniteSearchableResource } from '@/plugins/resource/useInfiniteSearchableResource.ts';
@@ -31,7 +31,7 @@ export default function ServersTransferModal({
   clearSelected,
   ...props
 }: ModalProps & {
-  contextNode: z.infer<typeof adminNodeSchema>;
+  contextNode: z.infer<typeof adminNodeRefSchema>;
   selector: z.infer<typeof serverSelectorSchema>;
   count: number;
   clearSelected: () => void;
@@ -47,7 +47,7 @@ export default function ServersTransferModal({
   const [deleteSourceBackups, setDeleteSourceBackups] = useState(false);
   const [archiveFormat, setArchiveFormat] = useState<z.infer<typeof transferArchiveFormat>>('tar_zstd');
   const [compressionLevel, setCompressionLevel] = useState<z.infer<typeof compressionLevelEnum>>('good_speed');
-  const [multiplexChannels, setMultiplexChannels] = useState(0);
+  const [multiplexChannels, setMultiplexChannels] = useState<number | ''>(0);
 
   const nodes = useInfiniteSearchableResource<z.infer<typeof adminNodeSchema>>({
     queryKey: queryKeys.admin.nodes.all(),
@@ -68,7 +68,7 @@ export default function ServersTransferModal({
       deleteSourceBackups,
       archiveFormat,
       compressionLevel,
-      multiplexChannels,
+      multiplexChannels: Number(multiplexChannels),
     })
       .then(({ affected }) => {
         addToast(
@@ -96,7 +96,7 @@ export default function ServersTransferModal({
         onConfirmed={doTransfer}
       >
         {t('pages.admin.nodes.tabs.servers.page.modal.transfer.confirm.content', {
-          count,
+          items: tItem('server', count),
           from: contextNode.name,
           to: nodes.items.find((n) => n.uuid === selectedNodeUuid)?.name ?? '',
         }).md()}
@@ -218,7 +218,9 @@ export default function ServersTransferModal({
             min={0}
             max={MAX_TRANSFER_MULTIPLEX_CHANNELS}
             value={multiplexChannels}
-            onChange={(value) => setMultiplexChannels(Math.min(Number(value) || 0, MAX_TRANSFER_MULTIPLEX_CHANNELS))}
+            onChange={(value) =>
+              setMultiplexChannels(value === '' ? '' : Math.min(Number(value) || 0, MAX_TRANSFER_MULTIPLEX_CHANNELS))
+            }
           />
         </Stack>
 
@@ -230,7 +232,7 @@ export default function ServersTransferModal({
             <Button
               color='blue'
               onClick={() => setOpenModal('confirm')}
-              disabled={!selectedNodeUuid || selectedNodeUuid === NODE_AIO_UUID}
+              disabled={!selectedNodeUuid || selectedNodeUuid === NODE_AIO_UUID || multiplexChannels === ''}
             >
               {t('common.button.transfer', {})}
             </Button>

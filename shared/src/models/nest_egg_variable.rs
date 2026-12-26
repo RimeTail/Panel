@@ -135,6 +135,7 @@ pub struct NestEggVariable {
 
 impl BaseModel for NestEggVariable {
     const NAME: &'static str = "nest_egg_variable";
+    const TABLE: &'static str = "nest_egg_variables";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -214,9 +215,11 @@ impl BaseModel for NestEggVariable {
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
             name: row.try_get(compact_str::format_compact!("{prefix}name").as_str())?,
-            name_translations: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}name_translations").as_str())?,
-            )?,
+            name_translations: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}name_translations").as_str(),
+                )?
+                .0,
             description: row
                 .try_get(compact_str::format_compact!("{prefix}description").as_str())?,
             description_translations: serde_json::from_value(row.try_get(

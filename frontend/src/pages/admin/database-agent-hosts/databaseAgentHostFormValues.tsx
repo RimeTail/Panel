@@ -53,11 +53,13 @@ const typeEnabled = (type: string) => (values: DatabaseAgentHostFormValues) =>
 export function useDatabaseAgentHostFormFields({
   urlValue,
   backupConfigurations,
+  canReadBackupConfigurations = true,
 }: {
   urlValue: string;
   backupConfigurations: ReturnType<
     typeof useInfiniteSearchableResource<z.infer<typeof adminBackupConfigurationSchema>>
   >;
+  canReadBackupConfigurations?: boolean;
 }): FieldDef<DatabaseAgentHostFormValues>[] {
   const { t } = useTranslations();
 
@@ -95,7 +97,7 @@ export function useDatabaseAgentHostFormFields({
       label: t('common.form.memory', {}),
       required: true,
       description: t('pages.admin.databaseAgentHosts.tabs.general.page.form.memoryDescription', {}),
-      tooltip: t('pages.admin.databaseAgentHosts.tabs.general.page.form.unlimitedTooltip', {}),
+      tooltip: t('common.form.unlimitedHint', {}),
       mode: 'mb',
       min: 0,
     },
@@ -105,7 +107,7 @@ export function useDatabaseAgentHostFormFields({
       label: t('common.form.disk', {}),
       required: true,
       description: t('pages.admin.databaseAgentHosts.tabs.general.page.form.diskDescription', {}),
-      tooltip: t('pages.admin.databaseAgentHosts.tabs.general.page.form.unlimitedTooltip', {}),
+      tooltip: t('common.form.unlimitedHint', {}),
       mode: 'mb',
       min: 0,
     },
@@ -122,6 +124,7 @@ export function useDatabaseAgentHostFormFields({
         infiniteScroll: backupConfigurations.infiniteScroll,
         allowDeselect: true,
         clearable: true,
+        disabled: !canReadBackupConfigurations,
         loading: backupConfigurations.loading,
       },
     },

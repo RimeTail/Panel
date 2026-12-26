@@ -64,19 +64,21 @@ function AccountContentContainer(props: Props) {
           contentRight={contentRight}
           hoistToNavbar={!fullscreen}
         />
-        <ExtensionSlot
-          components={registry?.prependedContentComponents ?? []}
-          name='prepended-content'
-          props={modifiedProps}
-        />
+        <div className='page-enter'>
+          <ExtensionSlot
+            components={registry?.prependedContentComponents ?? []}
+            name='prepended-content'
+            props={modifiedProps}
+          />
 
-        {children}
+          {children}
 
-        <ExtensionSlot
-          components={registry?.appendedContentComponents ?? []}
-          name='appended-content'
-          props={modifiedProps}
-        />
+          <ExtensionSlot
+            components={registry?.appendedContentComponents ?? []}
+            name='appended-content'
+            props={modifiedProps}
+          />
+        </div>
       </div>
     </ContentContainer>
   );

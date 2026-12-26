@@ -27,12 +27,8 @@ export default function AdminServerAllocations({ server }: { server: AdminServer
 
   const {
     data: serverAllocations,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.servers.allocations(server.uuid),
     fetcher: (page, search, perPage) => getServerAllocations(server.uuid, page, search, perPage),
@@ -52,13 +48,12 @@ export default function AdminServerAllocations({ server }: { server: AdminServer
     <AdminSubContentContainer
       title={t('pages.admin.servers.tabs.allocations.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <Group>
           <AdminCan action='servers.allocations'>
             <Button onClick={() => setOpenModal('reassign')} leftSection={<FontAwesomeIcon icon={faArrowsRotate} />}>
-              {t('pages.admin.servers.tabs.allocations.page.button.reassign', {})}
+              {t('common.button.reassign', {})}
             </Button>
           </AdminCan>
           <AdminCan action={['nodes.read', 'nodes.allocations']}>
@@ -75,7 +70,7 @@ export default function AdminServerAllocations({ server }: { server: AdminServer
         opened={openModal === 'reassign'}
         onClose={() => setOpenModal(null)}
         title={t('pages.admin.servers.tabs.allocations.page.modal.reassign.title', {})}
-        confirm={t('pages.admin.servers.tabs.allocations.page.button.reassign', {})}
+        confirm={t('common.button.reassign', {})}
         onConfirmed={doReassign}
       >
         {t('pages.admin.servers.tabs.allocations.page.modal.reassign.content', { server: server.name }).md()}
@@ -85,14 +80,7 @@ export default function AdminServerAllocations({ server }: { server: AdminServer
         <ServerAllocationAddModal server={server} opened={openModal === 'add'} onClose={() => setOpenModal(null)} />
       </AdminCan>
 
-      <Table
-        columns={serverAllocationTableColumns()}
-        loading={loading}
-        pagination={serverAllocations}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={serverAllocationTableColumns()} {...tableProps}>
         {serverAllocations?.data.map((allocation) => (
           <ServerAllocationRow key={allocation.uuid} server={server} allocation={allocation} />
         ))}

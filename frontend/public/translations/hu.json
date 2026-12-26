@@ -191,6 +191,22 @@
       "many": "{count} Alfelhasználó",
       "other": "{count} Alfelhasználó"
     },
+    "teamMember": {
+      "zero": "{count} Tagok",
+      "one": "{count} Tag",
+      "two": "{count} Tagok",
+      "few": "{count} Tagok",
+      "many": "{count} Tagok",
+      "other": "{count} Tagok"
+    },
+    "teamPreset": {
+      "zero": "{count} Előre Beállított Érték",
+      "one": "{count} Előre Beállított Érték",
+      "two": "{count} Előre Beállított Érték",
+      "few": "{count} Előre Beállított Érték",
+      "many": "{count} Előre Beállított Érték",
+      "other": "{count} Előre Beállított Érték"
+    },
     "mount": {
       "zero": "{count} Csatolás",
       "one": "{count} Csatolás",
@@ -230,6 +246,74 @@
       "few": "{count} Parancs Részlet",
       "many": "{count} Parancs Részlet",
       "other": "{count} Parancs Részlet"
+    },
+    "serverGroup": {
+      "zero": "{count} Szerver Csoportok",
+      "one": "{count} Szerver Csoport",
+      "two": "{count} Szerver Csoportok",
+      "few": "{count} Szerver Csoportok",
+      "many": "{count} Szerver Csoportok",
+      "other": "{count} Szerver Csoportok"
+    },
+    "securityKey": {
+      "zero": "{count} Biztonsági Kulcsok",
+      "one": "{count} Biztonsági Kulcsok",
+      "two": "{count} Biztonsági Kulcsok",
+      "few": "{count} Biztonsági Kulcsok",
+      "many": "{count} Biztonsági Kulcsok",
+      "other": "{count} Biztonsági Kulcsok"
+    },
+    "scheduleStep": {
+      "zero": "{count} Lépés",
+      "one": "{count} Lépés",
+      "two": "{count} Lépés",
+      "few": "{count} Lépés",
+      "many": "{count} Lépés",
+      "other": "{count} Lépés"
+    },
+    "backupGroup": {
+      "zero": "{count} Biztonsági Mentés Csoport",
+      "one": "{count} Biztonsági Mentés Csoport",
+      "two": "{count} Biztonsági Mentés Csoport",
+      "few": "{count} Biztonsági Mentés Csoport",
+      "many": "{count} Biztonsági Mentés Csoport",
+      "other": "{count} Biztonsági Mentés Csoport"
+    },
+    "firewallRule": {
+      "zero": "{count} Tűzfal Szabály",
+      "one": "{count} Tűzfal Szabály",
+      "two": "{count} Tűzfal Szabály",
+      "few": "{count} Tűzfal Szabály",
+      "many": "{count} Tűzfal Szabály",
+      "other": "{count} Tűzfal Szabály"
+    },
+    "outgoingConnection": {
+      "zero": "{count} Kimenő Csatlakozás",
+      "one": "{count} Kimenő Csatlakozás",
+      "two": "{count} Kimenő Csatlakozás",
+      "few": "{count} Kimenő Csatlakozás",
+      "many": "{count} Kimenő Csatlakozás",
+      "other": "{count} Kimenő Csatlakozás"
+    },
+    "repository": {
+      "zero": "{count} Adattár",
+      "one": "{count} Adattár",
+      "two": "{count} Adattár",
+      "few": "{count} Adattár",
+      "many": "{count} Adattár",
+      "other": "{count} Adattár"
+    },
+    "core": {
+      "zero": "{count} CPU Mag",
+      "one": "{count} CPU Mag",
+      "two": "{count} CPU Mag",
+      "few": "{count} CPU Mag",
+      "many": "{count} CPU Mag",
+      "other": "{count} CPU Mag"
+    },
+    "thread": {
+      "zero": "{count} Szálak",
+      "one": "{count} Szálak"
     }
   },
   "translations": {
@@ -288,14 +372,12 @@
         "viewDocumentation": "Dokumentáció Megtekintése",
         "undo": "Visszavonás",
         "clearUserFilter": "Felhasználó Szűrő Törlése",
-        "deleteFailedBackups": "{count} Törlése Sikertelen",
-        "retryFailedDeletions": "{count} Sikertelen Törlési Kísérlet Ismétlése"
+        "deleteFailedBackups": "{count} Törlése Sikertelen"
       },
       "alert": {
         "error": "Hiba",
         "warning": "Figyelmeztetés",
         "success": "Sikerült",
-        "clockOffset": "A rendszer órája több mint 5 másodperccel eltér a szerver órájától. Ez problémákat okozhat a jelszóval történő hitelesítés és a kétfaktoros hitelesítés során. Ha problémák merülnek fel, kérjük, szinkronizálja az óráját. Jelenlegi eltérés: {offset} másodperc(ek).",
         "passwordAuthUnavailable": "A jelszavad nem fog működni ehhez a kapcsolathoz. Helyette használj SSH-kulcsot; ezt a fiókod „SSH-kulcsok” oldalán adhatod hozzá."
       },
       "divider": {
@@ -322,6 +404,18 @@
           "copyAll": "Összes másolása",
           "pasteReplace": "Beillesztés (Csere)"
         },
+        "eggVariableRulesInput": {
+          "editorMode": "Szerkesztő",
+          "textMode": "Szöveg",
+          "addRule": "Szabály Hozzáadása...",
+          "value": "Érték",
+          "version": "Verzió",
+          "variable": "Változó",
+          "variables": "Változók",
+          "values": "Érték",
+          "formats": "Formátumok",
+          "pattern": "Minta"
+        },
         "serverFileInput": {
           "notFound": "Még nem létezik ilyen nevű fájl.",
           "isDirectory": "Ez egy könyvtár, nem pedig egy fájl."
@@ -339,7 +433,6 @@
           "exception": "Kivétel",
           "invalid": "Érvénytelen minta",
           "unavailable": "Nem elérhető darabszám",
-          "tooManyPatterns": "{max} mintánál több esetén az egyezés nem kerül automatikusan figyelembevételre.",
           "unanchoredException": "A(z) `{pattern}` bármilyen mélységben illeszkedik. Csak a gyökérkönyvtárban való illesztéshez használd a(z) `{anchored}` mintát."
         },
         "cronInput": {
@@ -355,7 +448,6 @@
         },
         "iconInput": {
           "defaultIcon": "Alapértelmezett ikon",
-          "searchPlaceholder": "Ikonok keresése…",
           "noResults": "A keresésnek nem felel meg egyetlen ikon sem.",
           "moreResults": "Az első {count} találat jelenik meg; a továbbiak megtekintéséhez szűkítse le a keresést.",
           "button": {
@@ -402,16 +494,38 @@
         "delete": {
           "content": "Biztosan törölni szeretnéd **{name}**-t?"
         },
+        "deleteFromAccount": {
+          "content": "Biztosan törölni szeretné **{name}**-t a fiókjából?"
+        },
+        "deleteFromServer": {
+          "content": "Biztosan törölni szeretné **{name}**-et erről a szerverről?"
+        },
+        "removeFromServer": {
+          "content": "Biztosan el akarja távolítani **{name}**-t erről a szerverről?"
+        },
+        "removeFrom": {
+          "content": "Biztosan el akarja távolítani **{name}**-et a **{parent}**-ból/ből?"
+        },
+        "removeMount": {
+          "content": "Biztosan el akarja távolítani a **{name}** nevű csatlakozást a **{parent}**-ból/ből?"
+        },
+        "removeDevice": {
+          "content": "Biztosan el akarja távolítani a **{name}** nevű eszközt a **{parent}**-ból/ből?"
+        },
+        "deleteCrash": {
+          "title": "Összeomlás Törlése",
+          "content": "Biztosan törölni szeretné a **{timestamp}**-kor bekövetkezett összeomlást és a hozzá tartozó konzolkiadást?"
+        },
         "deleteFailedBackups": {
           "title": "Sikertelen Biztonsági Mentés Törlésének Megerősítése",
-          "content": "Biztosan törölni szeretné a(z) `{count}` sikertelen biztonsági másolatot? A zárolt biztonsági másolatok és azok, amelyek konfigurációja karbantartás alatt áll, megmaradnak. A törlés háttérben fut, és eltarthat egy ideig, mire befejeződik.",
+          "content": "Biztosan törölni szeretné a sikertelen **{items}** elemeket? A zárolt biztonsági másolatok és azok, amelyek konfigurációja karbantartás alatt áll, megmaradnak. A törlés háttérben fut, és befejezése egy ideig eltarthat.",
           "alert": {
             "forceWarning": "A kényszerű törlés akkor is eltávolítja ezeket a biztonsági másolatokat, ha azok konfigurációja hiányzik, vagy a távoli tároló nem érhető el. Előfordulhat, hogy maguk a biztonsági másolatfájlok nem kerülnek teljes mértékben eltávolításra, így elhagyott adatok maradhatnak hátra."
           }
         },
         "retryFailedDeletions": {
           "title": "Törlés Sikertelenségének Megerősítése Újrapróbálás",
-          "content": "Biztosan újra meg akarja próbálni a törlésüket a(z) `{count}` olyan biztonsági másolatnak, amelyek törlése sikertelen volt? Azok a biztonsági másolatok, amelyek konfigurációja karbantartás alatt áll, kihagyásra kerülnek. A törlés háttérben fut, és befejezése egy ideig eltarthat."
+          "content": "Biztosan újra meg akarja próbálni a **{items}** törlését, amelynek törlése sikertelen volt? Azok a biztonsági másolatok, amelyek konfigurációja karbantartás alatt áll, kihagyásra kerülnek. A törlés háttérben fut, és befejezése egy ideig eltarthat."
         }
       },
       "toast": {
@@ -419,9 +533,11 @@
         "preparingDownload": "Letöltés előkészítése...",
         "downloadFailed": "A letöltés nem indult el.",
         "importing": "{file} importálása...",
-        "failedBackupDeletionStarted": "{count} sikertelen biztonsági mentés törlése háttérben.",
-        "failedDeletionRetryStarted": "A háttérben újra megpróbálja a {count} sikertelen biztonsági mentés-törlést.",
-        "requestBlockedByExtension": "Ezt a kérést egy bővítmény blokkolta."
+        "failedBackupDeletionStarted": "A háttérben a sikertelen {items} törlése.",
+        "failedDeletionRetryStarted": "A(z) {items} törlését háttérben újra megpróbáljuk.",
+        "requestBlockedByExtension": "Ezt a kérést egy bővítmény blokkolta.",
+        "downloadStarted": "Letöltés elindult.",
+        "invalidYaml": "Érvénytelen YAML: {error}"
       },
       "settingScope": {
         "account": "Szinkronizálás a Fiókkal",
@@ -517,9 +633,7 @@
         "locked": "Zárolt",
         "portRanges": "Port Tartomány",
         "portRangesPlaceholder": "Port Tartomány (pl. 3000-4000)",
-        "currentPassword": "Jelenlegi Jelszó",
         "confirmPassword": "Jelenlegi Jelszó",
-        "passwordRequired": "Jelszó kötelező",
         "authenticationCode": "Hitelesítő Kód",
         "restoreStartup": "Állítsa vissza az indítási parancsot, a rendszerképet és a változókat ebből a biztonsági másolatból.",
         "lineContains": "Sor Tartalom",
@@ -539,8 +653,6 @@
         "truncateDirectory": "Törölni szeretné a szerver összes fájlját, mielőtt végrehajtja ezt a műveletet? Ez a művelet visszafordíthatatlan.",
         "rule": {
           "invalidCharacters": "Olyan karaktereket tartalmaz, amelyek itt nem megengedettek.",
-          "username": "3–48 karakter, kizárólag betűk, számok és aláhúzójelek.",
-          "databaseName": "Legfeljebb 31 karakter, kizárólag betűk, számok és aláhúzójelek.",
           "databaseInstanceIdentifier": "2–23 karakter, kizárólag betűk és számok.",
           "captchaSiteKey": "Kizárólag betűk, számok, kötőjelek és aláhúzójelek.",
           "variableName": "Kisbetűvel kezdődik, majd legfeljebb 63 kisbetű, szám vagy aláhúzójel következik.",
@@ -620,7 +732,7 @@
       "stat": {
         "cpuLoad": "CPU Használat",
         "memoryUsage": "Memróia Használat",
-        "memoryLoad": "Memróia Használat",
+        "memoryLoad": "Memóriahasználat",
         "diskUsage": "Tárhelyhasználat",
         "network": "Hálózat",
         "inbound": "Bejövő",
@@ -747,15 +859,6 @@
           "always": "Mindig",
           "unlessStopped": "Amíg nincs leállítva",
           "never": "Soha"
-        },
-        "bulkActionServerAction": {
-          "started": "Elindítva",
-          "stopped": "Leállítva",
-          "restarted": "Újraindítva",
-          "killed": "Kilőve",
-          "suspended": "Felfüggesztve",
-          "unsuspended": "Nincs felfüggesztve",
-          "deleted": "Törölve"
         },
         "compressionLevel": {
           "bestSpeed": "Legjobb Sebesség",

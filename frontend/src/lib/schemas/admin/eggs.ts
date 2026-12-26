@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { adminEggEggRepositoryEggSchema } from '@/lib/schemas/admin/eggRepositories.ts';
+import { adminEggEggRepositoryEggRefSchema } from '@/lib/schemas/admin/eggRepositories.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
 
 export const adminEggConfigScriptSchema = z.object({
@@ -10,7 +10,7 @@ export const adminEggConfigScriptSchema = z.object({
 
 export const adminEggSchema = z.looseObject({
   uuid: z.string(),
-  eggRepositoryEgg: adminEggEggRepositoryEggSchema.nullable(),
+  eggRepositoryEgg: adminEggEggRepositoryEggRefSchema.nullable(),
   eggRepositoryEggHash: z.string().nullable(),
   author: z.string().min(2).max(255),
   name: z.string().min(1).max(255),
@@ -40,6 +40,12 @@ export const adminEggSchema = z.looseObject({
     type: z.string(),
     value: z.preprocess(nullableString, z.string().nullable()),
   }),
+  configCrashDetection: z.object({
+    enabled: z.boolean().nullable(),
+    detectCleanExitAsCrash: z.boolean().nullable(),
+    timeout: z.number().int().nonnegative().nullable(),
+    cleanExitCodes: z.array(z.number().int().min(-2147483648).max(2147483647)).nullable(),
+  }),
   startupCommands: z.record(z.string(), z.string()),
   forceOutgoingIp: z.boolean(),
   separatePort: z.boolean(),
@@ -48,6 +54,8 @@ export const adminEggSchema = z.looseObject({
   fileDenylist: z.array(z.string()),
   created: z.coerce.date(),
 });
+
+export const adminEggRefSchema = adminEggSchema.pick({ uuid: true, name: true });
 
 export const adminEggCreateSchema = z.lazy(() =>
   adminEggSchema
@@ -76,6 +84,7 @@ export const adminEggUpdateSchema = z.lazy(() =>
       created: true,
     })
     .extend({
+      name: z.string().min(3).max(255),
       eggRepositoryEggUuid: z.uuid().nullable(),
       startupCommands: z
         .record(z.string(), z.string().trim().min(1))
@@ -108,6 +117,7 @@ export const adminEggVariableUpdateSchema = z.lazy(() =>
       created: true,
     })
     .extend({
+      name: z.string().min(3).max(255),
       secret: z.boolean(),
     }),
 );

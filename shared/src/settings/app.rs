@@ -49,9 +49,11 @@ pub struct AppSettingsApp {
     pub two_factor_accepted_methods: Vec<TwoFactorMethod>,
 
     pub email_verification_required: bool,
+    pub email_verification_required_for_credentials: bool,
 
     pub session_cookie: compact_str::CompactString,
     pub session_duration_seconds: u64,
+    pub reauthentication_window_seconds: u64,
 
     pub telemetry_enabled: bool,
     pub registration_enabled: bool,
@@ -146,10 +148,19 @@ impl SettingsSerializeExt for AppSettingsApp {
                 "email_verification_required",
                 self.email_verification_required.to_compact_string(),
             )
+            .write_raw_setting(
+                "email_verification_required_for_credentials",
+                self.email_verification_required_for_credentials
+                    .to_compact_string(),
+            )
             .write_raw_setting("session_cookie", &*self.session_cookie)
             .write_raw_setting(
                 "session_duration_seconds",
                 self.session_duration_seconds.to_compact_string(),
+            )
+            .write_raw_setting(
+                "reauthentication_window_seconds",
+                self.reauthentication_window_seconds.to_compact_string(),
             )
             .write_raw_setting(
                 "telemetry_enabled",
@@ -163,6 +174,33 @@ impl SettingsSerializeExt for AppSettingsApp {
                 "password_login_enabled",
                 self.password_login_enabled.to_compact_string(),
             ))
+    }
+}
+
+impl AppSettingsApp {
+    #[cfg(test)]
+    pub fn mock() -> Self {
+        Self {
+            name: "Calagopus".into(),
+            icon: "/icon.svg".into(),
+            icon_light: None,
+            banner: None,
+            banner_light: None,
+            url: "http://localhost:8000".into(),
+            additional_urls: Vec::new(),
+            language: "en".into(),
+            two_factor_requirement: TwoFactorRequirement::None,
+            email_two_factor_enabled: false,
+            two_factor_accepted_methods: TwoFactorMethod::DEFAULT_ACCEPTED.to_vec(),
+            email_verification_required: false,
+            email_verification_required_for_credentials: false,
+            session_cookie: "calagopus_session".into(),
+            session_duration_seconds: 7 * 24 * 3600,
+            reauthentication_window_seconds: 600,
+            telemetry_enabled: true,
+            registration_enabled: true,
+            password_login_enabled: true,
+        }
     }
 }
 
@@ -218,6 +256,10 @@ impl SettingsDeserializeExt for AppSettingsAppDeserializer {
                 .take_raw_setting("email_verification_required")
                 .map(|s| s == "true")
                 .unwrap_or(false),
+            email_verification_required_for_credentials: deserializer
+                .take_raw_setting("email_verification_required_for_credentials")
+                .map(|s| s == "true")
+                .unwrap_or(false),
             session_cookie: deserializer
                 .take_raw_setting("session_cookie")
                 .unwrap_or_else(|| "calagopus_session".into()),
@@ -225,6 +267,10 @@ impl SettingsDeserializeExt for AppSettingsAppDeserializer {
                 .take_raw_setting("session_duration_seconds")
                 .and_then(|s| s.parse::<u64>().ok())
                 .unwrap_or(7 * 24 * 3600),
+            reauthentication_window_seconds: deserializer
+                .take_raw_setting("reauthentication_window_seconds")
+                .and_then(|s| s.parse::<u64>().ok())
+                .unwrap_or(600),
             telemetry_enabled: deserializer
                 .take_raw_setting("telemetry_enabled")
                 .map(|s| s == "true")
@@ -259,8 +305,10 @@ mod tests {
             email_two_factor_enabled: false,
             two_factor_accepted_methods: Vec::new(),
             email_verification_required: false,
+            email_verification_required_for_credentials: false,
             session_cookie: "session".into(),
             session_duration_seconds: 3600,
+            reauthentication_window_seconds: 600,
             telemetry_enabled: false,
             registration_enabled: true,
             password_login_enabled: true,

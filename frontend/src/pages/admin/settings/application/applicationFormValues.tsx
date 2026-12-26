@@ -19,8 +19,10 @@ export const applicationEmptyFormValues: ApplicationFormValues = {
   emailTwoFactorEnabled: false,
   twoFactorAcceptedMethods: ['totp', 'security_key'],
   emailVerificationRequired: false,
+  emailVerificationRequiredForCredentials: false,
   sessionCookie: '',
   sessionDurationSeconds: 3600,
+  reauthenticationWindowSeconds: 600,
   telemetryEnabled: true,
   registrationEnabled: true,
   passwordLoginEnabled: true,
@@ -36,7 +38,13 @@ interface ApplicationFormFieldsOptions {
   onPasswordLoginToggle: (checked: boolean) => void;
   twoFactorAvailability: TwoFactorAvailability;
   selectedTwoFactorMethods: ApplicationFormValues['twoFactorAcceptedMethods'];
-  values: Pick<ApplicationFormValues, 'emailTwoFactorEnabled' | 'emailVerificationRequired' | 'passwordLoginEnabled'>;
+  values: Pick<
+    ApplicationFormValues,
+    | 'emailTwoFactorEnabled'
+    | 'emailVerificationRequired'
+    | 'emailVerificationRequiredForCredentials'
+    | 'passwordLoginEnabled'
+  >;
   twoFactorAcceptedMethodsError?: string;
 }
 
@@ -97,7 +105,7 @@ export function useApplicationFormFields({
     {
       type: 'autocomplete',
       name: 'icon',
-      label: t('pages.admin.settings.tabs.application.page.form.icon', {}),
+      label: t('common.form.icon', {}),
       required: true,
       options: assetUrls,
     },
@@ -193,6 +201,15 @@ export function useApplicationFormFields({
     },
     {
       type: 'switch',
+      name: 'emailVerificationRequiredForCredentials',
+      label: t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredForCredentials', {}),
+      description: noMail
+        ? t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredNoMail', {})
+        : t('pages.admin.settings.tabs.application.page.form.emailVerificationRequiredForCredentialsDescription', {}),
+      props: mailSwitchProps(values.emailVerificationRequiredForCredentials),
+    },
+    {
+      type: 'switch',
       name: 'registrationEnabled',
       label: t('pages.admin.settings.tabs.application.page.form.registrationEnabled', {}),
       description: values.passwordLoginEnabled
@@ -230,6 +247,14 @@ export function useApplicationFormFields({
       type: 'number',
       name: 'sessionDurationSeconds',
       label: t('pages.admin.settings.tabs.application.page.form.sessionDurationSeconds', {}),
+      required: true,
+      advanced: true,
+    },
+    {
+      type: 'number',
+      name: 'reauthenticationWindowSeconds',
+      label: t('pages.admin.settings.tabs.application.page.form.reauthenticationWindowSeconds', {}),
+      description: t('pages.admin.settings.tabs.application.page.form.reauthenticationWindowSecondsDescription', {}),
       required: true,
       advanced: true,
     },

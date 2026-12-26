@@ -16,6 +16,16 @@
 @custom-variant dark (&:where([data-mantine-color-scheme="dark"], [data-mantine-color-scheme="dark"] *));
 @custom-variant light (&:where([data-mantine-color-scheme="light"], [data-mantine-color-scheme="light"] *));
 
+/* full-window fixed layer; html's stable scrollbar gutter would otherwise leave an empty strip on the right */
+@utility fixed-viewport {
+  position: fixed;
+  inset: 0;
+}
+
+html:has(.fixed-viewport) {
+  scrollbar-gutter: auto;
+}
+
 @font-face {
   font-family: 'Helvetica';
   font-style: normal;
@@ -129,6 +139,11 @@
 :root {
   /* Fallback until useContainerAutoHeight measures the real room in AuthWrapper. */
   --auth-page-height: 100dvh;
+
+  /* Fallback until useContainerAutoHeight measures the real room below the console page header. */
+  --console-fit-height: calc(100dvh - 9rem);
+  /* Room kept below the console for the page margin and the global Calagopus copyright footer. */
+  --console-fit-reserve: 4.25rem;
 
   /* Leave room for the normal page header and global Calagopus copyright footer. */
   --file-manager-workspace-height: calc(100dvh - 8rem);
@@ -276,6 +291,51 @@
   [data-file-manager-tree-actions] {
     transition: none;
   }
+}
+
+.sub-navigation .sub-navigation-list {
+  z-index: 1;
+  flex-wrap: nowrap;
+}
+
+.sub-navigation .sub-navigation-list > * {
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .sub-navigation .sub-navigation-tab:not([data-active]):hover {
+    background-color: var(--mantine-color-gray-light-hover);
+  }
+}
+
+.sub-navigation .sub-navigation-list::before,
+.sub-navigation .sub-navigation-tab[data-active]::before,
+.sub-navigation .sub-navigation-tab[data-active]::after {
+  display: none;
+}
+
+.sub-navigation .sub-navigation-tab[data-active],
+.sub-navigation-menu-item[data-active] {
+  color: var(--mantine-color-blue-outline);
+}
+
+[data-mantine-color-scheme='dark'] .sub-navigation .sub-navigation-tab[data-active],
+[data-mantine-color-scheme='dark'] .sub-navigation-menu-item[data-active] {
+  color: var(--mantine-color-blue-light-color);
+}
+
+.sub-navigation .sub-navigation-panel {
+  margin-top: calc(-0.0625rem * var(--mantine-scale));
+  border: calc(0.0625rem * var(--mantine-scale)) solid var(--tab-border-color);
+  border-radius: var(--tabs-radius);
+}
+
+.sub-navigation:has(
+    > .sub-navigation-list > :first-child[data-active],
+    > .sub-navigation-list > :first-child > [data-active]
+  )
+  > .sub-navigation-panel {
+  border-top-left-radius: 0;
 }
 
 :root[data-mantine-color-scheme='light'] {
@@ -562,4 +622,40 @@ strong {
 
 [data-combobox-disabled]:has(.select-load-more) > span {
   flex: 1;
+}
+
+.context-menu-dropdown {
+  transform-origin: top;
+}
+
+.context-menu-dropdown[data-position^='top'] {
+  transform-origin: bottom;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.page-enter {
+  animation: page-enter 250ms ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}
+
+html[data-animations='off'] .page-enter {
+  animation-duration: 0.01ms;
+}
+
+html[data-animations='off'] *,
+html[data-animations='off'] *::before,
+html[data-animations='off'] *::after {
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
 }

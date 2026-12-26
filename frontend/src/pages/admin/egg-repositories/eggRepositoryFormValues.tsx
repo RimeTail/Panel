@@ -6,15 +6,17 @@ import Alert from '@/elements/feedback/Alert.tsx';
 import { type FieldDef } from '@/elements/form-engine/index.ts';
 import NestSelect from '@/elements/input/NestSelect.tsx';
 import Select from '@/elements/input/Select.tsx';
+import TextInput from '@/elements/input/TextInput.tsx';
 import { eggRepositoryCredentialTypeLabelMapping, mappingToSelectData } from '@/lib/enums.ts';
 import {
-  adminEggRepositoryCredentialsPasswordSchema,
-  adminEggRepositoryCredentialsPrivateKeySchema,
+  adminEggRepositoryCredentialsPasswordUpdateSchema,
+  adminEggRepositoryCredentialsPrivateKeyUpdateSchema,
   adminEggRepositoryCredentialsSchema,
   adminEggRepositoryCredentialsUpdateSchema,
   adminEggRepositorySchema,
   adminEggRepositoryUpdateSchema,
 } from '@/lib/schemas/admin/eggRepositories.ts';
+import { secretPatch } from '@/lib/secrets.ts';
 import NestCreateField from '@/pages/admin/nests/NestCreateField.tsx';
 import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -23,16 +25,36 @@ import CredentialPrivateKey from './forms/CredentialPrivateKey.tsx';
 import SshHostKey from './forms/SshHostKey.tsx';
 
 type EggRepositoryFormValues = z.infer<typeof adminEggRepositoryUpdateSchema>;
+type EggRepositoryCredentials = z.infer<typeof adminEggRepositoryCredentialsSchema>;
+type EggRepositoryCredentialsFormValues = z.infer<typeof adminEggRepositoryCredentialsUpdateSchema>;
 
 export type AdminEggRepositoryCredentialType = z.infer<typeof adminEggRepositoryCredentialsUpdateSchema>['type'];
 
 export const adminEggRepositoryCredentialsDefaults: Record<
   AdminEggRepositoryCredentialType,
-  z.infer<typeof adminEggRepositoryCredentialsSchema>
+  EggRepositoryCredentialsFormValues
 > = {
   none: { type: 'none' },
-  password: { type: 'password', username: '', password: '' },
-  private_key: { type: 'private_key', username: 'git', privateKey: '', passphrase: null },
+  password: { type: 'password', username: '', password: null },
+  private_key: { type: 'private_key', username: 'git', privateKey: null, passphrase: null, clearPassphrase: false },
+};
+
+const credentialsForType = (
+  type: AdminEggRepositoryCredentialType,
+  stored?: EggRepositoryCredentials,
+): EggRepositoryCredentialsFormValues => {
+  if (stored?.type !== type) {
+    return adminEggRepositoryCredentialsDefaults[type];
+  }
+
+  switch (stored.type) {
+    case 'none':
+      return stored;
+    case 'password':
+      return { ...stored, password: null };
+    case 'private_key':
+      return { ...stored, privateKey: null, passphrase: null, clearPassphrase: false };
+  }
 };
 
 const defaultPorts: Record<string, string> = { 'http:': '80', 'https:': '443', 'ssh:': '22' };
@@ -62,6 +84,25 @@ const repositoryOrigin = (gitRepository: string): string | null => {
   }
 };
 
+const storedCredentialsKept = (
+  eggRepository: z.infer<typeof adminEggRepositorySchema> | undefined,
+  values: EggRepositoryFormValues,
+): boolean =>
+  !!eggRepository &&
+  eggRepository.credentials.type === values.credentials?.type &&
+  repositoryOrigin(values.gitRepository) === repositoryOrigin(eggRepository.gitRepository);
+
+export const eggRepositoryFormSchema = (eggRepository?: z.infer<typeof adminEggRepositorySchema>) =>
+  adminEggRepositoryUpdateSchema.unwrap().superRefine((values, ctx) => {
+    if (storedCredentialsKept(eggRepository, values)) return;
+
+    if (values.credentials?.type === 'password' && !values.credentials.password) {
+      ctx.addIssue({ code: 'custom', path: ['credentials', 'password'], message: 'Required' });
+    } else if (values.credentials?.type === 'private_key' && !values.credentials.privateKey) {
+      ctx.addIssue({ code: 'custom', path: ['credentials', 'privateKey'], message: 'Required' });
+    }
+  });
+
 export const eggRepositoryEmptyFormValues: EggRepositoryFormValues = {
   name: '',
   description: null,
@@ -84,19 +125,51 @@ export const eggRepositoryToFormValues = (
   autoSync: eggRepository.autoSync,
 });
 
+export const eggRepositoryFormValuesToPayload = (values: EggRepositoryFormValues): EggRepositoryFormValues => {
+  if (values.credentials?.type !== 'private_key') {
+    return values;
+  }
+
+  const { clearPassphrase, ...credentials } = values.credentials;
+  return {
+    ...values,
+    credentials: { ...credentials, passphrase: secretPatch(credentials.passphrase, clearPassphrase) },
+  };
+};
+
 export function useEggRepositoryFormFields(
   contextEggRepository?: z.infer<typeof adminEggRepositorySchema>,
 ): FieldDef<EggRepositoryFormValues>[] {
   const { t } = useTranslations();
   const canReadNests = useAdminCan('nests.read');
 
+  const storedSshHostKey = contextEggRepository?.sshHostKey ?? null;
+  const originChanged = (gitRepository: string) =>
+    !!contextEggRepository && repositoryOrigin(gitRepository) !== repositoryOrigin(contextEggRepository.gitRepository);
+
   return [
     { type: 'text', name: 'name', label: t('common.form.name', {}), required: true },
     {
-      type: 'text',
+      type: 'custom',
       name: 'gitRepository',
-      label: t('pages.admin.eggRepositories.tabs.general.page.form.gitRepository', {}),
-      required: true,
+      render: (f) => (
+        <TextInput
+          withAsterisk
+          label={t('pages.admin.eggRepositories.tabs.general.page.form.gitRepository', {})}
+          {...f.getInputProps('gitRepository')}
+          onChange={(e) => {
+            const gitRepository = e.target.value;
+            f.setFieldValue('gitRepository', gitRepository);
+
+            if (!storedSshHostKey) return;
+            if (!originChanged(gitRepository)) {
+              if (!f.values.sshHostKey) f.setFieldValue('sshHostKey', storedSshHostKey);
+            } else if (!originChanged(f.values.gitRepository) && f.values.sshHostKey === storedSshHostKey) {
+              f.setFieldValue('sshHostKey', null);
+            }
+          }}
+        />
+      ),
     },
     {
       type: 'custom',
@@ -106,11 +179,7 @@ export function useEggRepositoryFormFields(
         repositoryOrigin(f.values.gitRepository)?.startsWith('ssh://') ? (
           <SshHostKey
             gitRepository={f.values.gitRepository}
-            originChanged={
-              !!contextEggRepository?.sshHostKey &&
-              f.values.sshHostKey === contextEggRepository.sshHostKey &&
-              repositoryOrigin(f.values.gitRepository) !== repositoryOrigin(contextEggRepository.gitRepository)
-            }
+            originChanged={!!storedSshHostKey && !f.values.sshHostKey && originChanged(f.values.gitRepository)}
             value={f.values.sshHostKey}
             onChange={(sshHostKey) => f.setFieldValue('sshHostKey', sshHostKey)}
           />
@@ -148,6 +217,7 @@ export function useEggRepositoryFormFields(
       colSpan: 'full',
       render: (f) => {
         const origin = repositoryOrigin(f.values.gitRepository);
+        const secretKept = storedCredentialsKept(contextEggRepository, f.values);
 
         return (
           <>
@@ -166,7 +236,10 @@ export function useEggRepositoryFormFields(
               onToggle={(enabled) =>
                 f.setValues({
                   credentials: enabled
-                    ? (contextEggRepository?.credentials ?? adminEggRepositoryCredentialsDefaults.none)
+                    ? credentialsForType(
+                        contextEggRepository?.credentials.type ?? 'none',
+                        contextEggRepository?.credentials,
+                      )
                     : undefined,
                 })
               }
@@ -181,7 +254,10 @@ export function useEggRepositoryFormFields(
                 onChange={(value) => {
                   if (value && value !== f.values.credentials?.type) {
                     f.setValues({
-                      credentials: adminEggRepositoryCredentialsDefaults[value as AdminEggRepositoryCredentialType],
+                      credentials: credentialsForType(
+                        value as AdminEggRepositoryCredentialType,
+                        contextEggRepository?.credentials,
+                      ),
                     });
                   }
                 }}
@@ -191,16 +267,23 @@ export function useEggRepositoryFormFields(
                 <CredentialPassword
                   form={
                     f as UseFormReturnType<{
-                      credentials: z.infer<typeof adminEggRepositoryCredentialsPasswordSchema>;
+                      credentials: z.infer<typeof adminEggRepositoryCredentialsPasswordUpdateSchema>;
                     }>
                   }
+                  secretKept={secretKept}
                 />
               ) : f.values.credentials?.type === 'private_key' ? (
                 <CredentialPrivateKey
                   form={
                     f as UseFormReturnType<{
-                      credentials: z.infer<typeof adminEggRepositoryCredentialsPrivateKeySchema>;
+                      credentials: z.infer<typeof adminEggRepositoryCredentialsPrivateKeyUpdateSchema>;
                     }>
+                  }
+                  secretKept={secretKept}
+                  passphraseKept={
+                    secretKept &&
+                    contextEggRepository?.credentials.type === 'private_key' &&
+                    !!contextEggRepository.credentials.passphrase
                   }
                 />
               ) : null}

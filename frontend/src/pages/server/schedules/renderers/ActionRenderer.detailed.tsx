@@ -2,7 +2,9 @@ import { z } from 'zod';
 import Stack from '@/elements/layout/Stack.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import Text from '@/elements/typography/Text.tsx';
+import { patchFormatLabelMapping } from '@/lib/enums.ts';
 import { formatMilliseconds } from '@/lib/format/time.ts';
+import { patchFormat } from '@/lib/schemas/server/files.ts';
 import { serverScheduleStepActionSchema } from '@/lib/schemas/server/schedules.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import ScheduleDynamicParameterRenderer from '../renderers/ScheduleDynamicParameterRenderer.tsx';
@@ -321,7 +323,7 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
             })}
           </Text>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.createDirectory.renderer.detail.root', {
+            {tReact('pages.server.schedules.steps.renderer.detail.root', {
               root: <ScheduleDynamicParameterRenderer value={action.root} />,
             })}
           </Text>
@@ -332,7 +334,7 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
       return (
         <Stack gap='xs'>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.writeFile.renderer.detail.file', {
+            {tReact('pages.server.schedules.steps.renderer.detail.file', {
               file: <ScheduleDynamicParameterRenderer value={action.file} />,
             })}
           </Text>
@@ -365,12 +367,12 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
       return (
         <Stack gap='xs'>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.deleteFiles.renderer.detail.root', {
+            {tReact('pages.server.schedules.steps.renderer.detail.root', {
               root: <ScheduleDynamicParameterRenderer value={action.root} />,
             })}
           </Text>
           <Text size='xs' c='dimmed'>
-            {t('pages.server.schedules.steps.deleteFiles.renderer.detail.files', { files: action.files.join(', ') })}
+            {t('pages.server.schedules.steps.renderer.detail.files', { files: action.files.join(', ') })}
           </Text>
           <Text size='xs' c='dimmed'>
             {t('pages.server.schedules.steps.deleteFiles.renderer.detail.trash', { value: yesNo(action.trash) })}
@@ -382,12 +384,12 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
       return (
         <Stack gap='xs'>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.renameFiles.renderer.detail.root', {
+            {tReact('pages.server.schedules.steps.renderer.detail.root', {
               root: <ScheduleDynamicParameterRenderer value={action.root} />,
             })}
           </Text>
           <Text size='xs' c='dimmed'>
-            {t('pages.server.schedules.steps.renameFiles.renderer.detail.files', {
+            {t('pages.server.schedules.steps.renderer.detail.files', {
               files: tItem('file', action.files.length),
             })}
           </Text>
@@ -403,12 +405,12 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
             })}
           </Text>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.compressFiles.renderer.detail.root', {
+            {tReact('pages.server.schedules.steps.renderer.detail.root', {
               root: <ScheduleDynamicParameterRenderer value={action.root} />,
             })}
           </Text>
           <Text size='xs' c='dimmed'>
-            {t('pages.server.schedules.steps.compressFiles.renderer.detail.files', {
+            {t('pages.server.schedules.steps.renderer.detail.files', {
               files: tItem('file', action.files.length),
             })}
           </Text>
@@ -425,16 +427,44 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
       return (
         <Stack gap='xs'>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.decompressFile.renderer.detail.file', {
+            {tReact('pages.server.schedules.steps.renderer.detail.file', {
               file: <ScheduleDynamicParameterRenderer value={action.file} />,
             })}
           </Text>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.decompressFile.renderer.detail.root', {
+            {tReact('pages.server.schedules.steps.renderer.detail.root', {
               root: <ScheduleDynamicParameterRenderer value={action.root} />,
             })}
           </Text>
           <ForegroundText foreground={action.foreground} />
+          <IgnoreFailureText ignoreFailure={action.ignoreFailure} />
+        </Stack>
+      );
+    case 'patch_files':
+      return (
+        <Stack gap='xs'>
+          <Text size='sm'>
+            {tReact('pages.server.schedules.steps.patchFiles.renderer.detail.patch', {
+              patch: <ScheduleDynamicParameterRenderer value={action.patch} />,
+            })}
+          </Text>
+          <Text size='sm'>
+            {tReact('pages.server.schedules.steps.renderer.detail.root', {
+              root: <ScheduleDynamicParameterRenderer value={action.root} />,
+            })}
+          </Text>
+          {action.file && (
+            <Text size='sm'>
+              {tReact('pages.server.schedules.steps.renderer.detail.file', {
+                file: <ScheduleDynamicParameterRenderer value={action.file} />,
+              })}
+            </Text>
+          )}
+          <Text size='xs' c='dimmed'>
+            {t('pages.server.schedules.steps.patchFiles.renderer.detail.format', {
+              format: patchFormatLabelMapping[action.format as z.infer<typeof patchFormat>],
+            })}
+          </Text>
           <IgnoreFailureText ignoreFailure={action.ignoreFailure} />
         </Stack>
       );
@@ -447,7 +477,7 @@ export function renderDetailed(action: Action, { t, tReact, tItem }: Translation
             })}
           </Text>
           <Text size='sm'>
-            {tReact('pages.server.schedules.steps.pullFile.renderer.detail.root', {
+            {tReact('pages.server.schedules.steps.renderer.detail.root', {
               root: <ScheduleDynamicParameterRenderer value={action.root} />,
             })}
           </Text>

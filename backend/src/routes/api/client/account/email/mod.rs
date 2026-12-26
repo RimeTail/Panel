@@ -15,6 +15,7 @@ mod put {
             user_activity::GetUserActivityLogger,
             user_email_verification::UserEmailVerification,
             user_password_reset::UserPasswordReset,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -22,12 +23,9 @@ mod put {
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
-        #[garde(email)]
+        #[garde(email, custom(shared::utils::validate_not_internal_email))]
         #[schema(format = "email")]
         email: compact_str::CompactString,
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: compact_str::CompactString,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -64,19 +62,16 @@ mod put {
                 .ok();
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         tokio::spawn(async move {
             if user.email != data.email {
                 let settings = state.settings.get().await?;
-                let require_verification = user.require_email_verification(&settings);
+                let require_verification = user.require_email_verification(&settings)
+                    || (settings.app.email_verification_required_for_credentials
+                        && !matches!(settings.mail_mode, shared::settings::MailMode::None));
                 drop(settings);
 
                 if require_verification {

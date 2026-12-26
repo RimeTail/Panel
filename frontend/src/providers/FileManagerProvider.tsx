@@ -1,8 +1,8 @@
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useStore } from 'zustand';
-import { getEmptyPaginationSet, httpErrorToHuman } from '@/api/axios.ts';
+import { getEmptyPaginationSet, getHttpStatus, httpErrorToHuman } from '@/api/axios.ts';
 import getBackup from '@/api/server/backups/getBackup.ts';
 import loadDirectory, { DirectoryResponse } from '@/api/server/files/loadDirectory.ts';
 import getTrashEntry from '@/api/server/files/trash/getTrashEntry.ts';
@@ -11,6 +11,7 @@ import { virtualRootOf } from '@/lib/files/virtualRoot.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { useUploader } from '@/plugins/import/useUploader.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import {
   bridgeFileManagerUserSettings,
@@ -23,7 +24,7 @@ import { UploadDestination } from '@/stores/uploads.ts';
 
 const FileManagerProvider = ({ children }: { children: ReactNode }) => {
   const [searchParams, _] = useSearchParams();
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const server = useServerStore((state) => state.server);
   const { addToast } = useToast();
   const queryClient = useQueryClient();
@@ -54,6 +55,7 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
     isFetching,
     isPlaceholderData,
     isFetchingNextPage,
+    isFetchNextPageError,
     hasNextPage,
     fetchNextPage,
   } = useInfiniteQuery({
@@ -107,7 +109,7 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
   });
 
   useEffect(() => {
-    if (browsingBackupError) {
+    if (browsingBackupError && getHttpStatus(browsingBackupError) !== 404) {
       addToast(httpErrorToHuman(browsingBackupError), 'error');
     }
   }, [browsingBackupError]);
@@ -120,13 +122,13 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
   });
 
   useEffect(() => {
-    if (browsingTrashEntryError) {
+    if (browsingTrashEntryError && getHttpStatus(browsingTrashEntryError) !== 404) {
       addToast(httpErrorToHuman(browsingTrashEntryError), 'error');
     }
   }, [browsingTrashEntryError]);
 
   useEffect(() => {
-    if (directoryError) {
+    if (directoryError && getHttpStatus(directoryError) !== 404) {
       addToast(httpErrorToHuman(directoryError), 'error');
     }
   }, [directoryError]);
@@ -168,11 +170,12 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
     store.setState({
       hasNextPage: !!hasNextPage,
       isFetchingNextPage,
+      isFetchNextPageError,
       fetchNextPage: () => {
         fetchNextPage().catch((e) => console.error(e));
       },
     });
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   useEffect(() => {
     store.setState({ fileUploader });
@@ -194,6 +197,7 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
         store.setState({
           browsingEntries: getEmptyPaginationSet(),
           browsingError: httpErrorToHuman(directoryError),
+          browsingErrorStatus: getHttpStatus(directoryError),
         });
       }
       return;
@@ -202,6 +206,7 @@ const FileManagerProvider = ({ children }: { children: ReactNode }) => {
     store.setState({
       browsingEntries: data.entries,
       browsingError: null,
+      browsingErrorStatus: null,
       browsingPrimaryFilesystem: data.isFilesystemPrimary,
       browsingWritableDirectory: data.isFilesystemWritable,
       browsingFastDirectory: data.isFilesystemFast,

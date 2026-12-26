@@ -95,7 +95,8 @@ export default function NodeInitialSetupSection({
                 value={apiPort}
                 min={1}
                 max={65535}
-                onChange={(value) => setApiPort(Number(value) || WINGS_DEFAULT_PORT)}
+                restoreOnEmptyBlur
+                onChange={(value) => value !== '' && setApiPort(Number(value) || WINGS_DEFAULT_PORT)}
               />
               <NumberInput
                 name='sftp_port'
@@ -104,7 +105,8 @@ export default function NodeInitialSetupSection({
                 value={sftpPort}
                 min={1}
                 max={65535}
-                onChange={(value) => setSftpPort(Number(value) || node.sftpPort)}
+                restoreOnEmptyBlur
+                onChange={(value) => value !== '' && setSftpPort(Number(value) || node.sftpPort)}
               />
             </div>
             {portMismatch && (
@@ -160,7 +162,7 @@ export default function NodeInitialSetupSection({
                 disabled={!nodeToken}
                 leftSection={<FontAwesomeIcon icon={faCheck} />}
               >
-                {t('pages.admin.nodes.tabs.configuration.page.button.verify', {})}
+                {t('common.button.verifyConnection', {})}
               </Button>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4 w-full'>
                 <VerifyStatusAlert

@@ -27,10 +27,14 @@ pub struct AppSettingsRatelimits {
 
     pub client: RatelimitConfiguration,
     pub client_account_email_resend_verification: RatelimitConfiguration,
+    pub client_account_reauthentication: RatelimitConfiguration,
+    pub client_account_reauthentication_email: RatelimitConfiguration,
+    pub client_account_reauthentication_security_key: RatelimitConfiguration,
     pub client_servers_backups_create: RatelimitConfiguration,
     pub client_servers_files_pull: RatelimitConfiguration,
     pub client_servers_files_pull_query: RatelimitConfiguration,
     pub client_servers_subusers_create: RatelimitConfiguration,
+    pub client_teams_members_create: RatelimitConfiguration,
 
     pub remote: RatelimitConfiguration,
     pub remote_sftp_auth: RatelimitConfiguration,
@@ -75,6 +79,18 @@ impl SettingsSerializeExt for AppSettingsRatelimits {
                 &self.client_account_email_resend_verification,
             )?
             .write_serde_setting(
+                "client_account_reauthentication",
+                &self.client_account_reauthentication,
+            )?
+            .write_serde_setting(
+                "client_account_reauthentication_email",
+                &self.client_account_reauthentication_email,
+            )?
+            .write_serde_setting(
+                "client_account_reauthentication_security_key",
+                &self.client_account_reauthentication_security_key,
+            )?
+            .write_serde_setting(
                 "client_servers_backups_create",
                 &self.client_servers_backups_create,
             )?
@@ -87,11 +103,109 @@ impl SettingsSerializeExt for AppSettingsRatelimits {
                 "client_servers_subusers_create",
                 &self.client_servers_subusers_create,
             )?
+            .write_serde_setting(
+                "client_teams_members_create",
+                &self.client_teams_members_create,
+            )?
             .write_serde_setting("remote", &self.remote)?
             .write_serde_setting("remote_sftp_auth", &self.remote_sftp_auth)?
             .write_serde_setting("remote_enroll", &self.remote_enroll)?
             .write_serde_setting("exempt_ips", &self.exempt_ips)?
             .write_serde_setting("exempt_api_keys", &self.exempt_api_keys)?)
+    }
+}
+
+impl AppSettingsRatelimits {
+    #[cfg(test)]
+    pub fn mock() -> Self {
+        Self {
+            auth_register: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 3600,
+            },
+            auth_login: RatelimitConfiguration {
+                hits: 20,
+                window_seconds: 300,
+            },
+            auth_login_checkpoint: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 300,
+            },
+            auth_login_checkpoint_email: RatelimitConfiguration {
+                hits: 5,
+                window_seconds: 900,
+            },
+            auth_login_security_key: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 300,
+            },
+            auth_password_forgot: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 3600,
+            },
+            auth_password_reset: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 300,
+            },
+            auth_email_verification: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 3600,
+            },
+            client: RatelimitConfiguration {
+                hits: 360,
+                window_seconds: 30,
+            },
+            client_account_email_resend_verification: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 3600,
+            },
+            client_account_reauthentication: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 300,
+            },
+            client_account_reauthentication_email: RatelimitConfiguration {
+                hits: 5,
+                window_seconds: 900,
+            },
+            client_account_reauthentication_security_key: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 300,
+            },
+            client_servers_backups_create: RatelimitConfiguration {
+                hits: 4,
+                window_seconds: 300,
+            },
+            client_servers_files_pull: RatelimitConfiguration {
+                hits: 5,
+                window_seconds: 60,
+            },
+            client_servers_files_pull_query: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 60,
+            },
+            client_servers_subusers_create: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 3600,
+            },
+            client_teams_members_create: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 3600,
+            },
+            remote: RatelimitConfiguration {
+                hits: 720,
+                window_seconds: 30,
+            },
+            remote_sftp_auth: RatelimitConfiguration {
+                hits: 60,
+                window_seconds: 30,
+            },
+            remote_enroll: RatelimitConfiguration {
+                hits: 10,
+                window_seconds: 60,
+            },
+            exempt_ips: Default::default(),
+            exempt_api_keys: Default::default(),
+        }
     }
 }
 
@@ -164,6 +278,24 @@ impl SettingsDeserializeExt for AppSettingsRatelimitsDeserializer {
                     hits: 10,
                     window_seconds: 3600,
                 }),
+            client_account_reauthentication: deserializer
+                .read_serde_setting("client_account_reauthentication")
+                .unwrap_or(RatelimitConfiguration {
+                    hits: 10,
+                    window_seconds: 300,
+                }),
+            client_account_reauthentication_email: deserializer
+                .read_serde_setting("client_account_reauthentication_email")
+                .unwrap_or(RatelimitConfiguration {
+                    hits: 5,
+                    window_seconds: 900,
+                }),
+            client_account_reauthentication_security_key: deserializer
+                .read_serde_setting("client_account_reauthentication_security_key")
+                .unwrap_or(RatelimitConfiguration {
+                    hits: 10,
+                    window_seconds: 300,
+                }),
             client_servers_backups_create: deserializer
                 .read_serde_setting("client_servers_backups_create")
                 .unwrap_or(RatelimitConfiguration {
@@ -184,6 +316,12 @@ impl SettingsDeserializeExt for AppSettingsRatelimitsDeserializer {
                 }),
             client_servers_subusers_create: deserializer
                 .read_serde_setting("client_servers_subusers_create")
+                .unwrap_or(RatelimitConfiguration {
+                    hits: 10,
+                    window_seconds: 3600,
+                }),
+            client_teams_members_create: deserializer
+                .read_serde_setting("client_teams_members_create")
                 .unwrap_or(RatelimitConfiguration {
                     hits: 10,
                     window_seconds: 3600,

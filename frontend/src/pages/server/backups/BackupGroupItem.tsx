@@ -57,7 +57,7 @@ export default function BackupGroupItem({
   const [backups, setBackups] = useState(getEmptyPaginationSet<z.infer<typeof serverBackupSchema>>());
   const [openModal, setOpenModal] = useState<'createBackup' | 'edit' | 'delete' | null>(null);
 
-  const { data, loading, search, setSearch, setPage } = useSearchablePaginatedTable({
+  const { data, loading, error, search, setSearch, setPage } = useSearchablePaginatedTable({
     queryKey: [...queryKeys.server(server.uuid).backups.groups.detail(group.uuid)],
     fetcher: (page, search) => getBackupGroupBackups(server.uuid, group.uuid, page, search),
     setStoreData: setBackups,
@@ -89,10 +89,10 @@ export default function BackupGroupItem({
   const createGate = useBackupCreateGate(canCreateBackup && backups.total === 0);
   const createDisabled = !createGate.countKnown || createGate.blocked;
   const createTooltip = createGate.blocked
-    ? t('pages.server.backups.tooltip.limitReached', { max: server.featureLimits.backups })
+    ? t('common.tooltip.limitReached.server', { items: tItem('backup', server.featureLimits.backups) })
     : createGate.atLimit && createGate.expendable
       ? t('pages.server.backups.tooltip.evicts', {
-          max: server.featureLimits.backups,
+          items: tItem('backup', server.featureLimits.backups),
           name: createGate.expendable.name,
         })
       : '';
@@ -219,7 +219,7 @@ export default function BackupGroupItem({
 
         {backups.total > backups.perPage && (
           <div className='px-3 py-2 border-t border-(--mantine-color-default-border)'>
-            <Pagination data={backups} onPageSelect={setPage} />
+            <Pagination data={backups} error={error} onPageSelect={setPage} />
           </div>
         )}
       </BackupGroupCard>

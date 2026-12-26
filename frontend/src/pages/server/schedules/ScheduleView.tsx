@@ -9,8 +9,8 @@ import {
   faPlayCircle,
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import isEqual from 'fast-deep-equal';
 import { useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
@@ -36,12 +36,14 @@ import Title from '@/elements/typography/Title.tsx';
 import { serverScheduleConditionSchema } from '@/lib/schemas/server/schedules.ts';
 import { useBlocker } from '@/plugins/useBlocker.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { trackActivity } from '@/stores/activity.ts';
 import { useServerStore, useServerStoreApi } from '@/stores/server.ts';
 import ScheduleConditionBuilder from './forms/ScheduleConditionBuilder.tsx';
 import ScheduleCreateOrUpdateModal from './modals/ScheduleCreateOrUpdateModal.tsx';
+import ConditionRenderer from './renderers/ConditionRenderer.tsx';
 import DetailCard from './renderers/DetailCard.tsx';
 import TriggerCard from './renderers/TriggerCard.tsx';
 import StepCard from './StepCard.tsx';
@@ -50,7 +52,7 @@ import { analyzeScheduleVariables } from './variableAnalysis.ts';
 import VariableIssueList from './VariableIssueList.tsx';
 
 export default function ScheduleView() {
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const { t } = useTranslations();
   const { addToast } = useToast();
   const { server, schedule, setSchedule, runningScheduleSteps, scheduleSteps, setScheduleSteps } = useServerStore(
@@ -66,17 +68,11 @@ export default function ScheduleView() {
 
   const serverStoreApi = useServerStoreApi();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [date, setDate] = useState(new Date());
   const [loading, setLoading] = useState(false);
   const [conditionDraft, setConditionDraft] = useState<z.infer<typeof serverScheduleConditionSchema> | null>(null);
   const conditionsDirty = conditionDraft !== null;
   const canUpdate = useServerCan('schedules.update');
   const blocker = useBlocker(conditionsDirty);
-
-  useEffect(() => {
-    const interval = setInterval(() => setDate(new Date()), 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -301,7 +297,14 @@ export default function ScheduleView() {
               {t('pages.server.schedules.view.sections.preConditions', {})}
             </Title>
 
-            <ScheduleConditionBuilder condition={condition} onChange={setConditionDraft} />
+            {canUpdate ? (
+              <ScheduleConditionBuilder
+                condition={condition}
+                onChange={(next) => setConditionDraft(isEqual(next, schedule.condition) ? null : next)}
+              />
+            ) : (
+              <ConditionRenderer condition={condition} />
+            )}
 
             {variableIssues.condition.length > 0 && (
               <Alert icon={faExclamationTriangle} color='yellow' mt='md'>
@@ -346,7 +349,7 @@ export default function ScheduleView() {
             ) : (
               <Stack gap='md'>
                 {schedule.triggers.map((trigger, index) => (
-                  <TriggerCard key={index} date={date} timezone={server.timezone || 'UTC'} trigger={trigger} />
+                  <TriggerCard key={index} timezone={server.timezone || 'UTC'} trigger={trigger} />
                 ))}
               </Stack>
             )}

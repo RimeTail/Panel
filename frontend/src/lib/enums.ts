@@ -1,6 +1,7 @@
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { faDocker } from '@fortawesome/free-brands-svg-icons';
 import {
+  faBandage,
   faBoxArchive,
   faBriefcase,
   faBullhorn,
@@ -83,7 +84,7 @@ import {
 import { serverBackupKind } from '@/lib/schemas/server/backups.ts';
 import { serverDatabaseInstanceUserPermission } from '@/lib/schemas/server/databaseInstances.ts';
 import { serverDatabaseFilterOperator } from '@/lib/schemas/server/databases.ts';
-import { archiveFormat, compressionLevel, fingerprintAlgorithm } from '@/lib/schemas/server/files.ts';
+import { archiveFormat, compressionLevel, fingerprintAlgorithm, patchFormat } from '@/lib/schemas/server/files.ts';
 import { serverFirewallRuleAction } from '@/lib/schemas/server/firewall.ts';
 import {
   serverScheduleComparator,
@@ -94,8 +95,10 @@ import {
 } from '@/lib/schemas/server/schedules.ts';
 import { serverBackupStatus, serverPowerAction, serverPowerState } from '@/lib/schemas/server/server.ts';
 import { publicSettingsCaptchaProviderSchema } from '@/lib/schemas/settings.ts';
+import { twoFactorMethod, userToastPosition } from '@/lib/schemas/user.ts';
 import { UserCommandSnippetMatcher } from '@/lib/schemas/user/commandSnippets.ts';
 import { userSshKeyProvider } from '@/lib/schemas/user/sshKeys.ts';
+import { userTeamMemberManagement } from '@/lib/schemas/user/teams.ts';
 import { getTranslations } from '@/providers/TranslationProvider.tsx';
 import { adminDatabaseCredentialsSchema } from './schemas/admin/databaseHosts.ts';
 import { adminEggRepositoryCredentialsSchema } from './schemas/admin/eggRepositories.ts';
@@ -256,6 +259,11 @@ export const archiveFormatLabelMapping: Record<z.infer<typeof archiveFormat>, st
   seven_zip: '.7z',
 };
 
+export const patchFormatLabelMapping: Record<z.infer<typeof patchFormat>, string> = {
+  git: 'Git Diff',
+  bsdiff: 'bsdiff',
+};
+
 export const transferArchiveFormatLabelMapping: Record<z.infer<typeof transferArchiveFormat>, string> = {
   tar: '.tar',
   tar_gz: '.tar.gz',
@@ -354,9 +362,9 @@ export const eggConfigurationDeploymentTypeLabelMapping: Record<
 export const eggConfigurationMatcherLabelMapping: Record<AdminEggConfigurationMatcher['type'], () => string> = {
   never: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.never', {}),
   all: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.all', {}),
-  and: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.and', {}),
-  or: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.or', {}),
-  not: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.not', {}),
+  and: () => getTranslations().t('common.enum.matcherType.and', {}),
+  or: () => getTranslations().t('common.enum.matcherType.or', {}),
+  not: () => getTranslations().t('common.enum.matcherType.not', {}),
   eggs: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.eggs', {}),
   nests: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.nests', {}),
   nodes: () => getTranslations().t('pages.admin.eggConfigurations.tabs.general.page.enum.matcherType.nodes', {}),
@@ -387,9 +395,9 @@ export function eggConfigurationMatcherSummary(matcher: AdminEggConfigurationMat
 export const commandSnippetMatcherLabelMapping: Record<UserCommandSnippetMatcher['type'], () => string> = {
   never: () => getTranslations().t('pages.account.commandSnippets.enum.matcherType.never', {}),
   all: () => getTranslations().t('pages.account.commandSnippets.enum.matcherType.all', {}),
-  and: () => getTranslations().t('pages.account.commandSnippets.enum.matcherType.and', {}),
-  or: () => getTranslations().t('pages.account.commandSnippets.enum.matcherType.or', {}),
-  not: () => getTranslations().t('pages.account.commandSnippets.enum.matcherType.not', {}),
+  and: () => getTranslations().t('common.enum.matcherType.and', {}),
+  or: () => getTranslations().t('common.enum.matcherType.or', {}),
+  not: () => getTranslations().t('common.enum.matcherType.not', {}),
   eggs: () => getTranslations().t('pages.account.commandSnippets.enum.matcherType.eggs', {}),
 };
 
@@ -407,12 +415,17 @@ export function commandSnippetMatcherSummary(matcher: UserCommandSnippetMatcher)
   }
 }
 
+export const teamMemberManagementLabelMapping: Record<z.infer<typeof userTeamMemberManagement>, () => string> = {
+  members: () => getTranslations().t('pages.account.teams.enum.management.members', {}),
+  presets: () => getTranslations().t('pages.account.teams.enum.management.presets', {}),
+};
+
 export const oauthProviderMappingMatcherLabelMapping: Record<AdminOAuthProviderMappingMatcher['type'], () => string> = {
   none: () => getTranslations().t('pages.admin.oAuthProviders.tabs.mappings.page.enum.matcherType.none', {}),
   never: () => getTranslations().t('pages.admin.oAuthProviders.tabs.mappings.page.enum.matcherType.never', {}),
-  and: () => getTranslations().t('pages.admin.oAuthProviders.tabs.mappings.page.enum.matcherType.and', {}),
-  or: () => getTranslations().t('pages.admin.oAuthProviders.tabs.mappings.page.enum.matcherType.or', {}),
-  not: () => getTranslations().t('pages.admin.oAuthProviders.tabs.mappings.page.enum.matcherType.not', {}),
+  and: () => getTranslations().t('common.enum.matcherType.and', {}),
+  or: () => getTranslations().t('common.enum.matcherType.or', {}),
+  not: () => getTranslations().t('common.enum.matcherType.not', {}),
   scopes: () => getTranslations().t('pages.admin.oAuthProviders.tabs.mappings.page.enum.matcherType.scopes', {}),
   field_exists: () =>
     getTranslations().t('pages.admin.oAuthProviders.tabs.mappings.page.enum.matcherType.fieldExists', {}),
@@ -630,6 +643,7 @@ export const scheduleStepLabelMapping: Record<z.infer<typeof serverScheduleStepA
   rename_files: () => getTranslations().t('pages.server.schedules.steps.renameFiles.title', {}),
   compress_files: () => getTranslations().t('pages.server.schedules.steps.compressFiles.title', {}),
   decompress_file: () => getTranslations().t('pages.server.schedules.steps.decompressFile.title', {}),
+  patch_files: () => getTranslations().t('pages.server.schedules.steps.patchFiles.title', {}),
   pull_file: () => getTranslations().t('pages.server.schedules.steps.pullFile.title', {}),
   update_startup_variable: () => getTranslations().t('pages.server.schedules.steps.updateStartupVariable.title', {}),
   update_startup_command: () => getTranslations().t('pages.server.schedules.steps.updateStartupCommand.title', {}),
@@ -680,6 +694,7 @@ export const scheduleStepGroupMapping: Record<
   rename_files: 'files',
   compress_files: 'files',
   decompress_file: 'files',
+  patch_files: 'files',
   pull_file: 'files',
   update_startup_variable: 'startup',
   update_startup_command: 'startup',
@@ -704,6 +719,7 @@ export const scheduleStepSelectionOrder = [
   'create_directory',
   'decompress_file',
   'delete_files',
+  'patch_files',
   'pull_file',
   'rename_files',
   'write_file',
@@ -758,6 +774,7 @@ export const scheduleStepDescriptionMapping: Record<
   rename_files: () => getTranslations().t('pages.server.schedules.steps.renameFiles.description', {}),
   compress_files: () => getTranslations().t('pages.server.schedules.steps.compressFiles.description', {}),
   decompress_file: () => getTranslations().t('pages.server.schedules.steps.decompressFile.description', {}),
+  patch_files: () => getTranslations().t('pages.server.schedules.steps.patchFiles.description', {}),
   pull_file: () => getTranslations().t('pages.server.schedules.steps.pullFile.description', {}),
   update_startup_variable: () =>
     getTranslations().t('pages.server.schedules.steps.updateStartupVariable.description', {}),
@@ -936,6 +953,15 @@ export const scheduleStepDefaultMapping: Record<
     root: '/',
     file: '',
   },
+  patch_files: {
+    type: 'patch_files',
+    ignoreFailure: false,
+    root: '/',
+    format: 'git',
+    patch: '',
+    file: null,
+    strip: 1,
+  },
   pull_file: {
     type: 'pull_file',
     ignoreFailure: false,
@@ -1004,11 +1030,28 @@ export const scheduleStepIconMapping: Record<z.infer<typeof serverScheduleStepAc
   rename_files: faEdit,
   compress_files: faCompress,
   decompress_file: faExpand,
+  patch_files: faBandage,
   pull_file: faDownload,
   update_startup_variable: faGear,
   update_startup_command: faCode,
   update_startup_docker_image: faDocker,
   http_request: faGlobe,
+};
+
+export const twoFactorMethodLabelMapping: Record<z.infer<typeof twoFactorMethod>, () => string> = {
+  totp: () => getTranslations().t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.totp', {}),
+  security_key: () =>
+    getTranslations().t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.securityKey', {}),
+  email: () => getTranslations().t('pages.account.account.containers.twoFactor.enum.twoFactorMethod.email', {}),
+};
+
+export const userToastPositionLabelMapping: Record<z.infer<typeof userToastPosition>, () => string> = {
+  top_left: () => getTranslations().t('common.enum.userToastPosition.topLeft', {}),
+  top_center: () => getTranslations().t('common.enum.userToastPosition.topCenter', {}),
+  top_right: () => getTranslations().t('common.enum.userToastPosition.topRight', {}),
+  bottom_left: () => getTranslations().t('common.enum.userToastPosition.bottomLeft', {}),
+  bottom_center: () => getTranslations().t('common.enum.userToastPosition.bottomCenter', {}),
+  bottom_right: () => getTranslations().t('common.enum.userToastPosition.bottomRight', {}),
 };
 
 export const sshKeyProviderLabelMapping: Record<z.infer<typeof userSshKeyProvider>, string> = {
@@ -1049,6 +1092,7 @@ export const permissionCategoryIconMapping: Record<string, IconDefinition> = {
   'egg-configurations': faCogs,
   'egg-repositories': faDownload,
   'oauth-providers': faFingerprint,
+  'admin-api-keys': faKey,
   nodes: faServer,
   roles: faScroll,
   schedules: faStopwatch,

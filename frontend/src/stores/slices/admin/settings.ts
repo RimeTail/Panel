@@ -41,8 +41,10 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
     emailTwoFactorEnabled: false,
     twoFactorAcceptedMethods: ['totp', 'security_key'],
     emailVerificationRequired: false,
+    emailVerificationRequiredForCredentials: false,
     sessionCookie: '',
     sessionDurationSeconds: 3600,
+    reauthenticationWindowSeconds: 600,
     telemetryEnabled: true,
     registrationEnabled: true,
     passwordLoginEnabled: true,
@@ -95,8 +97,13 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
     maxSshKeyCount: 50,
     maxSettingsCount: 512,
     maxSettingsValueBytes: 16384,
+    maxTeamCount: 10,
+    maxTeamMemberCount: 50,
+    maxTeamPresetCount: 25,
     allowChangingLanguage: true,
     allowChangingAvatar: true,
+    allowCreatingTeams: true,
+    allowDeletingAccount: false,
     routeOrder: null,
   },
   webauthn: {
@@ -110,13 +117,16 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
   activity: {
     adminLogRetentionDays: 180,
     adminLogRetentionCount: null,
-    userLogRetentionDays: 90,
+    userLogRetentionDays: 180,
     userLogRetentionCount: null,
+    teamLogRetentionDays: 180,
+    teamLogRetentionCount: null,
     serverLogRetentionDays: 90,
     serverLogRetentionCount: null,
     serverLogAdminActivity: true,
     serverLogScheduleActivity: true,
     serverHideActivityIps: 'none',
+    teamHideActivityIps: 'none',
   },
   ratelimits: {
     authRegister: {
@@ -159,6 +169,18 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
       hits: 0,
       windowSeconds: 0,
     },
+    clientAccountReauthentication: {
+      hits: 0,
+      windowSeconds: 0,
+    },
+    clientAccountReauthenticationEmail: {
+      hits: 0,
+      windowSeconds: 0,
+    },
+    clientAccountReauthenticationSecurityKey: {
+      hits: 0,
+      windowSeconds: 0,
+    },
     clientServersBackupsCreate: {
       hits: 0,
       windowSeconds: 0,
@@ -172,6 +194,10 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
       windowSeconds: 0,
     },
     clientServersSubusersCreate: {
+      hits: 0,
+      windowSeconds: 0,
+    },
+    clientTeamsMembersCreate: {
       hits: 0,
       windowSeconds: 0,
     },
@@ -189,6 +215,11 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
     },
     exemptIps: [],
     exemptApiKeys: [],
+  },
+  apiDocs: {
+    access: 'everyone',
+    groups: ['auth', 'client', 'admin', 'remote', 'other'],
+    hiddenPaths: [],
   },
   updates: {
     wingsReleaseToken: null,
@@ -210,6 +241,7 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
       webauthn: value.webauthn,
       activity: value.activity,
       ratelimits: value.ratelimits,
+      apiDocs: value.apiDocs,
       updates: value.updates,
     })),
   updateSettings: (value) =>
@@ -224,6 +256,7 @@ export const createSettingsSlice: StateCreator<AdminStore, [], [], SettingsSlice
       ...(value.webauthn ? { webauthn: { ...state.webauthn, ...value.webauthn } } : {}),
       ...(value.activity ? { activity: { ...state.activity, ...value.activity } } : {}),
       ...(value.ratelimits ? { ratelimits: { ...state.ratelimits, ...value.ratelimits } } : {}),
+      ...(value.apiDocs ? { apiDocs: { ...state.apiDocs, ...value.apiDocs } } : {}),
       ...(value.updates ? { updates: { ...state.updates, ...value.updates } } : {}),
     })),
   setUpdateInformation: (value) => set((state) => ({ ...state, updateInformation: value })),

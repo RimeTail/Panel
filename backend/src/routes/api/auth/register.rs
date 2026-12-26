@@ -8,21 +8,25 @@ mod post {
     use shared::{
         ApiError, GetState,
         models::{
-            ByUuid, CreatableModel, user::User, user_email_verification::UserEmailVerification,
-            user_session::UserSession,
+            ByUuid, CreatableModel,
+            user::User,
+            user_email_verification::UserEmailVerification,
+            user_session::{UserSession, UserSessionReauthenticationLevel},
         },
         response::{ApiResponse, ApiResponseResult},
     };
-    use tower_cookies::Cookies;
     use utoipa::ToSchema;
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
-        #[garde(length(chars, min = 3, max = 48), pattern("^[a-zA-Z0-9_]+$"))]
+        #[garde(
+            length(chars, min = 3, max = 48),
+            pattern("^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$")
+        )]
         #[schema(min_length = 3, max_length = 48)]
-        #[schema(pattern = "^[a-zA-Z0-9_]+$")]
+        #[schema(pattern = "^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$")]
         username: compact_str::CompactString,
-        #[garde(email)]
+        #[garde(email, custom(shared::utils::validate_not_internal_email))]
         #[schema(format = "email")]
         email: compact_str::CompactString,
         #[garde(length(chars, min = 1, max = 255))]
@@ -59,7 +63,6 @@ mod post {
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
         headers: axum::http::HeaderMap,
-        cookies: Cookies,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         if let Err(errors) = shared::utils::validate_data(&data) {
@@ -92,7 +95,7 @@ mod post {
                 "auth/register",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 
@@ -184,17 +187,19 @@ mod post {
                     .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                     .unwrap_or("unknown")
                     .into(),
+                reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
             },
         )
         .await?;
 
-        cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+        let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
         ApiResponse::new_serialized(Response {
             user: user
                 .into_api_full_object(&state, &state.storage.retrieve_urls().await?)
                 .await?,
         })
+        .with_cookie(cookie)
         .ok()
     }
 }

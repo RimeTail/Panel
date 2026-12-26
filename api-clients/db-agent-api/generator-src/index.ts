@@ -1,7 +1,7 @@
 import fs from "fs"
 import http from "http"
 import { oas31 } from "openapi3-ts"
-import generateSchemaObject from "@/generate-schema-object"
+import generateSchemaObject, { setSerdeDefaultProperties } from "@/generate-schema-object"
 import { pascalCase, snakeCase } from "change-case"
 import { convertType, renameSchema, setSchemas } from "@/generate-schema-property"
 
@@ -13,6 +13,12 @@ function rustIdent(name: string): string {
 const untypedResponses = new Set([
     'get /api/system/config',
 ])
+
+/** Properties the db-agent only started sending after the schema shipped, so older agents omit them. */
+setSerdeDefaultProperties({
+    SystemStatsMemory: ['available'],
+    SystemStatsDisk: ['available'],
+})
 
 const openapi: oas31.OpenAPIObject = JSON.parse(fs.readFileSync('../openapi.json', 'utf-8'))
 setSchemas(openapi.components?.schemas ?? {})
@@ -42,7 +48,7 @@ const clientOutput = fs.createWriteStream('../src/client.rs', { flags: 'w' })
 clientOutput.write(`// This file is auto-generated from OpenAPI spec. Do not edit manually.
 use super::*;
 use futures_util::TryStreamExt;
-use http_client::{CLIENT, USER_AGENT};
+use http_client::{CLIENT, MAX_MSGPACK_NESTING_DEPTH, USER_AGENT};
 use reqwest::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 use std::{
@@ -170,6 +176,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                     Ok(data) => {
                         let mut de =
                             rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                        de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                         match T::deserialize(&mut de) {
                             Ok(data) => Ok(data),
                             Err(err) => Err(ApiHttpError::MsgpackDecode(err)),
@@ -184,6 +192,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                         Ok(data) => {
                             let mut de =
                                 rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                            de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                             match super::ApiError::deserialize(&mut de) {
                                 Ok(data) => data,
                                 Err(err) => super::ApiError {

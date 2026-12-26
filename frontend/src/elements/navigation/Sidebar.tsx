@@ -21,6 +21,8 @@ import { flushSync } from 'react-dom';
 import { MemoryRouter, matchPath, NavLink, useLocation, useNavigate } from 'react-router';
 import { makeComponentHookable } from 'shared';
 import type { IconLike } from '@/elements/data-display/Icon.tsx';
+import getReauthentication from '@/api/me/account/reauthentication/getReauthentication.ts';
+import ReauthenticationAlert from '@/elements/auth/ReauthenticationAlert.tsx';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import CloseButton from '@/elements/buttons/CloseButton.tsx';
@@ -35,6 +37,7 @@ import { isAdmin } from '@/lib/auth/permissions.ts';
 import { useCustomIcon } from '@/lib/icons.ts';
 import { resolveString } from '@/lib/lazy.ts';
 import { openUrl } from '@/lib/network/url.ts';
+import { queryKeys } from '@/lib/queryKeys.ts';
 import { isNamedRoutePathAccessible } from '@/lib/routes.ts';
 import {
   DEFAULT_THEME_VARIANT,
@@ -45,6 +48,7 @@ import {
 } from '@/lib/themeVariants.ts';
 import { resetAllDeviceOverrides, useDeviceOverrideCount } from '@/lib/userSettings.ts';
 import { useRedactAddresses } from '@/plugins/privacy/useRedactAddresses.ts';
+import { useResource } from '@/plugins/resource/useResource.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { usePendingPathname } from '@/providers/contexts/pendingNavigationContext.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -181,7 +185,7 @@ function Link({ to, end, icon, customIcon, name, title = name, className, active
         onClick: () => {
           closeMobileMenu?.();
           addWindow(
-            title || 'Window',
+            title || t('elements.sidebar.window', {}),
             <MemoryRouter initialEntries={[to]}>
               <RouterRoutes isNormal={false} />
             </MemoryRouter>,
@@ -234,7 +238,11 @@ function Link({ to, end, icon, customIcon, name, title = name, className, active
             return (
               <Button
                 color={isActive ? 'blue' : 'gray'}
-                className={classNames(isActive && 'cursor-default! active', className)}
+                className={classNames(
+                  'transition-colors duration-150',
+                  isActive && 'cursor-default! active',
+                  className,
+                )}
                 variant={isLight && isActive ? 'outline' : 'subtle'}
                 fullWidth
                 styles={{ label: { width: '100%' } }}
@@ -266,6 +274,13 @@ function Footer() {
   const routeOrder = useGlobalStore((state) => state.settings.user?.routeOrder);
 
   const { confirmLogout, logoutModal } = useLogoutConfirmation();
+
+  const { data: reauthentication } = useResource({
+    queryKey: queryKeys.user.reauthentication.all(),
+    queryFn: getReauthentication,
+    enabled: !!user && !impersonating,
+    silent: true,
+  });
 
   const accountRouteDisabled = !isNamedRoutePathAccessible(routeOrder, '/');
 
@@ -317,11 +332,12 @@ function Footer() {
         : variant.schemes[0];
 
     animateThemeChange(event, () => {
-      setThemeVariant(variant.id);
-      setAutoScheme(prefersAuto && !bothSchemes);
+      // scheme first, otherwise the variant briefly resolves to standard under the old scheme
       if (nextScheme !== colorScheme) {
         setColorScheme(nextScheme);
       }
+      setAutoScheme(prefersAuto && !bothSchemes);
+      setThemeVariant(variant.id);
     });
   };
 
@@ -497,6 +513,10 @@ function Footer() {
 
   return (
     <>
+      {!impersonating && reauthentication?.level && reauthentication.expires && (
+        <ReauthenticationAlert level={reauthentication.level} expires={reauthentication.expires} />
+      )}
+
       <ContextMenu items={items}>
         {({ openMenu }) => (
           <Card

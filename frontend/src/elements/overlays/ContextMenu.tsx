@@ -1,6 +1,6 @@
 import { faEllipsis } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Menu, MenuProps } from '@mantine/core';
+import { MantineTransition, Menu, MenuProps } from '@mantine/core';
 import {
   createContext,
   type MouseEvent,
@@ -14,9 +14,11 @@ import {
   useState,
 } from 'react';
 import { ContextMenuRegistry } from 'shared/src/registries/slices/contextMenu';
+import UnstyledButton from '@/elements/buttons/UnstyledButton.tsx';
 import Icon, { type IconLike } from '@/elements/data-display/Icon.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 export interface ContextMenuActionItem {
   type: 'action';
@@ -74,6 +76,12 @@ const itemIcon = (item: ContextMenuActionItem) =>
   item.loading ? <Spinner size={14} /> : item.icon ? <Icon icon={item.icon} /> : undefined;
 
 const SUBMENU_WIDTH = 300;
+
+const MENU_TRANSITION: MantineTransition = {
+  in: { opacity: 1, transform: 'scaleY(1)' },
+  out: { opacity: 0, transform: 'scaleY(0)' },
+  transitionProperty: 'transform, opacity',
+};
 
 function ContextMenuItems({
   items,
@@ -187,10 +195,11 @@ export const ContextMenuProvider = ({ children }: { children: ReactNode }) => {
         disabled={!state.items.some((item) => item.type === 'action' && !item.hidden && item.canAccess !== false)}
         opened={state.visible}
         onClose={hideMenu}
+        classNames={{ dropdown: 'context-menu-dropdown' }}
         styles={{ dropdown: { minWidth: 200 } }}
         withinPortal
         closeOnClickOutside
-        transitionProps={{ transition: 'scale-y', duration: 200 }}
+        transitionProps={{ transition: MENU_TRANSITION, duration: 200 }}
         {...state.menuProps}
       >
         <Menu.Target>
@@ -349,6 +358,7 @@ const ContextMenu = memo(ContextMenuBase) as typeof ContextMenuBase;
 
 const ContextMenuToggle = memo(
   ({ openMenu, items }: { openMenu: (x: number, y: number) => void; items: ContextMenuItem[] }) => {
+    const { t } = useTranslations();
     const loading = useContext(ContextMenuLoadingContext);
 
     if (!items.some((item) => item.type === 'action' && !item.hidden && item.canAccess !== false)) {
@@ -360,10 +370,27 @@ const ContextMenuToggle = memo(
         className='relative cursor-pointer min-w-10 text-center'
         onClick={(e) => {
           e.stopPropagation();
+
+          if (e.detail === 0) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            openMenu(rect.left, rect.bottom);
+            return;
+          }
+
           openMenu(e.clientX, e.clientY);
         }}
       >
-        {loading ? <Spinner size={14} /> : <FontAwesomeIcon icon={faEllipsis} />}
+        <UnstyledButton
+          type='button'
+          c='inherit'
+          aria-label={t('common.table.rowActions', {})}
+          aria-haspopup='menu'
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+          }}
+        >
+          {loading ? <Spinner size={14} /> : <FontAwesomeIcon icon={faEllipsis} />}
+        </UnstyledButton>
       </td>
     );
   },

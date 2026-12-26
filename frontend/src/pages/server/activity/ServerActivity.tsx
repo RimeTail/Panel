@@ -21,15 +21,12 @@ export default function ServerActivity() {
   const [searchParams] = useSearchParams();
   const { filterUserUuid, setFilterUserUuid } = useUserFilter();
   const canReadConsole = useServerCan('control.read-console');
+  const canReadContent = useServerCan('files.read-content');
 
   const {
     data: activities,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).activity.all(filterUserUuid),
     fetcher: (page, search, perPage) => getServerActivity(server.uuid, filterUserUuid, page, search, perPage),
@@ -38,23 +35,18 @@ export default function ServerActivity() {
   return (
     <ServerContentContainer
       title={t('pages.server.activity.title', {})}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={filterUserUuid ? <ClearUserFilterButton onClick={() => setFilterUserUuid(null)} /> : null}
       registry={window.extensionContext.extensionRegistry.pages.server.activity.container}
     >
-      <Table
-        columns={activityColumns()}
-        loading={loading}
-        pagination={activities}
-        onPageSelect={setPage}
-        onPerPageSelect={setPerPage}
-        error={error}
-      >
+      <Table columns={activityColumns()} {...tableProps}>
         {activities?.data.map((activity, index) => {
           const fileWriteData = activity.data as { file?: string; revision_id?: string } | null;
           const diffHref =
-            activity.event === 'server:file.write' && fileWriteData?.file && fileWriteData?.revision_id
+            canReadContent &&
+            activity.event === 'server:file.write' &&
+            fileWriteData?.file &&
+            fileWriteData?.revision_id
               ? `/server/${server.uuidShort}/files/diff?file=${encodeURIComponent(fileWriteData.file)}&revision=${fileWriteData.revision_id}`
               : null;
           const crashData = activity.data as { crash?: number | null } | null;

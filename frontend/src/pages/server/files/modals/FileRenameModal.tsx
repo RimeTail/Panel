@@ -1,13 +1,13 @@
 import { ModalProps } from '@mantine/core';
+import { basename, dirname, join } from 'pathe';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import renameFiles from '@/api/server/files/renameFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { createUndoAction } from '@/lib/files/undoableFileMutation.ts';
 import { serverDirectoryEntrySchema, serverFilesNameSchema } from '@/lib/schemas/server/files.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -18,8 +18,10 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 import { fileManagerUndoScope } from '@/stores/undoHistory.ts';
 
+type DirectoryEntry = z.infer<typeof serverDirectoryEntrySchema>;
+
 type Props = ModalProps & {
-  file: z.infer<typeof serverDirectoryEntrySchema> | null;
+  file: DirectoryEntry | null;
 };
 
 export default function FileRenameModal({ file, ...props }: Props) {
@@ -46,9 +48,19 @@ export default function FileRenameModal({ file, ...props }: Props) {
     onSubmit: async (values) => {
       if (!file) return;
 
-      const oldName = file.name;
+      const relativeDirectory = dirname(file.name);
+      const directory = join(browsingDirectory, relativeDirectory);
+      const oldName = basename(file.name);
       const newName = values.name;
-      const directory = browsingDirectory;
+      const renamedFile = { ...file, name: join(relativeDirectory, newName) };
+
+      const replaceSelected = (from: DirectoryEntry, to: DirectoryEntry) => {
+        const state = store.getState();
+        if (state.browsingDirectory !== browsingDirectory || !state.selectedFiles.has(from)) return;
+
+        removeSelectedFile(from);
+        addSelectedFile(to);
+      };
 
       const { renamed } = await renameFiles({
         uuid: server.uuid,
@@ -69,12 +81,15 @@ export default function FileRenameModal({ file, ...props }: Props) {
       addUndoableToast(
         t('pages.server.files.toast.fileRenamed', {}),
         createUndoAction(
-          () =>
-            renameFiles({
+          async () => {
+            const result = await renameFiles({
               uuid: server.uuid,
               root: directory,
               files: [{ from: newName, to: oldName }],
-            }),
+            });
+            if (result.renamed > 0) replaceSelected(renamedFile, file);
+            return result;
+          },
           (result) => result.renamed,
           {
             addToast,
@@ -86,16 +101,13 @@ export default function FileRenameModal({ file, ...props }: Props) {
         ),
       );
       invalidateFilemanager();
-      if (store.getState().selectedFiles.has(file)) {
-        removeSelectedFile(file);
-        addSelectedFile({ ...file, name: newName });
-      }
+      replaceSelected(file, renamedFile);
     },
   });
 
   useEffect(() => {
     if (file && props.opened) {
-      const values = { name: file.name };
+      const values = { name: basename(file.name) };
 
       form.setValues(values);
       form.resetDirty(values);
@@ -113,14 +125,11 @@ export default function FileRenameModal({ file, ...props }: Props) {
     >
       <TextInput withAsterisk label={t('common.form.fileName', {})} data-autofocus {...form.getInputProps('name')} />
 
-      <ModalFooter>
-        <Button type='submit' loading={loading}>
-          {t('pages.server.files.button.rename', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.files.button.rename', {})}
+        loading={loading}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

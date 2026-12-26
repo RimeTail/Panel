@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { adminServerFeatureLimitsSchema } from '@/lib/schemas/admin/servers.ts';
 import { serverAllocationSchema } from '@/lib/schemas/server/allocations.ts';
 import { serverTrashSettingsSchema } from '@/lib/schemas/server/settings.ts';
+import { userTeamRefSchema } from '@/lib/schemas/user/teams.ts';
 import { eggConfigurationRouteItemSchema } from '../generic.ts';
 
 export const serverStatus = z.enum(['installing', 'install_failed', 'restoring_backup', 'backup_restore_failed']);
@@ -40,6 +41,7 @@ export const serverEggConfigurationSchema = z.looseObject({
   firewallEnabled: z.boolean(),
   privateNetworkEnabled: z.boolean(),
   routeOrder: z.array(eggConfigurationRouteItemSchema).nullable(),
+  backupIgnoredFiles: z.array(z.string()),
 });
 
 export const serverSchema = z.looseObject({
@@ -54,6 +56,7 @@ export const serverSchema = z.looseObject({
   isTransferring: z.boolean(),
   permissions: z.array(z.string()),
   ignoredFiles: z.array(z.string()),
+  team: userTeamRefSchema.nullable(),
   locationUuid: z.string(),
   locationName: z.string(),
   locationFlag: z.string().nullable(),
@@ -107,6 +110,14 @@ export const serverResourceUsageSchema = z.object({
     txBytes: z.number(),
     txPackets: z.number(),
   }),
+  disk: z
+    .object({
+      readBytes: z.number(),
+      readOps: z.number(),
+      writeBytes: z.number(),
+      writeOps: z.number(),
+    })
+    .optional(),
   cpuAbsolute: z.number(),
   cpuLimitAbsolute: z.number(),
   uptime: z.number(),
@@ -130,6 +141,8 @@ export const serverResourceHistoryPointSchema = z.object({
   diskBytes: z.number().nullable(),
   networkRxBytes: z.number().nullable(),
   networkTxBytes: z.number().nullable(),
+  diskReadBytes: z.number().nullable(),
+  diskWriteBytes: z.number().nullable(),
 });
 
 export const serverResourceHistoryLimitsSchema = z.object({

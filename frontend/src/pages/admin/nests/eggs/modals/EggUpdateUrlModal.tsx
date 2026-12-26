@@ -2,11 +2,10 @@ import { ModalProps } from '@mantine/core';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import updateEggUsingUrl from '@/api/admin/nests/eggs/updateEggUsingUrl.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { adminEggSchema } from '@/lib/schemas/admin/eggs.ts';
 import { adminNestSchema } from '@/lib/schemas/admin/nests.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -20,7 +19,7 @@ export default function EggUpdateUrlModal({
 }: ModalProps & {
   nest: z.infer<typeof adminNestSchema>;
   egg: z.infer<typeof adminEggSchema>;
-  onUpdated: () => void;
+  onUpdated: () => void | Promise<void>;
 }) {
   const { t } = useTranslations();
 
@@ -29,7 +28,7 @@ export default function EggUpdateUrlModal({
     onClose: props.onClose,
     onSubmit: async ({ url }) => {
       await updateEggUsingUrl(nest.uuid, egg.uuid, url);
-      onUpdated();
+      await onUpdated();
     },
   });
 
@@ -48,21 +47,19 @@ export default function EggUpdateUrlModal({
       <Stack>
         <TextInput
           withAsterisk
-          label={t('pages.admin.nests.tabs.eggs.page.modal.updateUrl.url', {})}
+          label={t('common.form.url', {})}
           description={t('pages.admin.nests.tabs.eggs.page.modal.updateUrl.urlDescription', {})}
           placeholder='https://example.com/egg.json'
           key={form.key('url')}
           {...form.getInputProps('url')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={form.getValues().url.length < 1}>
-            {t('common.button.update', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.update', {})}
+          loading={loading}
+          disabled={form.getValues().url.length < 1}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

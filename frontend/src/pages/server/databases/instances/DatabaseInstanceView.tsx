@@ -12,8 +12,8 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQueryClient } from '@tanstack/react-query';
 import classNames from 'classnames';
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import getDatabaseInstance from '@/api/server/databases/instances/getDatabaseInstance.ts';
@@ -47,6 +47,7 @@ import {
 import { safeParseFromApi } from '@/lib/serialization/api-transform.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useWebsocket } from '@/plugins/websocket/useWebsocket.ts';
 import { SocketEvent, SocketRequest } from '@/plugins/websocket/useWebsocketEvent.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -80,7 +81,7 @@ function parseJson(value: string | undefined): unknown {
 }
 
 export default function DatabaseInstanceView() {
-  const params = useParams<'id'>();
+  const params = useRouteParams<'id'>();
   const { t } = useTranslations();
   const { addToast } = useToast();
   const navigate = useNavigate();
@@ -205,6 +206,15 @@ export default function DatabaseInstanceView() {
         case SocketEvent.OPERATION_COMPLETED: {
           const { databaseInstance, databaseInstanceOperations } = serverStoreApi.getState();
           const operation = databaseInstanceOperations.get(first);
+
+          if (databaseInstance) {
+            queryClient
+              .invalidateQueries({
+                queryKey: queryKeys.server(server.uuid).databases.instances.databases(databaseInstance.uuid),
+              })
+              .catch(console.error);
+          }
+
           if (!operation) break;
 
           switch (operation.type) {
@@ -218,14 +228,6 @@ export default function DatabaseInstanceView() {
                 'success',
               );
               break;
-          }
-
-          if (databaseInstance) {
-            queryClient
-              .invalidateQueries({
-                queryKey: queryKeys.server(server.uuid).databases.instances.databases(databaseInstance.uuid),
-              })
-              .catch(console.error);
           }
 
           removeDatabaseInstanceOperation(first);
@@ -297,6 +299,8 @@ export default function DatabaseInstanceView() {
     ],
   );
 
+  const connectionLostRef = useRef(false);
+
   const { connected, status, nextRetryMs, reconnectAttempt, send } = useWebsocket({
     path: `/api/client/servers/${server.uuid}/databases/instances/${params.id}/ws`,
     schema: serverDatabaseInstanceWebsocketMessageSchema,
@@ -307,9 +311,23 @@ export default function DatabaseInstanceView() {
       clearDatabaseInstanceLogs();
       send(JSON.stringify({ event: SocketRequest.SEND_STATS, args: [] }));
       send(JSON.stringify({ event: SocketRequest.SEND_STATUS, args: [] }));
-      send(JSON.stringify({ event: SocketRequest.SEND_LOGS, args: [] }));
+      if (canSeeLogs) {
+        send(JSON.stringify({ event: SocketRequest.SEND_LOGS, args: [] }));
+      }
+
+      if (connectionLostRef.current && resource.data) {
+        connectionLostRef.current = false;
+        queryClient
+          .invalidateQueries({
+            queryKey: queryKeys.server(server.uuid).databases.instances.databases(resource.data.uuid),
+          })
+          .catch(console.error);
+      }
     },
-    onClose: () => resetDatabaseInstanceLiveState(),
+    onClose: () => {
+      connectionLostRef.current = true;
+      resetDatabaseInstanceLiveState();
+    },
   });
 
   const onPowerAction = (action: DatabaseInstancePowerAction) => {
@@ -404,7 +422,7 @@ export default function DatabaseInstanceView() {
                   )}
                   {instance.updateAvailable && (
                     <Badge color='yellow' size='lg'>
-                      {t('pages.server.databases.instance.updateAvailable', {})}
+                      {t('common.badge.updateAvailable', {})}
                     </Badge>
                   )}
                   {restoring && (

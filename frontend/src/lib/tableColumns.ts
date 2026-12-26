@@ -413,6 +413,21 @@ export const oauthProviderTableColumns = (): string[] => {
   ];
 };
 
+export const adminApiKeyTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('pages.account.apiKeys.table.columns.key', {}),
+    t('pages.admin.adminApiKeys.table.columns.permissions', {}),
+    t('common.table.columns.status', {}),
+    t('pages.admin.adminApiKeys.table.columns.creator', {}),
+    t('common.table.columns.lastUsed', {}),
+    t('pages.account.apiKeys.table.columns.expires', {}),
+    t('common.table.columns.created', {}),
+    '',
+  ];
+};
+
 export const roleTableColumns = (): string[] => {
   const { t } = getTranslations();
   return [
@@ -502,6 +517,133 @@ export const userTableColumns = (): string[] => {
   ];
 };
 
+export const teamTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.id', {}),
+    t('common.table.columns.name', {}),
+    t('common.table.columns.owner', {}),
+    t('common.table.columns.servers', {}),
+    t('pages.account.teams.table.columns.members', {}),
+    t('common.table.columns.created', {}),
+  ];
+};
+
+export const dashboardTeamTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('common.table.columns.owner', {}),
+    t('pages.account.teams.table.columns.role', {}),
+    t('common.table.columns.servers', {}),
+    t('pages.account.teams.table.columns.members', {}),
+    t('common.table.columns.created', {}),
+    '',
+    '',
+  ];
+};
+
+export const dashboardSshKeyTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('pages.account.sshKeys.table.columns.fingerprint', {}),
+    t('common.table.columns.created', {}),
+    '',
+  ];
+};
+
+export const dashboardSecurityKeyTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('pages.account.securityKeys.table.columns.credentialId', {}),
+    t('common.table.columns.lastUsed', {}),
+    t('common.table.columns.created', {}),
+    '',
+  ];
+};
+
+export const dashboardApiKeyTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('pages.account.apiKeys.table.columns.key', {}),
+    t('pages.account.apiKeys.table.columns.permissions', {}),
+    t('common.table.columns.status', {}),
+    t('common.table.columns.lastUsed', {}),
+    t('pages.account.apiKeys.table.columns.expires', {}),
+    t('common.table.columns.created', {}),
+    '',
+  ];
+};
+
+export const dashboardCommandSnippetTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('pages.account.commandSnippets.table.columns.appliesTo', {}),
+    t('common.table.columns.created', {}),
+    '',
+  ];
+};
+
+export const dashboardOAuthLinkTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('pages.account.oauthLinks.table.columns.providerName', {}),
+    t('common.form.identifier', {}),
+    t('common.table.columns.lastUsed', {}),
+    t('common.table.columns.created', {}),
+    '',
+  ];
+};
+
+export const dashboardSessionTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.ip', {}),
+    t('pages.account.sessions.table.columns.thisDevice', {}),
+    t('pages.account.sessions.table.columns.userAgent', {}),
+    t('common.table.columns.lastUsed', {}),
+    '',
+  ];
+};
+
+export const dashboardTeamMemberTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    '',
+    t('common.table.columns.username', {}),
+    t('pages.account.teams.table.columns.preset', {}),
+    t('pages.account.teams.table.columns.management', {}),
+    t('pages.server.subusers.table.columns.twoFactorEnabled', {}),
+    t('pages.account.teams.table.columns.joined', {}),
+    '',
+  ];
+};
+
+export const dashboardTeamPresetTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('pages.account.teams.table.columns.weight', {}),
+    t('pages.server.subusers.table.columns.permissions', {}),
+    t('pages.server.subusers.table.columns.ignoredFiles', {}),
+    '',
+  ];
+};
+
+export const dashboardTeamServerTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.name', {}),
+    t('common.table.columns.egg', {}),
+    t('common.table.columns.location', {}),
+    '',
+  ];
+};
+
 export const eggRepositoryEggTableColumns = (): string[] => {
   const { t } = getTranslations();
   return [
@@ -548,6 +690,19 @@ export const adminUserOAuthLinkTableColumns = (): string[] => {
     t('common.table.columns.lastUsed', {}),
     t('common.table.columns.created', {}),
     '',
+  ];
+};
+
+export const adminUserTeamTableColumns = (): string[] => {
+  const { t } = getTranslations();
+  return [
+    t('common.table.columns.id', {}),
+    t('common.table.columns.name', {}),
+    t('common.table.columns.owner', {}),
+    t('pages.account.teams.table.columns.role', {}),
+    t('common.table.columns.servers', {}),
+    t('pages.account.teams.table.columns.members', {}),
+    t('common.table.columns.created', {}),
   ];
 };
 

@@ -11,8 +11,19 @@ import { useServerStore } from '@/stores/server.ts';
 const PERCENT_OF_LIMIT = 'percent_of_limit';
 const CPU_PERCENT = 'cpu_percent';
 
+type ResourceMetric = z.infer<typeof serverScheduleResourceMetric>;
+
+export function withResourceMetric<T extends { metric: ResourceMetric; value: number; percentage: boolean }>(
+  usage: T,
+  metric: ResourceMetric,
+): T {
+  const unitChanges = (usage.metric === 'cpu') !== (metric === 'cpu');
+
+  return { ...usage, metric, value: unitChanges && !usage.percentage ? 0 : usage.value };
+}
+
 interface ResourceUsageValueInputProps {
-  metric: z.infer<typeof serverScheduleResourceMetric>;
+  metric: ResourceMetric;
   value: number;
   percentage: boolean;
   onChange: (next: { value: number; percentage: boolean }) => void;
@@ -70,7 +81,9 @@ export default function ResourceUsageValueInput({ metric, value, percentage, onC
       min={0}
       hideControls
       value={absolute ? value : formatUnitBytes(unit, value)}
+      restoreOnEmptyBlur
       onChange={(v) => {
+        if (v === '') return;
         const n = Number(v) || 0;
         onChange({ value: absolute ? n : unitToBytes(unit, n), percentage });
       }}

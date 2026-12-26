@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { Registry } from 'shared';
 import { ActivityRegistry } from './activity.ts';
+import { AdminApiKeysRegistry } from './adminApiKeys/index.ts';
 import { AnnouncementsRegistry } from './announcements/index.ts';
 import { BackupConfigurationsRegistry } from './backupConfigurations/index.ts';
 import { DatabaseAgentHostsRegistry } from './databaseAgentHosts/index.ts';
@@ -16,6 +17,7 @@ import { OAuthProvidersRegistry } from './oAuthProviders/index.ts';
 import { RolesRegistry } from './roles/index.ts';
 import { ServersRegistry } from './servers/index.ts';
 import { SystemBackupPoliciesRegistry } from './systemBackupPolicies/index.ts';
+import { TeamsRegistry } from './teams/index.ts';
 import { UsersRegistry } from './users/index.ts';
 
 export class AdminRegistry implements Registry {
@@ -27,12 +29,14 @@ export class AdminRegistry implements Registry {
     this.locations.mergeFrom(other.locations);
     this.users.mergeFrom(other.users);
     this.roles.mergeFrom(other.roles);
+    this.teams.mergeFrom(other.teams);
     this.eggRepositories.mergeFrom(other.eggRepositories);
     this.mounts.mergeFrom(other.mounts);
     this.devices.mergeFrom(other.devices);
     this.announcements.mergeFrom(other.announcements);
     this.databaseHosts.mergeFrom(other.databaseHosts);
     this.oauthProviders.mergeFrom(other.oauthProviders);
+    this.adminApiKeys.mergeFrom(other.adminApiKeys);
     this.databaseAgentHosts.mergeFrom(other.databaseAgentHosts);
     this.databaseAgentTemplates.mergeFrom(other.databaseAgentTemplates);
     this.backupConfigurations.mergeFrom(other.backupConfigurations);
@@ -58,6 +62,8 @@ export class AdminRegistry implements Registry {
   public users: UsersRegistry = new UsersRegistry();
   /** @since 1.1.1 */
   public roles: RolesRegistry = new RolesRegistry();
+  /** @since 1.3.0 */
+  public teams: TeamsRegistry = new TeamsRegistry();
   /** @since 1.1.1 */
   public eggRepositories: EggRepositoriesRegistry = new EggRepositoriesRegistry();
   /** @since 1.1.1 */
@@ -70,6 +76,8 @@ export class AdminRegistry implements Registry {
   public databaseHosts: DatabaseHostsRegistry = new DatabaseHostsRegistry();
   /** @since 1.1.1 */
   public oauthProviders: OAuthProvidersRegistry = new OAuthProvidersRegistry();
+  /** @since 1.3.0 */
+  public adminApiKeys: AdminApiKeysRegistry = new AdminApiKeysRegistry();
   /** @since 1.1.1 */
   public databaseAgentHosts: DatabaseAgentHostsRegistry = new DatabaseAgentHostsRegistry();
   /** @since 1.1.1 */
@@ -114,6 +122,12 @@ export class AdminRegistry implements Registry {
     return this;
   }
 
+  /** @since 1.3.0 */
+  public enterTeams(callback: (registry: TeamsRegistry) => unknown): this {
+    callback(this.teams);
+    return this;
+  }
+
   /** @since 1.1.1 */
   public enterEggRepositories(callback: (registry: EggRepositoriesRegistry) => unknown): this {
     callback(this.eggRepositories);
@@ -147,6 +161,12 @@ export class AdminRegistry implements Registry {
   /** @since 1.1.1 */
   public enterOAuthProviders(callback: (registry: OAuthProvidersRegistry) => unknown): this {
     callback(this.oauthProviders);
+    return this;
+  }
+
+  /** @since 1.3.0 */
+  public enterAdminApiKeys(callback: (registry: AdminApiKeysRegistry) => unknown): this {
+    callback(this.adminApiKeys);
     return this;
   }
 

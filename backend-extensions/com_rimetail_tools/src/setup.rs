@@ -174,7 +174,7 @@ async fn choose(
     }
     let egg = match data.kind.egg_name() {
         Some(name) if name != server.egg.name.as_str() => {
-            match NestEgg::by_nest_uuid_name(&state.database, server.nest.uuid, name).await? {
+            match NestEgg::by_nest_uuid_name(&state.database, server.egg.nest.uuid, name).await? {
                 Some(egg) => Some(egg),
                 None => {
                     return refuse("this server type is not available", StatusCode::BAD_REQUEST);

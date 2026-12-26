@@ -12,6 +12,7 @@ mod post {
             CreatableModel, IntoApiObject,
             user::{GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
+            user_session::UserSessionReauthenticationLevel,
             user_ssh_key::UserSshKey,
         },
         prelude::AsyncIteratorExt,
@@ -32,9 +33,16 @@ mod post {
         #[garde(skip)]
         provider: SshKeyProvider,
 
-        #[garde(length(chars, min = 3, max = 31))]
-        #[schema(min_length = 3, max_length = 31)]
-        username: String,
+        #[garde(
+            length(chars, min = 3, max = 31),
+            pattern("^[a-zA-Z0-9][a-zA-Z0-9_.+-]*$")
+        )]
+        #[schema(
+            min_length = 3,
+            max_length = 31,
+            pattern = "^[a-zA-Z0-9][a-zA-Z0-9_.+-]*$"
+        )]
+        username: compact_str::CompactString,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -45,7 +53,10 @@ mod post {
     #[utoipa::path(post, path = "/", responses(
         (status = OK, body = inline(Response)),
         (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
         (status = CONFLICT, body = ApiError),
+        (status = EXPECTATION_FAILED, body = ApiError),
     ), request_body = inline(Payload))]
     pub async fn route(
         state: GetState,
@@ -62,6 +73,16 @@ mod post {
 
         permissions.has_user_permission("ssh-keys.create")?;
         permissions.deny_while_impersonating()?;
+
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
+            .await?;
 
         let ssh_keys_lock = state
             .cache
@@ -81,8 +102,8 @@ mod post {
                 .ok();
         }
 
-        fn limit_string(string: &str, limit: usize) -> String {
-            string.chars().take(limit).collect::<String>()
+        fn limit_string(string: &str, limit: usize) -> compact_str::CompactString {
+            compact_str::CompactString::from_iter(string.chars().take(limit))
         }
 
         let mut ssh_keys = Vec::new();
@@ -104,8 +125,13 @@ mod post {
                     .send()
                     .await
                 {
-                    Ok(response) => response.json().await?,
-                    Err(_) => {
+                    Ok(response) if response.status() == reqwest::StatusCode::NOT_FOUND => {
+                        return ApiResponse::error("github user not found")
+                            .with_status(StatusCode::NOT_FOUND)
+                            .ok();
+                    }
+                    Ok(response) if response.status().is_success() => response.json().await?,
+                    _ => {
                         return ApiResponse::error("unable to fetch ssh keys from github")
                             .with_status(StatusCode::EXPECTATION_FAILED)
                             .ok();
@@ -142,7 +168,7 @@ mod post {
                 #[derive(Deserialize)]
                 struct GitlabSshKey {
                     key: String,
-                    title: String,
+                    title: compact_str::CompactString,
                     created_at: chrono::DateTime<chrono::Utc>,
                 }
 
@@ -155,8 +181,13 @@ mod post {
                     .send()
                     .await
                 {
-                    Ok(response) => response.json().await?,
-                    Err(_) => {
+                    Ok(response) if response.status() == reqwest::StatusCode::NOT_FOUND => {
+                        return ApiResponse::error("gitlab user not found")
+                            .with_status(StatusCode::NOT_FOUND)
+                            .ok();
+                    }
+                    Ok(response) if response.status().is_success() => response.json().await?,
+                    _ => {
                         return ApiResponse::error("unable to fetch ssh keys from gitlab")
                             .with_status(StatusCode::EXPECTATION_FAILED)
                             .ok();
@@ -202,7 +233,7 @@ mod post {
             SshKeyProvider::Launchpad => {
                 #[derive(Deserialize)]
                 struct LaunchpadSshKey {
-                    keytype: String,
+                    keytype: compact_str::CompactString,
                     keytext: String,
                 }
 
@@ -220,8 +251,13 @@ mod post {
                     .send()
                     .await
                 {
-                    Ok(response) => response.json().await?,
-                    Err(_) => {
+                    Ok(response) if response.status() == reqwest::StatusCode::NOT_FOUND => {
+                        return ApiResponse::error("launchpad user not found")
+                            .with_status(StatusCode::NOT_FOUND)
+                            .ok();
+                    }
+                    Ok(response) if response.status().is_success() => response.json().await?,
+                    _ => {
                         return ApiResponse::error("unable to fetch ssh keys from launchpad")
                             .with_status(StatusCode::EXPECTATION_FAILED)
                             .ok();

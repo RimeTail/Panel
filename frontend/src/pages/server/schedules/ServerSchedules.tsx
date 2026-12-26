@@ -19,6 +19,7 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverScheduleSchema } from '@/lib/schemas/server/schedules.ts';
 import { useImportDragAndDrop } from '@/plugins/import/useImportDragAndDrop.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
+import { useUnfilteredTotal } from '@/plugins/resource/useUnfilteredTotal.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -32,7 +33,7 @@ import ScheduleRow from './ScheduleRow.tsx';
 const ScheduleCalendarModal = lazy(() => import('./modals/ScheduleCalendarModal.tsx'));
 
 export default function ServerSchedules() {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast, addPendingToast } = useToast();
   const server = useServerStore((state) => state.server);
   const serverStoreApi = useServerStoreApi();
@@ -53,9 +54,8 @@ export default function ServerSchedules() {
     search,
     debouncedSearch,
     setSearch,
-    setPage,
-    setPerPage,
-    refetch,
+    invalidate,
+    tableProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).schedules.all(),
     fetcher: (page, search, perPage) =>
@@ -102,7 +102,7 @@ export default function ServerSchedules() {
 
     importSchedule(server.uuid, data)
       .then(() => {
-        refetch();
+        invalidate();
         pendingToast.settle(t('pages.server.schedules.toast.imported', {}), 'success');
       })
       .catch((msg) => {
@@ -115,7 +115,11 @@ export default function ServerSchedules() {
     enabled: canCreate,
   });
 
-  const atLimit = (schedules?.total ?? 0) >= server.featureLimits.schedules;
+  const total =
+    useUnfilteredTotal(queryKeys.server(server.uuid).schedules.all(), (page, search, perPage) =>
+      getSchedules(server.uuid, page, search, perPage),
+    ) ?? schedules?.total;
+  const atLimit = (total ?? 0) >= server.featureLimits.schedules;
   const isEmpty = !loading && !error && !debouncedSearch && schedules?.total === 0;
 
   const handleFileUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -131,8 +135,8 @@ export default function ServerSchedules() {
     <ServerContentContainer
       title={t('pages.server.schedules.title', {})}
       registry={window.extensionContext.extensionRegistry.pages.server.schedules.container}
-      subtitle={t('pages.server.schedules.subtitle', {
-        current: schedules?.total ?? '…',
+      subtitle={t('common.label.limitUsage.created', {
+        current: total ?? '...',
         max: server.featureLimits.schedules,
       })}
       search={search}
@@ -150,7 +154,9 @@ export default function ServerSchedules() {
             <ServerCan action='schedules.create'>
               <ConditionalTooltip
                 enabled={atLimit}
-                label={t('pages.server.schedules.tooltip.limitReached', { max: server.featureLimits.schedules })}
+                label={t('common.tooltip.limitReached.server', {
+                  items: tItem('schedule', server.featureLimits.schedules),
+                })}
               >
                 <Button onClick={() => fileInputRef.current?.click()} color='blue' disabled={!schedules || atLimit}>
                   <FontAwesomeIcon icon={faUpload} className='mr-2' />
@@ -159,7 +165,9 @@ export default function ServerSchedules() {
               </ConditionalTooltip>
               <ConditionalTooltip
                 enabled={atLimit}
-                label={t('pages.server.schedules.tooltip.limitReached', { max: server.featureLimits.schedules })}
+                label={t('common.tooltip.limitReached.server', {
+                  items: tItem('schedule', server.featureLimits.schedules),
+                })}
               >
                 <Button
                   disabled={!schedules || atLimit}
@@ -183,13 +191,13 @@ export default function ServerSchedules() {
           <ScheduleCalendarModal opened={openModal === 'calendar'} onClose={() => setOpenModal(null)} />
         </Suspense>
       )}
-      <ImportOverlay
-        visible={canCreate && isDragging}
-        title={t('pages.server.schedules.dropzone.title', {})}
-        subtitle={t('pages.server.schedules.dropzone.subtitle', {})}
-      />
+      <ImportOverlay visible={canCreate && isDragging} title={t('pages.server.schedules.dropzone.title', {})} />
 
-      <ScheduleActionBar selectedSchedules={selectedSchedules} clearSelection={clearSelection} onFinished={refetch} />
+      <ScheduleActionBar
+        selectedSchedules={selectedSchedules}
+        clearSelection={clearSelection}
+        onFinished={invalidate}
+      />
 
       <SelectionArea {...selectionAreaProps} disabled={!canSelect}>
         <Table
@@ -210,11 +218,6 @@ export default function ServerSchedules() {
             t('common.table.columns.created', {}),
             '',
           ]}
-          loading={loading}
-          error={error}
-          pagination={schedules}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
           empty={
             debouncedSearch ? undefined : (
               <EmptyState
@@ -231,7 +234,9 @@ export default function ServerSchedules() {
                   <Group justify='center'>
                     <ConditionalTooltip
                       enabled={atLimit}
-                      label={t('pages.server.schedules.tooltip.limitReached', { max: server.featureLimits.schedules })}
+                      label={t('common.tooltip.limitReached.server', {
+                        items: tItem('schedule', server.featureLimits.schedules),
+                      })}
                     >
                       <Button
                         variant='default'
@@ -244,7 +249,9 @@ export default function ServerSchedules() {
                     </ConditionalTooltip>
                     <ConditionalTooltip
                       enabled={atLimit}
-                      label={t('pages.server.schedules.tooltip.limitReached', { max: server.featureLimits.schedules })}
+                      label={t('common.tooltip.limitReached.server', {
+                        items: tItem('schedule', server.featureLimits.schedules),
+                      })}
                     >
                       <Button
                         disabled={!schedules || atLimit}
@@ -260,6 +267,7 @@ export default function ServerSchedules() {
               </EmptyState>
             )
           }
+          {...tableProps}
         >
           {schedules?.data.map((schedule) => (
             <SelectionArea.Selectable key={schedule.uuid} item={schedule}>

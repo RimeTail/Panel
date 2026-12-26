@@ -20,6 +20,7 @@ pub struct NestEggDevice {
 
 impl BaseModel for NestEggDevice {
     const NAME: &'static str = "nest_egg_device";
+    const TABLE: &'static str = "nest_egg_devices";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -147,13 +148,13 @@ impl NestEggDevice {
         _args: (),
     ) -> Result<AdminApiNestEggNestEggDevice, crate::database::DatabaseError> {
         let nest_egg = self.nest_egg.fetch_cached(&state.database).await?;
-        let nest = nest_egg.nest.clone();
-        let (nest, nest_egg) = tokio::try_join!(nest.fetch_cached(&state.database), async {
-            Ok(nest_egg.into_admin_api_object(state, ()).await?)
-        })?;
+        let (nest, nest_egg) = tokio::try_join!(
+            nest_egg.nest.clone().into_admin_api_object(state, ()),
+            nest_egg.into_admin_api_object(state, ()),
+        )?;
 
         Ok(AdminApiNestEggNestEggDevice {
-            nest: nest.into_admin_api_object(state, ()).await?,
+            nest,
             nest_egg,
             created: self.created.and_utc(),
         })

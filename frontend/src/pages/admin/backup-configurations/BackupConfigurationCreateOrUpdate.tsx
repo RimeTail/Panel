@@ -1,7 +1,7 @@
 import { faExclamationTriangle, faExternalLink } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { UseFormReturnType } from '@mantine/form';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import createBackupConfiguration from '@/api/admin/backup-configurations/createBackupConfiguration.ts';
 import deleteBackupConfiguration from '@/api/admin/backup-configurations/deleteBackupConfiguration.ts';
@@ -16,13 +16,14 @@ import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import { backupDiskLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import {
-  adminBackupConfigurationKopiaSchema,
-  adminBackupConfigurationPbsSchema,
-  adminBackupConfigurationResticSchema,
-  adminBackupConfigurationS3Schema,
+  adminBackupConfigurationKopiaUpdateSchema,
+  adminBackupConfigurationPbsUpdateSchema,
+  adminBackupConfigurationResticUpdateSchema,
+  adminBackupConfigurationS3UpdateSchema,
   adminBackupConfigurationSchema,
   adminBackupConfigurationUpdateSchema,
 } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { blankSecrets, storedSecretsKept } from '@/lib/secrets.ts';
 import BackupPBS from '@/pages/admin/backup-configurations/forms/BackupPBS.tsx';
 import BackupRestic from '@/pages/admin/backup-configurations/forms/BackupRestic.tsx';
 import BackupS3 from '@/pages/admin/backup-configurations/forms/BackupS3.tsx';
@@ -35,8 +36,11 @@ import {
   backupConfigurationEmptyFormValues,
   backupConfigurationKopiaEmptyFormValues,
   backupConfigurationPbsEmptyFormValues,
+  backupConfigurationPbsFormValuesToPayload,
+  backupConfigurationProviderSchemas,
   backupConfigurationResticEmptyFormValues,
   backupConfigurationS3EmptyFormValues,
+  backupConfigurationSecretEndpoints,
   backupConfigurationToFormValues,
   useBackupConfigurationFormFields,
 } from './backupConfigurationFormValues.tsx';
@@ -97,28 +101,37 @@ export default function BackupConfigurationCreateOrUpdate({
     },
   );
 
-  const s3Form = useFormEngine<z.infer<typeof adminBackupConfigurationS3Schema>>('admin.backupConfigurations.s3', {
-    schema: adminBackupConfigurationS3Schema,
-    initialValues: backupConfigurationS3EmptyFormValues,
-  });
+  const storedConfigs = contextBackupConfiguration?.backupConfigs;
+  const providerSchemas = useMemo(() => backupConfigurationProviderSchemas(storedConfigs), [storedConfigs]);
 
-  const resticForm = useFormEngine<z.infer<typeof adminBackupConfigurationResticSchema>>(
+  const s3Form = useFormEngine<z.infer<typeof adminBackupConfigurationS3UpdateSchema>>(
+    'admin.backupConfigurations.s3',
+    {
+      schema: providerSchemas.s3,
+      initialValues: backupConfigurationS3EmptyFormValues,
+    },
+  );
+
+  const resticForm = useFormEngine<z.infer<typeof adminBackupConfigurationResticUpdateSchema>>(
     'admin.backupConfigurations.restic',
     {
-      schema: adminBackupConfigurationResticSchema,
+      schema: providerSchemas.restic,
       initialValues: backupConfigurationResticEmptyFormValues,
     },
   );
 
-  const pbsForm = useFormEngine<z.infer<typeof adminBackupConfigurationPbsSchema>>('admin.backupConfigurations.pbs', {
-    schema: adminBackupConfigurationPbsSchema,
-    initialValues: backupConfigurationPbsEmptyFormValues,
-  });
+  const pbsForm = useFormEngine<z.infer<typeof adminBackupConfigurationPbsUpdateSchema>>(
+    'admin.backupConfigurations.pbs',
+    {
+      schema: providerSchemas.pbs,
+      initialValues: backupConfigurationPbsEmptyFormValues,
+    },
+  );
 
-  const kopiaForm = useFormEngine<z.infer<typeof adminBackupConfigurationKopiaSchema>>(
+  const kopiaForm = useFormEngine<z.infer<typeof adminBackupConfigurationKopiaUpdateSchema>>(
     'admin.backupConfigurations.kopia',
     {
-      schema: adminBackupConfigurationKopiaSchema,
+      schema: providerSchemas.kopia,
       initialValues: backupConfigurationKopiaEmptyFormValues,
     },
   );
@@ -154,12 +167,14 @@ export default function BackupConfigurationCreateOrUpdate({
   const buildBackupConfigs = () => ({
     s3: s3Form.isDirty() ? s3Form.getTransformedValues() : null,
     restic: resticForm.isDirty() ? resticForm.getTransformedValues() : null,
-    pbs: pbsForm.isDirty() ? pbsForm.getTransformedValues() : null,
+    pbs: pbsForm.isDirty() ? backupConfigurationPbsFormValuesToPayload(pbsForm.getTransformedValues()) : null,
     kopia: kopiaForm.isDirty() ? kopiaForm.getTransformedValues() : null,
   });
 
-  const submitDisabled =
-    !form.isValid() || Object.values(flags).some((f) => (backupDisk === f.disk || f.dirty) && !f.valid);
+  const providerRequired = (f: ReturnType<typeof providerFlags>) =>
+    f.dirty || (backupDisk === f.disk && f.disk !== PROVIDER_DISKS.restic);
+
+  const submitDisabled = !form.isValid() || Object.values(flags).some((f) => providerRequired(f) && !f.valid);
 
   const { loading, doCreateOrUpdate, doDelete } = useResourceForm<
     BackupConfigFormValues,
@@ -193,16 +208,31 @@ export default function BackupConfigurationCreateOrUpdate({
 
     const configs = contextBackupConfiguration.backupConfigs;
     if (configs?.s3) {
-      s3Form.setValues(configs.s3);
+      s3Form.setValues({ ...configs.s3, accessKey: null, secretKey: null });
     }
     if (configs?.restic) {
-      resticForm.setValues({ ...configs.restic, pruneJobs: configs.restic.pruneJobs ?? [] });
+      resticForm.setValues({
+        ...configs.restic,
+        environment: blankSecrets(configs.restic.environment),
+        pruneJobs: configs.restic.pruneJobs ?? [],
+      });
     }
     if (configs?.pbs) {
-      pbsForm.setValues(blankNulls(configs.pbs, ['namespace', 'fingerprint', 'backupIdPrefix']));
+      pbsForm.setValues({
+        ...blankNulls(configs.pbs, ['namespace', 'fingerprint', 'backupIdPrefix']),
+        tokenSecret: null,
+        encryptionKey: null,
+        clearEncryptionKey: false,
+        encryptionPassword: null,
+        clearEncryptionPassword: false,
+      });
     }
     if (configs?.kopia) {
-      kopiaForm.setValues({ ...blankNulls(configs.kopia, ['fingerprint']), tags: configs.kopia.tags ?? {} });
+      kopiaForm.setValues({
+        ...blankNulls(configs.kopia, ['fingerprint']),
+        password: null,
+        tags: configs.kopia.tags ?? {},
+      });
     }
   }, [contextBackupConfiguration?.uuid]);
 
@@ -257,6 +287,7 @@ export default function BackupConfigurationCreateOrUpdate({
         <BackupConfigurationTestModal
           opened={openModal === 'test'}
           onClose={() => setOpenModal(null)}
+          backupConfigUuid={contextBackupConfiguration?.uuid ?? null}
           buildTest={() => ({ backupDisk, backupConfigs: buildBackupConfigs() })}
         />
       )}
@@ -323,24 +354,38 @@ export default function BackupConfigurationCreateOrUpdate({
         {providerVisible(flags.s3) && (
           <BackupS3
             form={s3Form}
+            secretKept={storedSecretsKept(storedConfigs?.s3, s3Form.values, backupConfigurationSecretEndpoints.s3)}
             onRemove={backupDisk !== PROVIDER_DISKS.s3 ? () => setRemoveProvider('s3') : undefined}
           />
         )}
         {providerVisible(flags.restic) && (
           <BackupRestic
             form={resticForm}
+            secretKept={storedSecretsKept(
+              storedConfigs?.restic,
+              resticForm.values,
+              backupConfigurationSecretEndpoints.restic,
+            )}
             onRemove={backupDisk !== PROVIDER_DISKS.restic ? () => setRemoveProvider('restic') : undefined}
           />
         )}
         {providerVisible(flags.pbs) && (
           <BackupPBS
             form={pbsForm}
+            secretKept={storedSecretsKept(storedConfigs?.pbs, pbsForm.values, backupConfigurationSecretEndpoints.pbs)}
+            encryptionKeyKept={!!contextBackupConfiguration?.backupConfigs?.pbs?.encryptionKey}
+            encryptionPasswordKept={!!contextBackupConfiguration?.backupConfigs?.pbs?.encryptionPassword}
             onRemove={backupDisk !== PROVIDER_DISKS.pbs ? () => setRemoveProvider('proxmox-backup-server') : undefined}
           />
         )}
         {providerVisible(flags.kopia) && (
           <BackupKopia
             form={kopiaForm}
+            secretKept={storedSecretsKept(
+              storedConfigs?.kopia,
+              kopiaForm.values,
+              backupConfigurationSecretEndpoints.kopia,
+            )}
             onRemove={backupDisk !== PROVIDER_DISKS.kopia ? () => setRemoveProvider('kopia') : undefined}
           />
         )}

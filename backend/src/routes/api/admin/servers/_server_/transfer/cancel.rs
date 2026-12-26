@@ -20,6 +20,7 @@ mod post {
         (status = OK, body = inline(Response)),
         (status = CONFLICT, body = ApiError),
         (status = NOT_FOUND, body = ApiError),
+        (status = EXPECTATION_FAILED, body = ApiError),
     ), params(
         (
             "server" = uuid::Uuid,
@@ -34,6 +35,7 @@ mod post {
         activity_logger: GetAdminActivityLogger,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("servers.transfer")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let Some(destination_node) = &server.destination_node else {
             return ApiResponse::error("server is not being transferred")
@@ -41,14 +43,21 @@ mod post {
                 .ok();
         };
 
-        server
+        match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .delete_servers_server_transfer(server.uuid)
-            .await?;
+            .await
+        {
+            Ok(_) => {}
+            Err(wings_api::client::ApiHttpError::Http(StatusCode::EXPECTATION_FAILED, err)) => {
+                return ApiResponse::new_serialized(ApiError::new_wings_value(err))
+                    .with_status(StatusCode::EXPECTATION_FAILED)
+                    .ok();
+            }
+            Err(err) => return Err(err.into()),
+        }
 
         activity_logger
             .log(

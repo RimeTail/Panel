@@ -25,7 +25,7 @@ import NetworkSubNavigation from './NetworkSubNavigation.tsx';
 import ServerTunnel from './tunnel/ServerTunnel.tsx';
 
 export default function ServerNetwork() {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const canReadAllocations = useServerCan('allocations.read');
@@ -34,14 +34,10 @@ export default function ServerNetwork() {
 
   const {
     data: allocations,
-    loading,
-    error,
-    search,
-    setSearch,
     debouncedSearch,
-    setPage,
-    setPerPage,
     refetch,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.server(server.uuid).network.all(),
     fetcher: (page, search, perPage) => getAllocations(server.uuid, page, search, perPage),
@@ -82,12 +78,11 @@ export default function ServerNetwork() {
   return (
     <ServerContentContainer
       title={t('pages.server.network.allocations.title', {})}
-      subtitle={t('pages.server.network.subtitle', {
-        current: allocations?.total ?? '…',
+      subtitle={t('common.label.limitUsage.assigned', {
+        current: allocations?.total ?? '...',
         max: server.featureLimits.allocations,
       })}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       contentRight={
         <ServerCan action='allocations.create'>
           <ConditionalTooltip
@@ -95,7 +90,9 @@ export default function ServerNetwork() {
             label={
               !selfAssignEnabled
                 ? t('pages.server.network.tooltip.selfAssignDisabled', {})
-                : t('pages.server.network.tooltip.limitReached', { max: server.featureLimits.allocations })
+                : t('common.tooltip.limitReached.server', {
+                    items: tItem('serverAllocation', server.featureLimits.allocations),
+                  })
             }
           >
             <Button
@@ -112,69 +109,65 @@ export default function ServerNetwork() {
       }
       registry={window.extensionContext.extensionRegistry.pages.server.network.container}
     >
-      <NetworkSubNavigation />
+      <NetworkSubNavigation>
+        <AllocationActionBar
+          selectedAllocations={selectedAllocations}
+          clearSelection={clearSelection}
+          onFinished={refetch}
+        />
 
-      <AllocationActionBar
-        selectedAllocations={selectedAllocations}
-        clearSelection={clearSelection}
-        onFinished={refetch}
-      />
-
-      <SelectionArea {...selectionAreaProps} disabled={!canDelete}>
-        <Table
-          columns={[
-            ...(canDelete
-              ? [
-                  tableSelectionHeader({
-                    checked: allSelected,
-                    indeterminate: selectedAllocations.size > 0 && !allSelected,
-                    onChange: (checked) => (checked ? selectAll() : clearSelection()),
-                  }),
-                ]
-              : []),
-            '',
-            t('pages.server.network.table.columns.hostname', {}),
-            t('pages.server.network.table.columns.port', {}),
-            t('common.table.columns.notes', {}),
-            t('common.table.columns.created', {}),
-            '',
-          ]}
-          loading={loading}
-          pagination={allocations}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
-          empty={
-            debouncedSearch ? undefined : (
-              <EmptyState
-                flush
-                icon={faNetworkWired}
-                title={t('pages.server.network.empty.title', {})}
-                description={
-                  selfAssignEnabled
-                    ? t('pages.server.network.empty.description', {})
-                    : t('pages.server.network.empty.descriptionAdminOnly', {})
-                }
-              />
-            )
-          }
-        >
-          {allocations?.data.map((allocation) => (
-            <SelectionArea.Selectable key={allocation.uuid} item={allocation}>
-              {(innerRef: Ref<HTMLElement>) => (
-                <AllocationRow
-                  allocation={allocation}
-                  ref={innerRef as Ref<HTMLTableRowElement>}
-                  isSelected={selectedAllocations.has(allocation.uuid)}
-                  onSelectionChange={
-                    canDelete ? (selected, range) => toggleAllocation(allocation, selected, range) : undefined
+        <SelectionArea {...selectionAreaProps} disabled={!canDelete}>
+          <Table
+            columns={[
+              ...(canDelete
+                ? [
+                    tableSelectionHeader({
+                      checked: allSelected,
+                      indeterminate: selectedAllocations.size > 0 && !allSelected,
+                      onChange: (checked) => (checked ? selectAll() : clearSelection()),
+                    }),
+                  ]
+                : []),
+              '',
+              t('pages.server.network.table.columns.hostname', {}),
+              t('pages.server.network.table.columns.port', {}),
+              t('common.table.columns.notes', {}),
+              t('common.table.columns.created', {}),
+              '',
+            ]}
+            empty={
+              debouncedSearch ? undefined : (
+                <EmptyState
+                  flush
+                  icon={faNetworkWired}
+                  title={t('pages.server.network.empty.title', {})}
+                  description={
+                    selfAssignEnabled
+                      ? t('pages.server.network.empty.description', {})
+                      : t('pages.server.network.empty.descriptionAdminOnly', {})
                   }
                 />
-              )}
-            </SelectionArea.Selectable>
-          ))}
-        </Table>
-      </SelectionArea>
+              )
+            }
+            {...tableProps}
+          >
+            {allocations?.data.map((allocation) => (
+              <SelectionArea.Selectable key={allocation.uuid} item={allocation}>
+                {(innerRef: Ref<HTMLElement>) => (
+                  <AllocationRow
+                    allocation={allocation}
+                    ref={innerRef as Ref<HTMLTableRowElement>}
+                    isSelected={selectedAllocations.has(allocation.uuid)}
+                    onSelectionChange={
+                      canDelete ? (selected, range) => toggleAllocation(allocation, selected, range) : undefined
+                    }
+                  />
+                )}
+              </SelectionArea.Selectable>
+            ))}
+          </Table>
+        </SelectionArea>
+      </NetworkSubNavigation>
     </ServerContentContainer>
   );
 }

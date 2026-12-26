@@ -28,6 +28,11 @@ mod get {
     }
 
     #[derive(ToSchema, Serialize)]
+    struct ResponseApiDocs {
+        access: shared::settings::api_docs::ApiDocsAccess,
+    }
+
+    #[derive(ToSchema, Serialize)]
     struct ResponseWebauthn {
         enabled: bool,
         allow_discoverable: bool,
@@ -62,9 +67,14 @@ mod get {
         max_command_snippet_count: u64,
         max_security_key_count: u64,
         max_ssh_key_count: u64,
+        max_team_count: u64,
+        max_team_member_count: u64,
+        max_team_preset_count: u64,
 
         allow_changing_language: bool,
         allow_changing_avatar: bool,
+        allow_creating_teams: bool,
+        allow_deleting_account: bool,
 
         route_order: Option<&'a [shared::settings::RouteOrderItem]>,
     }
@@ -85,6 +95,8 @@ mod get {
         server: ResponseServer<'a>,
         #[schema(inline)]
         user: ResponseUser<'a>,
+        #[schema(inline)]
+        api_docs: ResponseApiDocs,
     }
 
     #[utoipa::path(get, path = "/", responses(
@@ -152,11 +164,19 @@ mod get {
                 max_command_snippet_count: settings.user.max_command_snippet_count,
                 max_security_key_count: settings.user.max_security_key_count,
                 max_ssh_key_count: settings.user.max_ssh_key_count,
+                max_team_count: settings.user.max_team_count,
+                max_team_member_count: settings.user.max_team_member_count,
+                max_team_preset_count: settings.user.max_team_preset_count,
 
                 allow_changing_language: settings.user.allow_changing_language,
                 allow_changing_avatar: settings.user.allow_changing_avatar,
+                allow_creating_teams: settings.user.allow_creating_teams,
+                allow_deleting_account: settings.user.allow_deleting_account,
 
                 route_order: settings.user.route_order.as_deref(),
+            },
+            api_docs: ResponseApiDocs {
+                access: settings.api_docs.access,
             },
         })
         .ok()

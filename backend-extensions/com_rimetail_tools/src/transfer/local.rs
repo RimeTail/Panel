@@ -26,8 +26,6 @@ impl Local {
         let hidden = server.subuser_ignored_files.clone().unwrap_or_default();
         let client = server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .ignoring(hidden.clone());

@@ -11,6 +11,8 @@ import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import { AdminCan } from '@/elements/Can.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
+import Alert from '@/elements/feedback/Alert.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import LocalizedTextArea from '@/elements/input/LocalizedTextArea.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
@@ -54,12 +56,14 @@ const sameDraft = (a: Draft, b: Draft): boolean =>
 function EmailVariableRow({
   templateIdentifier,
   variable,
+  locked,
   languages,
   onChanged,
   onRemove,
 }: {
   templateIdentifier: string | null;
   variable: EmailVariable;
+  locked: boolean;
   languages: string[];
   onChanged: () => void;
   onRemove: (variable: EmailVariable) => void;
@@ -72,7 +76,7 @@ function EmailVariableRow({
 
   useEffect(() => {
     setDraft(draftOf(variable));
-  }, [variable]);
+  }, [variable.value, JSON.stringify(variable.valueTranslations)]);
 
   const dirty = !sameDraft(draft, draftOf(variable));
   const missingValue = !variable.system && (draft.value === null || draft.value === '');
@@ -120,7 +124,7 @@ function EmailVariableRow({
                   color='blue'
                   size='sm'
                   loading={saving}
-                  disabled={!dirty || missingValue}
+                  disabled={locked || !dirty || missingValue}
                   onClick={doSave}
                 >
                   <FontAwesomeIcon icon={faFloppyDisk} className='w-3.5 h-3.5' />
@@ -132,7 +136,7 @@ function EmailVariableRow({
                     variant='subtle'
                     color='gray'
                     size='sm'
-                    disabled={!hasOverride || saving}
+                    disabled={locked || !hasOverride || saving}
                     onClick={() => onRemove(variable)}
                   >
                     <FontAwesomeIcon icon={faRotateLeft} className='w-3.5 h-3.5' />
@@ -144,7 +148,7 @@ function EmailVariableRow({
                     variant='subtle'
                     color='red'
                     size='sm'
-                    disabled={saving}
+                    disabled={locked || saving}
                     onClick={() => onRemove(variable)}
                   >
                     <FontAwesomeIcon icon={faTrash} className='w-3.5 h-3.5' />
@@ -176,9 +180,11 @@ function EmailVariableRow({
 
 export default function EmailVariablesSection({
   templateIdentifier,
+  locked,
   className,
 }: {
   templateIdentifier: string | null;
+  locked: boolean;
   className?: string;
 }) {
   const { t } = useTranslations();
@@ -188,7 +194,13 @@ export default function EmailVariablesSection({
   const [createOpen, setCreateOpen] = useState(false);
   const [removing, setRemoving] = useState<EmailVariable | null>(null);
 
-  const { data: variables, invalidate } = useResource({
+  const {
+    data: variables,
+    loading,
+    error,
+    refetch,
+    invalidate,
+  } = useResource({
     queryKey: queryKeys.admin.emailTemplates.variables(templateIdentifier),
     queryFn: () => getEmailVariables(templateIdentifier),
   });
@@ -251,6 +263,7 @@ export default function EmailVariablesSection({
             <Button
               size='xs'
               variant='subtle'
+              disabled={locked}
               leftSection={<FontAwesomeIcon icon={faPlus} className='w-3 h-3' />}
               onClick={() => setCreateOpen(true)}
             >
@@ -260,8 +273,11 @@ export default function EmailVariablesSection({
         </Group>
       </div>
       <Divider />
-      <ScrollArea className='flex-1 min-h-0 max-h-[70vh] md:max-h-none' type='auto'>
+      <ScrollArea scrollFade className='flex-1 min-h-0 max-h-[70vh] md:max-h-none' type='auto'>
         <Stack gap='md' p='md'>
+          {locked && templateIdentifier === null && (
+            <Alert>{t('pages.admin.settings.tabs.mailTemplates.page.alert.globalVariablesLocked', {})}</Alert>
+          )}
           <Text size='xs' c='dimmed'>
             {templateIdentifier === null
               ? t('pages.admin.settings.tabs.mailTemplates.page.variables.globalDescription', {})
@@ -271,13 +287,18 @@ export default function EmailVariablesSection({
           </Text>
 
           {variables === undefined ? (
-            <Spinner.Centered />
+            error && !loading ? (
+              <ErrorState error={httpErrorToHuman(error)} onRetry={refetch} />
+            ) : (
+              <Spinner.Centered />
+            )
           ) : variables.length > 0 ? (
             variables.map((variable) => (
               <EmailVariableRow
-                key={variable.name}
+                key={`${templateIdentifier}:${variable.name}`}
                 templateIdentifier={templateIdentifier}
                 variable={variable}
+                locked={locked}
                 languages={languages}
                 onChanged={invalidate}
                 onRemove={setRemoving}

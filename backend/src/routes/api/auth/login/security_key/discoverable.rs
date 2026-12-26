@@ -43,7 +43,7 @@ mod get {
                 "auth/login/security-key:discoverable-challenge",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 
@@ -74,8 +74,10 @@ mod post {
     use shared::{
         ApiError, GetState,
         models::{
-            ByUuid, CreatableModel, user::User, user_activity::UserActivity,
-            user_session::UserSession,
+            ByUuid, CreatableModel,
+            user::User,
+            user_activity::UserActivity,
+            user_session::{UserSession, UserSessionReauthenticationLevel},
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -104,7 +106,6 @@ mod post {
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
         headers: axum::http::HeaderMap,
-        cookies: tower_cookies::Cookies,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         let settings = state.settings.get().await?;
@@ -127,7 +128,7 @@ mod post {
                 "auth/login/security-key",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 
@@ -249,11 +250,12 @@ mod post {
                     .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                     .unwrap_or("unknown")
                     .into(),
+                reauthentication_level: Some(UserSessionReauthenticationLevel::Full),
             },
         )
         .await?;
 
-        cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+        let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
         if let Err(err) = UserActivity::create(
             &state,
@@ -289,6 +291,7 @@ mod post {
                 .into_api_full_object(&state, &state.storage.retrieve_urls().await?)
                 .await?,
         })
+        .with_cookie(cookie)
         .ok()
     }
 }

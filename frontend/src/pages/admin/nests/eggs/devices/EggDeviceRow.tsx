@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { z } from 'zod';
 import deleteEggDevice from '@/api/admin/nests/eggs/devices/deleteEggDevice.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
-import { TableData, TableRow } from '@/elements/data-display/Table.tsx';
+import ContextMenuTableRow from '@/elements/data-display/ContextMenuTableRow.tsx';
+import { TableData } from '@/elements/data-display/Table.tsx';
 import TableLink from '@/elements/data-display/TableLink.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
-import ContextMenu, { ContextMenuToggle } from '@/elements/overlays/ContextMenu.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import { removePaginatedItems } from '@/lib/queryCache.ts';
@@ -59,13 +59,13 @@ export default function EggDeviceRow({
         confirm={t('common.button.delete', {})}
         onConfirmed={doRemove}
       >
-        {t('pages.admin.nests.tabs.eggs.page.tabs.devices.page.modal.delete.content', {
-          device: device.device.name,
-          egg: egg.name,
+        {t('common.modal.removeDevice.content', {
+          name: device.device.name,
+          parent: egg.name,
         }).md()}
       </ConfirmationModal>
 
-      <ContextMenu
+      <ContextMenuTableRow
         items={[
           {
             type: 'action',
@@ -76,33 +76,22 @@ export default function EggDeviceRow({
           },
         ]}
       >
-        {({ items, openMenu }) => (
-          <TableRow
-            onContextMenu={(e) => {
-              e.preventDefault();
-              openMenu(e.clientX, e.clientY);
-            }}
-          >
-            <TableData>
-              <TableLink to={`/admin/devices/${device.device.uuid}`}>
-                <Code>{device.device.uuid}</Code>
-              </TableLink>
-            </TableData>
-            <TableData>{device.device.name}</TableData>
-            <TableData>
-              <Code>{device.device.source}</Code>
-            </TableData>
-            <TableData>
-              <Code>{device.device.target}</Code>
-            </TableData>
-            <TableData>
-              <FormattedTimestamp timestamp={device.created} />
-            </TableData>
-
-            <ContextMenuToggle items={items} openMenu={openMenu} />
-          </TableRow>
-        )}
-      </ContextMenu>
+        <TableData>
+          <TableLink to={`/admin/devices/${device.device.uuid}`}>
+            <Code>{device.device.uuid}</Code>
+          </TableLink>
+        </TableData>
+        <TableData>{device.device.name}</TableData>
+        <TableData>
+          <Code>{device.device.source}</Code>
+        </TableData>
+        <TableData>
+          <Code>{device.device.target}</Code>
+        </TableData>
+        <TableData>
+          <FormattedTimestamp timestamp={device.created} />
+        </TableData>
+      </ContextMenuTableRow>
     </>
   );
 }

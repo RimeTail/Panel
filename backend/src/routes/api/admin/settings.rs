@@ -13,7 +13,7 @@ mod get {
     #[derive(ToSchema, Serialize)]
     struct Response<'a> {
         #[schema(inline)]
-        settings: &'a shared::settings::AppSettings,
+        settings: shared::settings::AppSettingsView<'a>,
     }
 
     #[utoipa::path(get, path = "/", responses(
@@ -25,7 +25,7 @@ mod get {
         let settings = state.settings.get().await?;
 
         ApiResponse::new_serialized(Response {
-            settings: &settings,
+            settings: settings.view(),
         })
         .ok()
     }
@@ -37,8 +37,10 @@ mod put {
     use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
+        database::DatabaseError,
         models::{
             admin_activity::GetAdminActivityLogger,
+            admin_api_key::AdminApiKey,
             oauth_provider::OAuthProvider,
             server::TrashSettings,
             user::{GetPermissionManager, GetUser},
@@ -46,6 +48,7 @@ mod put {
             user_oauth_link::UserOAuthLink,
         },
         response::{ApiResponse, ApiResponseResult},
+        secret::ResolveSecrets,
     };
     use utoipa::ToSchema;
 
@@ -96,10 +99,14 @@ mod put {
         two_factor_accepted_methods: Option<Vec<shared::settings::app::TwoFactorMethod>>,
         #[garde(skip)]
         email_verification_required: Option<bool>,
+        #[garde(skip)]
+        email_verification_required_for_credentials: Option<bool>,
         #[garde(length(chars, min = 1, max = 255))]
         session_cookie: Option<compact_str::CompactString>,
         #[garde(range(min = 60, max = 31536000))]
         session_duration_seconds: Option<u64>,
+        #[garde(range(min = 60, max = 86400))]
+        reauthentication_window_seconds: Option<u64>,
         #[garde(skip)]
         telemetry_enabled: Option<bool>,
         #[garde(skip)]
@@ -229,11 +236,21 @@ mod put {
         max_settings_count: Option<u64>,
         #[garde(skip)]
         max_settings_value_bytes: Option<u64>,
+        #[garde(skip)]
+        max_team_count: Option<u64>,
+        #[garde(skip)]
+        max_team_member_count: Option<u64>,
+        #[garde(skip)]
+        max_team_preset_count: Option<u64>,
 
         #[garde(skip)]
         allow_changing_language: Option<bool>,
         #[garde(skip)]
         allow_changing_avatar: Option<bool>,
+        #[garde(skip)]
+        allow_creating_teams: Option<bool>,
+        #[garde(skip)]
+        allow_deleting_account: Option<bool>,
 
         #[garde(length(max = 100), dive)]
         #[schema(max_items = 100)]
@@ -259,6 +276,13 @@ mod put {
         user_log_retention_count: Option<Option<u64>>,
         #[garde(range(min = 1, max = 3650))]
         #[schema(minimum = 1, maximum = 3650)]
+        team_log_retention_days: Option<u16>,
+        #[garde(range(min = 1))]
+        #[schema(minimum = 1)]
+        #[serde(default, with = "::serde_with::rust::double_option")]
+        team_log_retention_count: Option<Option<u64>>,
+        #[garde(range(min = 1, max = 3650))]
+        #[schema(minimum = 1, maximum = 3650)]
         server_log_retention_days: Option<u16>,
         #[garde(range(min = 1))]
         #[schema(minimum = 1)]
@@ -271,6 +295,8 @@ mod put {
         server_log_schedule_activity: Option<bool>,
         #[garde(skip)]
         server_hide_activity_ips: Option<shared::settings::activity::ActivityIpHiding>,
+        #[garde(skip)]
+        team_hide_activity_ips: Option<shared::settings::activity::ActivityIpHiding>,
     }
 
     #[derive(ToSchema, Validate, Deserialize)]
@@ -297,6 +323,15 @@ mod put {
         client_account_email_resend_verification:
             Option<shared::settings::ratelimits::RatelimitConfiguration>,
         #[garde(dive)]
+        client_account_reauthentication:
+            Option<shared::settings::ratelimits::RatelimitConfiguration>,
+        #[garde(dive)]
+        client_account_reauthentication_email:
+            Option<shared::settings::ratelimits::RatelimitConfiguration>,
+        #[garde(dive)]
+        client_account_reauthentication_security_key:
+            Option<shared::settings::ratelimits::RatelimitConfiguration>,
+        #[garde(dive)]
         client_servers_backups_create: Option<shared::settings::ratelimits::RatelimitConfiguration>,
         #[garde(dive)]
         client_servers_files_pull: Option<shared::settings::ratelimits::RatelimitConfiguration>,
@@ -306,6 +341,8 @@ mod put {
         #[garde(dive)]
         client_servers_subusers_create:
             Option<shared::settings::ratelimits::RatelimitConfiguration>,
+        #[garde(dive)]
+        client_teams_members_create: Option<shared::settings::ratelimits::RatelimitConfiguration>,
         #[garde(dive)]
         remote: Option<shared::settings::ratelimits::RatelimitConfiguration>,
         #[garde(dive)]
@@ -320,13 +357,17 @@ mod put {
     }
 
     #[derive(ToSchema, Validate, Deserialize)]
-    pub struct PayloadUpdates {
-        #[garde(length(chars, min = 1, max = 1024))]
-        #[serde(default, with = "::serde_with::rust::double_option")]
-        wings_release_token: Option<Option<compact_str::CompactString>>,
-        #[garde(length(chars, min = 1, max = 1024))]
-        #[serde(default, with = "::serde_with::rust::double_option")]
-        db_agent_release_token: Option<Option<compact_str::CompactString>>,
+    pub struct PayloadApiDocs {
+        #[garde(skip)]
+        access: Option<shared::settings::api_docs::ApiDocsAccess>,
+        #[garde(skip)]
+        groups: Option<Vec<shared::settings::api_docs::ApiDocsGroup>>,
+        #[garde(
+            length(max = 128),
+            inner(inner(length(chars, min = 1, max = 255))),
+            custom(shared::settings::api_docs::validate_hidden_paths)
+        )]
+        hidden_paths: Option<Vec<compact_str::CompactString>>,
     }
 
     #[derive(ToSchema, Validate, Deserialize)]
@@ -336,11 +377,11 @@ mod put {
         oobe_step: Option<Option<compact_str::CompactString>>,
 
         #[garde(dive)]
-        storage_driver: Option<shared::settings::StorageDriver>,
+        storage_driver: Option<shared::settings::StorageDriverInput>,
         #[garde(dive)]
-        mail_mode: Option<shared::settings::MailMode>,
+        mail_mode: Option<shared::settings::MailModeInput>,
         #[garde(dive)]
-        captcha_provider: Option<shared::settings::CaptchaProvider>,
+        captcha_provider: Option<shared::settings::CaptchaProviderInput>,
 
         #[schema(inline)]
         #[garde(dive)]
@@ -365,7 +406,9 @@ mod put {
         ratelimits: Option<PayloadRatelimits>,
         #[schema(inline)]
         #[garde(dive)]
-        updates: Option<PayloadUpdates>,
+        api_docs: Option<PayloadApiDocs>,
+        #[garde(dive)]
+        updates: Option<shared::settings::updates::AppSettingsUpdatesInput>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -378,7 +421,7 @@ mod put {
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
-        user: GetUser,
+        user: Option<GetUser>,
         activity_logger: GetAdminActivityLogger,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
@@ -398,13 +441,19 @@ mod put {
         let identity_settings_before = identity_settings(&settings);
 
         if let Some(storage_driver) = data.storage_driver {
-            settings.storage_driver = storage_driver;
+            settings.storage_driver = storage_driver
+                .resolve(Some(settings.storage_driver.clone()))
+                .map_err(|err| DatabaseError::from(err.at("storage_driver")))?;
         }
         if let Some(mail_mode) = data.mail_mode {
-            settings.mail_mode = mail_mode;
+            settings.mail_mode = mail_mode
+                .resolve(Some(settings.mail_mode.clone()))
+                .map_err(|err| DatabaseError::from(err.at("mail_mode")))?;
         }
         if let Some(captcha_provider) = data.captcha_provider {
-            settings.captcha_provider = captcha_provider;
+            settings.captcha_provider = captcha_provider
+                .resolve(Some(settings.captcha_provider.clone()))
+                .map_err(|err| DatabaseError::from(err.at("captcha_provider")))?;
         }
         if let Some(app) = data.app {
             if let Some(name) = app.name {
@@ -458,11 +507,20 @@ mod put {
             if let Some(email_verification_required) = app.email_verification_required {
                 settings.app.email_verification_required = email_verification_required;
             }
+            if let Some(email_verification_required_for_credentials) =
+                app.email_verification_required_for_credentials
+            {
+                settings.app.email_verification_required_for_credentials =
+                    email_verification_required_for_credentials;
+            }
             if let Some(session_cookie) = app.session_cookie {
                 settings.app.session_cookie = session_cookie;
             }
             if let Some(session_duration_seconds) = app.session_duration_seconds {
                 settings.app.session_duration_seconds = session_duration_seconds;
+            }
+            if let Some(reauthentication_window_seconds) = app.reauthentication_window_seconds {
+                settings.app.reauthentication_window_seconds = reauthentication_window_seconds;
             }
             if let Some(telemetry_enabled) = app.telemetry_enabled {
                 settings.app.telemetry_enabled = telemetry_enabled;
@@ -540,11 +598,26 @@ mod put {
             if let Some(max_settings_value_bytes) = user.max_settings_value_bytes {
                 settings.user.max_settings_value_bytes = max_settings_value_bytes;
             }
+            if let Some(max_team_count) = user.max_team_count {
+                settings.user.max_team_count = max_team_count;
+            }
+            if let Some(max_team_member_count) = user.max_team_member_count {
+                settings.user.max_team_member_count = max_team_member_count;
+            }
+            if let Some(max_team_preset_count) = user.max_team_preset_count {
+                settings.user.max_team_preset_count = max_team_preset_count;
+            }
             if let Some(allow_changing_language) = user.allow_changing_language {
                 settings.user.allow_changing_language = allow_changing_language;
             }
             if let Some(allow_changing_avatar) = user.allow_changing_avatar {
                 settings.user.allow_changing_avatar = allow_changing_avatar;
+            }
+            if let Some(allow_creating_teams) = user.allow_creating_teams {
+                settings.user.allow_creating_teams = allow_creating_teams;
+            }
+            if let Some(allow_deleting_account) = user.allow_deleting_account {
+                settings.user.allow_deleting_account = allow_deleting_account;
             }
             if let Some(route_order) = user.route_order {
                 settings.user.route_order = route_order;
@@ -655,6 +728,12 @@ mod put {
             if let Some(user_log_retention_count) = activity.user_log_retention_count {
                 settings.activity.user_log_retention_count = user_log_retention_count;
             }
+            if let Some(team_log_retention_days) = activity.team_log_retention_days {
+                settings.activity.team_log_retention_days = team_log_retention_days;
+            }
+            if let Some(team_log_retention_count) = activity.team_log_retention_count {
+                settings.activity.team_log_retention_count = team_log_retention_count;
+            }
             if let Some(server_log_retention_days) = activity.server_log_retention_days {
                 settings.activity.server_log_retention_days = server_log_retention_days;
             }
@@ -669,6 +748,9 @@ mod put {
             }
             if let Some(server_hide_activity_ips) = activity.server_hide_activity_ips {
                 settings.activity.server_hide_activity_ips = server_hide_activity_ips;
+            }
+            if let Some(team_hide_activity_ips) = activity.team_hide_activity_ips {
+                settings.activity.team_hide_activity_ips = team_hide_activity_ips;
             }
         }
         if let Some(ratelimits) = data.ratelimits {
@@ -705,6 +787,26 @@ mod put {
                 settings.ratelimits.client_account_email_resend_verification =
                     client_account_email_resend_verification;
             }
+            if let Some(client_account_reauthentication) =
+                ratelimits.client_account_reauthentication
+            {
+                settings.ratelimits.client_account_reauthentication =
+                    client_account_reauthentication;
+            }
+            if let Some(client_account_reauthentication_email) =
+                ratelimits.client_account_reauthentication_email
+            {
+                settings.ratelimits.client_account_reauthentication_email =
+                    client_account_reauthentication_email;
+            }
+            if let Some(client_account_reauthentication_security_key) =
+                ratelimits.client_account_reauthentication_security_key
+            {
+                settings
+                    .ratelimits
+                    .client_account_reauthentication_security_key =
+                    client_account_reauthentication_security_key;
+            }
             if let Some(client_servers_backups_create) = ratelimits.client_servers_backups_create {
                 settings.ratelimits.client_servers_backups_create = client_servers_backups_create;
             }
@@ -720,6 +822,9 @@ mod put {
             if let Some(client_servers_subusers_create) = ratelimits.client_servers_subusers_create
             {
                 settings.ratelimits.client_servers_subusers_create = client_servers_subusers_create;
+            }
+            if let Some(client_teams_members_create) = ratelimits.client_teams_members_create {
+                settings.ratelimits.client_teams_members_create = client_teams_members_create;
             }
             if let Some(remote) = ratelimits.remote {
                 settings.ratelimits.remote = remote;
@@ -738,10 +843,12 @@ mod put {
                 exempt_api_keys.dedup();
 
                 let existing = UserApiKey::by_uuids(&state.database, &exempt_api_keys).await?;
-                if let Some(unknown) = exempt_api_keys
-                    .iter()
-                    .find(|uuid| !existing.iter().any(|api_key| api_key.uuid == **uuid))
-                {
+                let existing_admin =
+                    AdminApiKey::by_uuids(&state.database, &exempt_api_keys).await?;
+                if let Some(unknown) = exempt_api_keys.iter().find(|uuid| {
+                    !existing.iter().any(|api_key| api_key.uuid == **uuid)
+                        && !existing_admin.iter().any(|api_key| api_key.uuid == **uuid)
+                }) {
                     return ApiResponse::error(format!("api key {unknown} does not exist"))
                         .with_status(StatusCode::BAD_REQUEST)
                         .ok();
@@ -750,13 +857,28 @@ mod put {
                 settings.ratelimits.exempt_api_keys = exempt_api_keys;
             }
         }
+        if let Some(api_docs) = data.api_docs {
+            if let Some(access) = api_docs.access {
+                settings.api_docs.access = access;
+            }
+            if let Some(groups) = api_docs.groups {
+                let mut deduped: Vec<shared::settings::api_docs::ApiDocsGroup> = Vec::new();
+                for group in groups {
+                    if !deduped.contains(&group) {
+                        deduped.push(group);
+                    }
+                }
+
+                settings.api_docs.groups = deduped;
+            }
+            if let Some(hidden_paths) = api_docs.hidden_paths {
+                settings.api_docs.hidden_paths = hidden_paths;
+            }
+        }
         if let Some(updates) = data.updates {
-            if let Some(wings_release_token) = updates.wings_release_token {
-                settings.updates.wings_release_token = wings_release_token;
-            }
-            if let Some(db_agent_release_token) = updates.db_agent_release_token {
-                settings.updates.db_agent_release_token = db_agent_release_token;
-            }
+            settings.updates = updates
+                .resolve(Some(settings.updates.clone()))
+                .map_err(|err| DatabaseError::from(err.at("updates")))?;
         }
 
         if !settings.app.password_login_enabled {
@@ -768,7 +890,8 @@ mod put {
                 .ok();
             }
 
-            if !(user.has_security_key && settings.webauthn.enabled)
+            if let Some(user) = user
+                && !(user.has_security_key && settings.webauthn.enabled)
                 && !UserOAuthLink::exists_usable_by_user_uuid(&state.database, user.uuid).await?
             {
                 return ApiResponse::error(
@@ -791,7 +914,9 @@ mod put {
             .ok();
         }
         if matches!(settings.mail_mode, shared::settings::MailMode::None)
-            && (settings.app.email_two_factor_enabled || settings.app.email_verification_required)
+            && (settings.app.email_two_factor_enabled
+                || settings.app.email_verification_required
+                || settings.app.email_verification_required_for_credentials)
         {
             return ApiResponse::error(
                 "email two-factor and email verification require a mail transport to be configured",
@@ -810,7 +935,7 @@ mod put {
             .ok();
         }
 
-        let settings_json = settings.censored();
+        let settings_json = serde_json::to_value(settings.view())?;
         settings.save().await?;
 
         activity_logger.log("settings:update", settings_json).await;

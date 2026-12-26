@@ -71,7 +71,7 @@ function collectConflicts(
 }
 
 export default function FileCopyRemoteModal({ files, ...props }: Props) {
-  const { t, tItem } = useTranslations();
+  const { t, tItem, tReact } = useTranslations();
   const { addToast } = useToast();
   const { user } = useAuth();
   const server = useServerStore((state) => state.server);
@@ -231,6 +231,7 @@ export default function FileCopyRemoteModal({ files, ...props }: Props) {
 
   useEffect(() => {
     if (props.opened) {
+      setDestinationServers([]);
       form.setValues({ destination: browsingDirectory.replace(/^\/+/, ''), destinationServers: [], name: '' });
       form.resetDirty();
     }
@@ -248,9 +249,13 @@ export default function FileCopyRemoteModal({ files, ...props }: Props) {
     setAddingGroup(true);
     try {
       const { data } = await getServerGroupServers(groupUuid, 1, undefined, 100);
-      updateDestinationServers([
-        ...destinationServers,
-        ...data.filter((s) => s.uuid !== server.uuid && !destinationServers.some((d) => d.uuid === s.uuid)),
+      const groupServers = data.filter((s) => s.uuid !== server.uuid);
+      setDestinationServers((current) => [
+        ...current,
+        ...groupServers.filter((s) => !current.some((d) => d.uuid === s.uuid)),
+      ]);
+      form.setFieldValue('destinationServers', (current) => [
+        ...new Set([...current, ...groupServers.map((s) => s.uuid)]),
       ]);
     } catch (err) {
       addToast(httpErrorToHuman(err), 'error');
@@ -342,9 +347,12 @@ export default function FileCopyRemoteModal({ files, ...props }: Props) {
         </Stack>
 
         <FilePathPreview
-          label={t('pages.server.files.modal.copyRemote.createdAs', {
-            servers: tItem('server', destinationServers.length),
-          })}
+          label={(path) =>
+            tReact('pages.server.files.modal.copyRemote.createdAs', {
+              servers: tItem('server', destinationServers.length),
+              path,
+            })
+          }
           path={
             isSingleFile
               ? resolve('/', form.values.destination, form.values.name || files[0].name)

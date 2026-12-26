@@ -1,6 +1,6 @@
 import { Table, Text, Title, TitleOrder } from '@mantine/core';
 import { Fragment, ReactNode, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Markdown, { Components } from 'react-markdown';
+import Markdown, { Components, ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
   getTranslationMapping,
@@ -27,16 +27,20 @@ const cronstrueLocaleModules: Record<string, () => Promise<unknown>> = {
   de: () => import('cronstrue/locales/de.js'),
   es: () => import('cronstrue/locales/es.js'),
   fr: () => import('cronstrue/locales/fr.js'),
+  hu: () => import('cronstrue/locales/hu.js'),
   it: () => import('cronstrue/locales/it.js'),
   ja: () => import('cronstrue/locales/ja.js'),
   pl: () => import('cronstrue/locales/pl.js'),
+  pt: () => import('cronstrue/locales/pt_BR.js'),
   ro: () => import('cronstrue/locales/ro.js'),
   ru: () => import('cronstrue/locales/ru.js'),
   sk: () => import('cronstrue/locales/sk.js'),
   sv: () => import('cronstrue/locales/sv.js'),
   tr: () => import('cronstrue/locales/tr.js'),
   vi: () => import('cronstrue/locales/vi.js'),
+  zh: () => import('cronstrue/locales/zh_CN.js'),
 };
+const zodLocaleAliases: Record<string, string> = { zh: 'zh-CN' };
 const monacoLocaleAliases: Record<string, string> = { zh: 'zh-cn', pt: 'pt-br' };
 const monacoNlsCache: Record<string, string[] | undefined> = {};
 
@@ -90,7 +94,7 @@ const detectBrowserLanguage = (languages: string[]): string | null => {
 
 const Header =
   ({ order }: { order: TitleOrder }) =>
-  (props: React.ComponentProps<typeof Title>) => <Title order={order} {...props} />;
+  ({ node: _node, ...props }: React.ComponentProps<typeof Title> & ExtraProps) => <Title order={order} {...props} />;
 
 export const markdownComponents: Components = {
   a: SafeMarkdownLink,
@@ -125,7 +129,7 @@ export const markdownComponents: Components = {
     </Text>
   ),
   em: ({ children }) => (
-    <Text component='span' td='italic' inherit>
+    <Text component='span' fs='italic' inherit>
       {children}
     </Text>
   ),
@@ -159,6 +163,8 @@ const TranslationProvider = ({ children }: { children: ReactNode }) => {
     !safeLocalStorageGet('last_language') && getGlobalStore().settings.user.allowChangingLanguage,
   );
 
+  const localeQueue = useRef<Promise<void>>(Promise.resolve());
+
   const setLanguage = useCallback((value: string) => {
     pendingDetection.current = false;
     setLanguageState(value);
@@ -175,13 +181,11 @@ const TranslationProvider = ({ children }: { children: ReactNode }) => {
   }, [languages]);
 
   const loadZod = async (lang: string) => {
-    if (!zodLocaleModules[`/node_modules/zod/v4/locales/${lang}.js`]) {
-      return;
-    }
+    const loadLocale =
+      zodLocaleModules[`/node_modules/zod/v4/locales/${zodLocaleAliases[lang] ?? lang}.js`] ??
+      zodLocaleModules['/node_modules/zod/v4/locales/en.js'];
 
-    const { default: locale } = (await zodLocaleModules[`/node_modules/zod/v4/locales/${lang}.js`]()) as {
-      default: () => $ZodConfig;
-    };
+    const { default: locale } = (await loadLocale()) as { default: () => $ZodConfig };
 
     z.config(locale());
   };
@@ -261,8 +265,11 @@ const TranslationProvider = ({ children }: { children: ReactNode }) => {
           });
       }
 
-      loadZod(language);
-      loadMonaco(language);
+      localeQueue.current = localeQueue.current
+        .then(async () => {
+          await Promise.all([loadZod(language), loadMonaco(language)]);
+        })
+        .catch(console.error);
     });
 
     safeLocalStorageSet('last_language', language);

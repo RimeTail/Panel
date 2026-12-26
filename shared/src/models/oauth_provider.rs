@@ -2,6 +2,7 @@ use crate::{
     crypt::EncryptedString,
     models::{InsertQueryBuilder, UpdateQueryBuilder},
     prelude::*,
+    secret::{SecretSet, same_url_origin},
 };
 use futures_util::TryStreamExt;
 use garde::Validate;
@@ -38,6 +39,7 @@ pub struct OAuthProvider {
 
     pub identifier_path: String,
     pub email_path: Option<String>,
+    pub email_verified_path: Option<String>,
     pub username_path: Option<String>,
     pub name_first_path: Option<String>,
     pub name_last_path: Option<String>,
@@ -47,6 +49,7 @@ pub struct OAuthProvider {
     pub enabled: bool,
     pub login_viewable: bool,
     pub login_only: bool,
+    pub registration_require_verified_email: bool,
     pub login_bypass_two_factor: bool,
     pub link_viewable: bool,
     pub api_linkable: bool,
@@ -61,6 +64,7 @@ pub struct OAuthProvider {
 
 impl BaseModel for OAuthProvider {
     const NAME: &'static str = "oauth_provider";
+    const TABLE: &'static str = "oauth_providers";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -131,6 +135,10 @@ impl BaseModel for OAuthProvider {
                 compact_str::format_compact!("{prefix}email_path"),
             ),
             (
+                "oauth_providers.email_verified_path",
+                compact_str::format_compact!("{prefix}email_verified_path"),
+            ),
+            (
                 "oauth_providers.username_path",
                 compact_str::format_compact!("{prefix}username_path"),
             ),
@@ -161,6 +169,10 @@ impl BaseModel for OAuthProvider {
             (
                 "oauth_providers.login_only",
                 compact_str::format_compact!("{prefix}login_only"),
+            ),
+            (
+                "oauth_providers.registration_require_verified_email",
+                compact_str::format_compact!("{prefix}registration_require_verified_email"),
             ),
             (
                 "oauth_providers.login_bypass_two_factor",
@@ -216,6 +228,8 @@ impl BaseModel for OAuthProvider {
             identifier_path: row
                 .try_get(compact_str::format_compact!("{prefix}identifier_path").as_str())?,
             email_path: row.try_get(compact_str::format_compact!("{prefix}email_path").as_str())?,
+            email_verified_path: row
+                .try_get(compact_str::format_compact!("{prefix}email_verified_path").as_str())?,
             username_path: row
                 .try_get(compact_str::format_compact!("{prefix}username_path").as_str())?,
             name_first_path: row
@@ -230,6 +244,10 @@ impl BaseModel for OAuthProvider {
             login_viewable: row
                 .try_get(compact_str::format_compact!("{prefix}login_viewable").as_str())?,
             login_only: row.try_get(compact_str::format_compact!("{prefix}login_only").as_str())?,
+            registration_require_verified_email: row.try_get(
+                compact_str::format_compact!("{prefix}registration_require_verified_email")
+                    .as_str(),
+            )?,
             login_bypass_two_factor: row.try_get(
                 compact_str::format_compact!("{prefix}login_bypass_two_factor").as_str(),
             )?,
@@ -462,6 +480,29 @@ impl OAuthProvider {
             .try_collect_vec()
     }
 
+    pub async fn all_by_usable_user_uuid(
+        database: &crate::database::Database,
+        user_uuid: uuid::Uuid,
+    ) -> Result<Vec<Self>, crate::database::DatabaseError> {
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+            r#"
+            SELECT {}
+            FROM oauth_providers
+            JOIN user_oauth_links ON user_oauth_links.oauth_provider_uuid = oauth_providers.uuid
+            WHERE oauth_providers.enabled = true AND user_oauth_links.user_uuid = $1
+            ORDER BY oauth_providers.created, oauth_providers.uuid
+            "#,
+            Self::columns_sql(None)
+        )))
+        .bind(user_uuid)
+        .fetch_all(database.read())
+        .await?;
+
+        rows.into_iter()
+            .map(|row| Self::map(None, &row))
+            .try_collect_vec()
+    }
+
     /// Looks up a required field in the info url response. The response never ends up in the
     /// returned error, as that is shown to whoever is logging in, so it is logged instead.
     fn extract_required<'a>(
@@ -501,10 +542,7 @@ impl OAuthProvider {
 
     pub fn extract_email(&self, value: &serde_json::Value) -> Result<String, anyhow::Error> {
         let Some(path) = &self.email_path else {
-            return Ok(format!(
-                "{}@oauth.c7s.rs",
-                rand::distr::Alphanumeric.sample_string(&mut rand::rng(), 10)
-            ));
+            return Ok(crate::utils::generate_internal_email());
         };
 
         Ok(match self.extract_required("email", path, value)? {
@@ -513,19 +551,49 @@ impl OAuthProvider {
         })
     }
 
+    /// `None` when no `email_verified_path` is configured, so the provider makes no claim either way.
+    pub fn extract_email_verified(
+        &self,
+        value: &serde_json::Value,
+    ) -> Result<Option<bool>, anyhow::Error> {
+        let Some(path) = &self.email_verified_path else {
+            return Ok(None);
+        };
+
+        Ok(Some(
+            match serde_json_path::JsonPath::parse(path)?.query(value).first() {
+                Some(serde_json::Value::Bool(verified)) => *verified,
+                Some(serde_json::Value::String(verified)) => verified.eq_ignore_ascii_case("true"),
+                _ => false,
+            },
+        ))
+    }
+
     pub fn extract_username(&self, value: &serde_json::Value) -> Result<String, anyhow::Error> {
         let Some(path) = &self.username_path else {
             return Ok(rand::distr::Alphanumeric.sample_string(&mut rand::rng(), 10));
         };
 
-        let username: String = match self.extract_required("username", path, value)? {
+        let mut username: String = match self.extract_required("username", path, value)? {
             serde_json::Value::String(string) => string.clone(),
             val => val.to_string(),
         }
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-        .take(15)
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(48)
         .collect();
+        if username.starts_with(['.', '-']) {
+            username.replace_range(..1, "_");
+        }
+        if username.ends_with(['.', '-']) {
+            username.replace_range(username.len() - 1.., "_");
+        }
 
         Ok(match username.len() {
             0 => rand::distr::Alphanumeric.sample_string(&mut rand::rng(), 10),
@@ -761,6 +829,16 @@ impl OAuthProvider {
             .or_else(|| url.host_str().map(Into::into))
             .unwrap_or_else(|| configuration.issuer.as_str().into());
 
+        let email_path = (scope_email && lists(&configuration.claims_supported, "email"))
+            .then(|| "$.email".to_string());
+        let email_verified_path = (email_path.is_some()
+            && !graph_userinfo
+            && configuration
+                .claims_supported
+                .as_ref()
+                .is_some_and(|claims| claims.iter().any(|claim| claim == "email_verified")))
+        .then(|| "$.email_verified".into());
+
         Ok(DiscoveredOAuthProvider {
             name,
             auth_url: configuration.authorization_endpoint,
@@ -768,8 +846,8 @@ impl OAuthProvider {
             info_url,
             scopes,
             identifier_path: "$.sub".into(),
-            email_path: (scope_email && lists(&configuration.claims_supported, "email"))
-                .then(|| "$.email".into()),
+            email_path,
+            email_verified_path,
             username_path: (profile_claim("preferred_username") && !graph_userinfo)
                 .then(|| "$.preferred_username".into()),
             name_first_path: profile_claim("given_name").then(|| "$.given_name".into()),
@@ -812,6 +890,7 @@ pub struct DiscoveredOAuthProvider {
 
     pub identifier_path: String,
     pub email_path: Option<String>,
+    pub email_verified_path: Option<String>,
     pub username_path: Option<String>,
     pub name_first_path: Option<String>,
     pub name_last_path: Option<String>,
@@ -840,10 +919,7 @@ impl IntoAdminApiObject for OAuthProvider {
                 description: self.description,
                 icon: self.icon,
                 client_id: self.client_id,
-                client_secret: match self.client_secret {
-                    Some(client_secret) => Some(client_secret.decrypt(&state.database).await?),
-                    None => None,
-                },
+                client_secret: self.client_secret.map(|_| SecretSet),
                 auth_url: self.auth_url,
                 token_url: self.token_url,
                 info_url: self.info_url,
@@ -851,6 +927,7 @@ impl IntoAdminApiObject for OAuthProvider {
                 scopes: self.scopes,
                 identifier_path: self.identifier_path,
                 email_path: self.email_path,
+                email_verified_path: self.email_verified_path,
                 username_path: self.username_path,
                 name_first_path: self.name_first_path,
                 name_last_path: self.name_last_path,
@@ -859,6 +936,7 @@ impl IntoAdminApiObject for OAuthProvider {
                 enabled: self.enabled,
                 login_viewable: self.login_viewable,
                 login_only: self.login_only,
+                registration_require_verified_email: self.registration_require_verified_email,
                 login_bypass_two_factor: self.login_bypass_two_factor,
                 link_viewable: self.link_viewable,
                 api_linkable: self.api_linkable,
@@ -1008,6 +1086,9 @@ pub struct CreateOAuthProviderOptions {
     #[garde(skip)]
     pub login_only: bool,
     #[garde(skip)]
+    #[serde(default)]
+    pub registration_require_verified_email: bool,
+    #[garde(skip)]
     pub login_bypass_two_factor: bool,
     #[garde(skip)]
     pub link_viewable: bool,
@@ -1057,6 +1138,13 @@ pub struct CreateOAuthProviderOptions {
     )]
     #[schema(min_length = 1, max_length = 255)]
     pub email_path: Option<String>,
+    #[garde(
+        length(chars, min = 1, max = 255),
+        inner(custom(crate::utils::validate_json_path))
+    )]
+    #[schema(min_length = 1, max_length = 255)]
+    #[serde(default)]
+    pub email_verified_path: Option<String>,
     #[garde(
         length(chars, min = 1, max = 255),
         inner(custom(crate::utils::validate_json_path))
@@ -1132,6 +1220,7 @@ impl CreatableModel for OAuthProvider {
             .set("scopes", &options.scopes)
             .set("identifier_path", &options.identifier_path)
             .set("email_path", &options.email_path)
+            .set("email_verified_path", &options.email_verified_path)
             .set("username_path", &options.username_path)
             .set("name_first_path", &options.name_first_path)
             .set("name_last_path", &options.name_last_path)
@@ -1140,6 +1229,10 @@ impl CreatableModel for OAuthProvider {
             .set("enabled", options.enabled)
             .set("login_viewable", options.login_viewable)
             .set("login_only", options.login_only)
+            .set(
+                "registration_require_verified_email",
+                options.registration_require_verified_email,
+            )
             .set("login_bypass_two_factor", options.login_bypass_two_factor)
             .set("link_viewable", options.link_viewable)
             .set("api_linkable", options.api_linkable)
@@ -1189,6 +1282,8 @@ pub struct UpdateOAuthProviderOptions {
     pub login_viewable: Option<bool>,
     #[garde(skip)]
     pub login_only: Option<bool>,
+    #[garde(skip)]
+    pub registration_require_verified_email: Option<bool>,
     #[garde(skip)]
     pub login_bypass_two_factor: Option<bool>,
     #[garde(skip)]
@@ -1256,6 +1351,17 @@ pub struct UpdateOAuthProviderOptions {
         skip_serializing_if = "Option::is_none",
         with = "::serde_with::rust::double_option"
     )]
+    pub email_verified_path: Option<Option<String>>,
+    #[garde(
+        length(chars, min = 1, max = 255),
+        inner(inner(custom(crate::utils::validate_json_path)))
+    )]
+    #[schema(min_length = 1, max_length = 255)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "::serde_with::rust::double_option"
+    )]
     pub username_path: Option<Option<String>>,
     #[garde(
         length(chars, min = 1, max = 255),
@@ -1311,6 +1417,14 @@ impl UpdateOAuthProviderOptions {
             || differs(&self.identifier_path, &oauth_provider.identifier_path)
             || differs(&self.login_only, &oauth_provider.login_only)
             || differs(
+                &self.registration_require_verified_email,
+                &oauth_provider.registration_require_verified_email,
+            )
+            || differs(
+                &self.email_verified_path,
+                &oauth_provider.email_verified_path,
+            )
+            || differs(
                 &self.login_bypass_two_factor,
                 &oauth_provider.login_bypass_two_factor,
             )
@@ -1350,6 +1464,13 @@ impl UpdatableModel for OAuthProvider {
                     .map_err(|err| sqlx::Error::Encode(err.into()))?,
             )),
             Some(None) => Some(None),
+            None if options
+                .token_url
+                .as_ref()
+                .is_some_and(|token_url| !same_url_origin(token_url, &self.token_url)) =>
+            {
+                Some(None)
+            }
             None => None,
         };
 
@@ -1373,6 +1494,10 @@ impl UpdatableModel for OAuthProvider {
                 options.email_path.as_ref().map(|e| e.as_ref()),
             )
             .set(
+                "email_verified_path",
+                options.email_verified_path.as_ref().map(|e| e.as_ref()),
+            )
+            .set(
                 "username_path",
                 options.username_path.as_ref().map(|u| u.as_ref()),
             )
@@ -1392,6 +1517,10 @@ impl UpdatableModel for OAuthProvider {
             .set("enabled", options.enabled)
             .set("login_viewable", options.login_viewable)
             .set("login_only", options.login_only)
+            .set(
+                "registration_require_verified_email",
+                options.registration_require_verified_email,
+            )
             .set("login_bypass_two_factor", options.login_bypass_two_factor)
             .set("link_viewable", options.link_viewable)
             .set("api_linkable", options.api_linkable)
@@ -1419,6 +1548,11 @@ impl UpdatableModel for OAuthProvider {
         }
         if let Some(login_only) = options.login_only {
             self.login_only = login_only;
+        }
+        if let Some(registration_require_verified_email) =
+            options.registration_require_verified_email
+        {
+            self.registration_require_verified_email = registration_require_verified_email;
         }
         if let Some(login_bypass_two_factor) = options.login_bypass_two_factor {
             self.login_bypass_two_factor = login_bypass_two_factor;
@@ -1464,6 +1598,9 @@ impl UpdatableModel for OAuthProvider {
         }
         if let Some(email_path) = options.email_path {
             self.email_path = email_path;
+        }
+        if let Some(email_verified_path) = options.email_verified_path {
+            self.email_verified_path = email_verified_path;
         }
         if let Some(username_path) = options.username_path {
             self.username_path = username_path;
@@ -1568,6 +1705,7 @@ impl DuplicableModel for OAuthProvider {
             .set("scopes", &self.scopes)
             .set("identifier_path", &self.identifier_path)
             .set("email_path", &self.email_path)
+            .set("email_verified_path", &self.email_verified_path)
             .set("username_path", &self.username_path)
             .set("name_first_path", &self.name_first_path)
             .set("name_last_path", &self.name_last_path)
@@ -1576,6 +1714,10 @@ impl DuplicableModel for OAuthProvider {
             .set("enabled", self.enabled)
             .set("login_viewable", self.login_viewable)
             .set("login_only", self.login_only)
+            .set(
+                "registration_require_verified_email",
+                self.registration_require_verified_email,
+            )
             .set("login_bypass_two_factor", self.login_bypass_two_factor)
             .set("link_viewable", self.link_viewable)
             .set("api_linkable", self.api_linkable)
@@ -1620,7 +1762,7 @@ pub struct AdminApiOAuthProvider {
     pub icon: Option<compact_str::CompactString>,
 
     pub client_id: compact_str::CompactString,
-    pub client_secret: Option<compact_str::CompactString>,
+    pub client_secret: Option<SecretSet>,
     pub auth_url: String,
     pub token_url: String,
     pub info_url: String,
@@ -1629,6 +1771,7 @@ pub struct AdminApiOAuthProvider {
 
     pub identifier_path: String,
     pub email_path: Option<String>,
+    pub email_verified_path: Option<String>,
     pub username_path: Option<String>,
     pub name_first_path: Option<String>,
     pub name_last_path: Option<String>,
@@ -1638,6 +1781,7 @@ pub struct AdminApiOAuthProvider {
     pub enabled: bool,
     pub login_viewable: bool,
     pub login_only: bool,
+    pub registration_require_verified_email: bool,
     pub login_bypass_two_factor: bool,
     pub link_viewable: bool,
     pub api_linkable: bool,

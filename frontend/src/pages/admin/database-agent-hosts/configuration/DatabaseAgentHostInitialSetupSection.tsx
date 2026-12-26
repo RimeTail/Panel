@@ -7,6 +7,7 @@ import Button from '@/elements/buttons/Button.tsx';
 import { AdminCan } from '@/elements/Can.tsx';
 import HljsCode from '@/elements/editors/HljsCode.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
+import ErrorState from '@/elements/feedback/ErrorState.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import Group from '@/elements/layout/Group.tsx';
@@ -31,6 +32,9 @@ export default function DatabaseAgentHostInitialSetupSection({
   portMismatch,
   hostConfiguration,
   command,
+  tokenError,
+  tokenLoading,
+  onTokenRetry,
   verifying,
   verifyResult,
   onVerify,
@@ -42,6 +46,9 @@ export default function DatabaseAgentHostInitialSetupSection({
   portMismatch: boolean;
   hostConfiguration: ReturnType<typeof getDatabaseAgentHostConfiguration> | null;
   command: string | null;
+  tokenError: string | null;
+  tokenLoading: boolean;
+  onTokenRetry: () => void;
   verifying: boolean;
   verifyResult: VerifyResult | null;
   onVerify: () => void;
@@ -71,7 +78,8 @@ export default function DatabaseAgentHostInitialSetupSection({
               value={apiPort}
               min={1}
               max={65535}
-              onChange={(value) => setApiPort(Number(value) || DATABASE_AGENT_DEFAULT_PORT)}
+              restoreOnEmptyBlur
+              onChange={(value) => value !== '' && setApiPort(Number(value) || DATABASE_AGENT_DEFAULT_PORT)}
             />
           </div>
           {portMismatch && (
@@ -108,6 +116,8 @@ export default function DatabaseAgentHostInitialSetupSection({
                 </Group>
               </div>
             </>
+          ) : tokenError ? (
+            <ErrorState error={tokenError} onRetry={onTokenRetry} retrying={tokenLoading} />
           ) : (
             <Spinner.Centered />
           )}
@@ -123,7 +133,7 @@ export default function DatabaseAgentHostInitialSetupSection({
             </Text>
             <Stack gap='sm' align='flex-start'>
               <Button onClick={onVerify} loading={verifying} leftSection={<FontAwesomeIcon icon={faCheck} />}>
-                {t('pages.admin.databaseAgentHosts.tabs.configuration.page.button.verify', {})}
+                {t('common.button.verifyConnection', {})}
               </Button>
               <Alert
                 color={verifyResult ? (verifyResult.ok ? 'green' : 'red') : 'gray'}

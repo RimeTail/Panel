@@ -1,4 +1,11 @@
-import { faChevronDown, faChevronUp, faClipboard, faPaste, faX } from '@fortawesome/free-solid-svg-icons';
+import {
+  faChevronDown,
+  faChevronUp,
+  faClipboard,
+  faPaste,
+  faPuzzlePiece,
+  faX,
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Checkbox, Group, Input, Menu, Stack, Text, Title } from '@mantine/core';
 import { useCallback, useMemo, useState } from 'react';
@@ -130,8 +137,8 @@ export default function PermissionSelector({
   }, [hiddenSelectedPermissions, setSelectedPermissions]);
 
   const sortedSelectedPermissions = useMemo(() => {
-    return [...selectedPermissions].sort();
-  }, [selectedPermissions]);
+    return selectedPermissions.filter((perm) => !hiddenSelectedPermissions.includes(perm)).sort();
+  }, [selectedPermissions, hiddenSelectedPermissions]);
 
   const getCategorySelectionState = useCallback(
     (category: string) => {
@@ -150,10 +157,10 @@ export default function PermissionSelector({
   const selectedPanel = (
     <Card>
       <Title order={3} className='pb-4'>
-        {t('elements.permissionSelector.selectedPermissions', { count: selectedPermissions.length })}
+        {t('elements.permissionSelector.selectedPermissions', { count: visibleSelectedCount })}
       </Title>
       <div className='max-h-96 overflow-y-auto'>
-        {selectedPermissions.length === 0 ? (
+        {visibleSelectedCount === 0 ? (
           <Text className='text-sm' c='dimmed'>
             {t('elements.permissionSelector.noPermissions', {})}
           </Text>
@@ -194,7 +201,7 @@ export default function PermissionSelector({
           <Menu.Dropdown>
             <Menu.Item
               leftSection={<FontAwesomeIcon icon={faClipboard} />}
-              onClick={() => handleRawCopyToClipboard(selectedPermissions.join('\n'), addToast)}
+              onClick={() => handleRawCopyToClipboard(sortedSelectedPermissions.join('\n'), addToast)}
             >
               {t('elements.permissionSelector.button.copyPermissions', {})}
             </Menu.Item>
@@ -239,7 +246,8 @@ export default function PermissionSelector({
                     <Icon
                       icon={
                         permissionIcons[permissionIconMap[permissionsMapType]][category] ??
-                        permissionCategoryIconMapping[category]
+                        permissionCategoryIconMapping[category] ??
+                        faPuzzlePiece
                       }
                     />
                     <div>

@@ -48,12 +48,9 @@ export default function AdminNodeServers({ node }: { node: AdminNode }) {
 
   const {
     data: nodeServers,
-    loading,
-    error,
     search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nodes.servers(node.uuid),
     fetcher: (page, search, perPage) => getNodeServers(node.uuid, page, search, perPage),
@@ -83,18 +80,18 @@ export default function AdminNodeServers({ node }: { node: AdminNode }) {
     sendNodeServersPowerAction(node.uuid, { type: 'all' }, action)
       .then((successful) => {
         const failed = total - successful;
-        const pastTense = t(`common.enum.bulkActionServerAction.${ACTION_PAST_TENSE[action]}`, {});
+        const pastTense = t(`common.bulkActions.verb.${ACTION_PAST_TENSE[action]}`, {});
 
         if (failed === 0) {
           addToast(
-            t('pages.account.home.bulkActions.success', { servers: tItem('server', successful), action: pastTense }),
+            t('common.bulkActions.success', { items: tItem('server', successful), action: pastTense }),
             'success',
           );
         } else {
           addToast(
-            t('pages.account.home.bulkActions.partial', {
-              successfulServers: tItem('server', successful),
-              failedServers: tItem('server', failed),
+            t('common.bulkActions.partial', {
+              successfulItems: tItem('server', successful),
+              failedItems: tItem('server', failed),
               action: pastTense,
             }),
             'warning',
@@ -156,8 +153,7 @@ export default function AdminNodeServers({ node }: { node: AdminNode }) {
       <AdminSubContentContainer
         title={t('pages.admin.nodes.tabs.servers.page.title', {})}
         titleOrder={2}
-        search={search}
-        setSearch={setSearch}
+        {...searchProps}
         registry={window.extensionContext.extensionRegistry.pages.admin.nodes.view.servers.subContainer}
         registryProps={{ node }}
         contentRight={
@@ -186,14 +182,7 @@ export default function AdminNodeServers({ node }: { node: AdminNode }) {
         }
       >
         <SelectionArea {...selectionAreaProps}>
-          <Table
-            columns={columns}
-            loading={loading}
-            error={error}
-            pagination={nodeServers}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-          >
+          <Table columns={columns} {...tableProps}>
             {nodeServers?.data.map((server) => (
               <SelectionArea.Selectable key={server.uuid} item={server}>
                 {(innerRef: Ref<HTMLElement>) => (

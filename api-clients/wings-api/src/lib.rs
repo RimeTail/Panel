@@ -277,6 +277,12 @@ nestify::nest! {
     }
 }
 
+#[derive(Debug, ToSchema, Deserialize, Serialize, Clone, Copy)]
+pub enum ExecutorKind {
+    #[serde(rename = "docker")]
+    Docker,
+}
+
 nestify::nest! {
     #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct FilesystemOperation {
     }
@@ -371,6 +377,10 @@ nestify::nest! {
         pub network_rx_bytes: Option<u64>,
         #[schema(inline)]
         pub network_tx_bytes: Option<u64>,
+        #[schema(inline)]
+        pub disk_read_bytes: Option<u64>,
+        #[schema(inline)]
+        pub disk_write_bytes: Option<u64>,
     }
 }
 
@@ -450,6 +460,14 @@ nestify::nest! {
     }
 }
 
+#[derive(Debug, ToSchema, Deserialize, Serialize, Clone, Copy)]
+pub enum PatchFormat {
+    #[serde(rename = "git")]
+    Git,
+    #[serde(rename = "bsdiff")]
+    Bsdiff,
+}
+
 nestify::nest! {
     #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct PbsRepositoryConfiguration {
         #[schema(inline)]
@@ -464,6 +482,10 @@ nestify::nest! {
         pub token_secret: compact_str::CompactString,
         #[schema(inline)]
         pub fingerprint: Option<compact_str::CompactString>,
+        #[schema(inline)]
+        pub encryption_key: Option<compact_str::CompactString>,
+        #[schema(inline)]
+        pub encryption_password: Option<compact_str::CompactString>,
     }
 }
 
@@ -524,6 +546,19 @@ nestify::nest! {
             pub tx_bytes: u64,
             #[schema(inline)]
             pub tx_packets: u64,
+        },
+
+        #[schema(inline)]
+        #[serde(default)]
+        pub disk: #[derive(Debug, ToSchema, Deserialize, Serialize, Clone, Default)] pub struct ResourceUsageDisk {
+            #[schema(inline)]
+            pub read_bytes: u64,
+            #[schema(inline)]
+            pub read_ops: u64,
+            #[schema(inline)]
+            pub write_bytes: u64,
+            #[schema(inline)]
+            pub write_ops: u64,
         },
 
         #[schema(inline)]
@@ -717,6 +752,18 @@ nestify::nest! {
             pub id: uuid::Uuid,
             #[schema(inline)]
             pub file_denylist: Vec<compact_str::CompactString>,
+            #[schema(inline)]
+            pub crash_detection: #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct ServerConfigurationEggCrashDetection {
+                #[schema(inline)]
+                pub enabled: Option<bool>,
+                #[schema(inline)]
+                pub detect_clean_exit_as_crash: Option<bool>,
+                #[schema(inline)]
+                pub timeout: Option<u64>,
+                #[schema(inline)]
+                pub clean_exit_codes: Option<Vec<i32>>,
+            },
+
         },
 
         #[schema(inline)]
@@ -896,6 +943,9 @@ nestify::nest! {
             #[schema(inline)]
             pub used_process: u64,
             #[schema(inline)]
+            #[serde(default)]
+            pub available: u64,
+            #[schema(inline)]
             pub total: u64,
         },
 
@@ -903,6 +953,9 @@ nestify::nest! {
         pub disk: #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct SystemStatsDisk {
             #[schema(inline)]
             pub used: u64,
+            #[schema(inline)]
+            #[serde(default)]
+            pub available: u64,
             #[schema(inline)]
             pub total: u64,
             #[schema(inline)]
@@ -1480,6 +1533,30 @@ pub mod servers_server_backup {
         pub type Response409 = ApiError;
 
         pub type Response = Response202;
+
+        #[derive(Debug, Clone, Default)]
+        #[allow(clippy::manual_non_exhaustive)]
+        pub struct Extra {
+            pub forced_ignore: compact_str::CompactString,
+            #[doc(hidden)]
+            pub __priv: (),
+        }
+    }
+}
+pub mod servers_server_backup_restore {
+    use super::*;
+
+    pub mod delete {
+        use super::*;
+
+        nestify::nest! {
+            #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct Response200 {
+            }
+        }
+
+        pub type Response409 = ApiError;
+
+        pub type Response = Response200;
     }
 }
 pub mod servers_server_backup_backup {
@@ -1496,6 +1573,24 @@ pub mod servers_server_backup_backup {
         pub type Response404 = ApiError;
 
         pub type Response = Response202;
+    }
+}
+pub mod servers_server_backup_backup_abort {
+    use super::*;
+
+    pub mod post {
+        use super::*;
+
+        nestify::nest! {
+            #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct Response200 {
+            }
+        }
+
+        pub type Response409 = ApiError;
+
+        pub type Response417 = ApiError;
+
+        pub type Response = Response200;
     }
 }
 pub mod servers_server_backup_backup_restore {
@@ -1521,6 +1616,8 @@ pub mod servers_server_backup_backup_restore {
         }
 
         pub type Response404 = ApiError;
+
+        pub type Response409 = ApiError;
 
         pub type Response = Response202;
     }
@@ -2247,6 +2344,43 @@ pub mod servers_server_files_operations_operation {
         }
 
         pub type Response404 = ApiError;
+
+        pub type Response = Response200;
+    }
+}
+pub mod servers_server_files_patch {
+    use super::*;
+
+    pub mod post {
+        use super::*;
+
+        nestify::nest! {
+            #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct RequestBody {
+                #[schema(inline)]
+                pub root: compact_str::CompactString,
+                #[schema(inline)]
+                pub format: PatchFormat,
+                #[schema(inline)]
+                pub source: Source,
+                #[schema(inline)]
+                pub file: Option<compact_str::CompactString>,
+                #[schema(inline)]
+                pub strip: u64,
+                #[schema(inline)]
+                pub user: Option<uuid::Uuid>,
+            }
+        }
+
+        nestify::nest! {
+            #[derive(Debug, ToSchema, Deserialize, Serialize, Clone)] pub struct Response200 {
+                #[schema(inline)]
+                pub patched: u64,
+            }
+        }
+
+        pub type Response404 = ApiError;
+
+        pub type Response417 = ApiError;
 
         pub type Response = Response200;
     }

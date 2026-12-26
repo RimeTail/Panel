@@ -23,6 +23,7 @@ mod get {
         (status = OK, body = String),
         (status = UNAUTHORIZED, body = ApiError),
         (status = NOT_FOUND, body = ApiError),
+        (status = EXPECTATION_FAILED, body = ApiError),
     ), params(
         (
             "server" = uuid::Uuid,
@@ -57,8 +58,6 @@ mod get {
 
         let contents = match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_files_contents(
@@ -83,6 +82,11 @@ mod get {
                     .with_status(StatusCode::PAYLOAD_TOO_LARGE)
                     .ok();
             }
+            Err(wings_api::client::ApiHttpError::Http(StatusCode::EXPECTATION_FAILED, err)) => {
+                return ApiResponse::new_serialized(ApiError::new_wings_value(err))
+                    .with_status(StatusCode::EXPECTATION_FAILED)
+                    .ok();
+            }
             Err(err) => return Err(err.into()),
         };
 
@@ -97,7 +101,15 @@ mod get {
 
         ApiResponse::new_stream(contents)
             .with_header("Content-Type", "application/octet-stream")
-            .with_header("Content-Disposition", "attachment")
+            .with_header(
+                "Content-Disposition",
+                shared::utils::encode_content_disposition(
+                    &std::path::Path::new(&*params.file)
+                        .file_name()
+                        .map(|name| name.to_string_lossy())
+                        .unwrap_or_default(),
+                ),
+            )
             .with_header("Content-Security-Policy", "sandbox")
             .with_header("X-Content-Type-Options", "nosniff")
             .with_header("X-Frame-Options", "SAMEORIGIN")

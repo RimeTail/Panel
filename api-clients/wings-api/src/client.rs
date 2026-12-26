@@ -1,7 +1,7 @@
 // This file is auto-generated from OpenAPI spec. Do not edit manually.
 use super::*;
 use futures_util::TryStreamExt;
-use http_client::{CLIENT, USER_AGENT};
+use http_client::{CLIENT, MAX_MSGPACK_NESTING_DEPTH, USER_AGENT};
 use reqwest::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 use std::{
@@ -47,10 +47,7 @@ impl AsyncRead for AsyncResponseReader {
 }
 
 impl<'de> Deserialize<'de> for AsyncResponseReader {
-    fn deserialize<D>(_deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
         Ok(Self(Box::new(tokio::io::empty())))
     }
 }
@@ -129,6 +126,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                     Ok(data) => {
                         let mut de =
                             rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                        de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                         match T::deserialize(&mut de) {
                             Ok(data) => Ok(data),
                             Err(err) => Err(ApiHttpError::MsgpackDecode(err)),
@@ -143,6 +142,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                         Ok(data) => {
                             let mut de =
                                 rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                            de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                             match super::ApiError::deserialize(&mut de) {
                                 Ok(data) => data,
                                 Err(err) => super::ApiError {
@@ -440,11 +441,38 @@ impl WingsClient {
         server: uuid::Uuid,
         data: &super::servers_server_backup::post::RequestBody,
     ) -> Result<super::servers_server_backup::post::Response, ApiHttpError> {
+        self.post_servers_server_backup_with(server, data, &Default::default())
+            .await
+    }
+
+    pub async fn post_servers_server_backup_with(
+        &self,
+        server: uuid::Uuid,
+        data: &super::servers_server_backup::post::RequestBody,
+        extra: &super::servers_server_backup::post::Extra,
+    ) -> Result<super::servers_server_backup::post::Response, ApiHttpError> {
         request_impl(
             self,
             Method::POST,
             format!("/api/servers/{server}/backup"),
-            Some(data),
+            Some(&ServersServerBackupPostBody {
+                inner: data,
+                forced_ignore: &extra.forced_ignore,
+            }),
+            None,
+        )
+        .await
+    }
+
+    pub async fn delete_servers_server_backup_restore(
+        &self,
+        server: uuid::Uuid,
+    ) -> Result<super::servers_server_backup_restore::delete::Response, ApiHttpError> {
+        request_impl(
+            self,
+            Method::DELETE,
+            format!("/api/servers/{server}/backup/restore"),
+            None::<&()>,
             None,
         )
         .await
@@ -459,6 +487,21 @@ impl WingsClient {
             self,
             Method::DELETE,
             format!("/api/servers/{server}/backup/{backup}"),
+            None::<&()>,
+            None,
+        )
+        .await
+    }
+
+    pub async fn post_servers_server_backup_backup_abort(
+        &self,
+        server: uuid::Uuid,
+        backup: uuid::Uuid,
+    ) -> Result<super::servers_server_backup_backup_abort::post::Response, ApiHttpError> {
+        request_impl(
+            self,
+            Method::POST,
+            format!("/api/servers/{server}/backup/{backup}/abort"),
             None::<&()>,
             None,
         )
@@ -975,6 +1018,24 @@ impl WingsClient {
             Method::DELETE,
             format!("/api/servers/{server}/files/operations/{operation}"),
             None::<&()>,
+            None,
+        )
+        .await
+    }
+
+    pub async fn post_servers_server_files_patch(
+        &self,
+        server: uuid::Uuid,
+        data: &super::servers_server_files_patch::post::RequestBody,
+    ) -> Result<super::servers_server_files_patch::post::Response, ApiHttpError> {
+        request_impl(
+            self,
+            Method::POST,
+            format!("/api/servers/{server}/files/patch"),
+            Some(&ServersServerFilesPatchPostBody {
+                inner: data,
+                ignored: &self.ignored,
+            }),
             None,
         )
         .await
@@ -2027,6 +2088,13 @@ struct BackupsBackupExportPostBody<'a> {
 }
 
 #[derive(Serialize)]
+struct ServersServerBackupPostBody<'a> {
+    #[serde(flatten)]
+    inner: &'a super::servers_server_backup::post::RequestBody,
+    forced_ignore: &'a compact_str::CompactString,
+}
+
+#[derive(Serialize)]
 struct ServersServerFilesChmodPostBody<'a> {
     #[serde(flatten)]
     inner: &'a super::servers_server_files_chmod::post::RequestBody,
@@ -2095,6 +2163,13 @@ struct ServersServerFilesDeletePostBody<'a> {
 struct ServersServerFilesIgnoreMatchesPostBody<'a> {
     #[serde(flatten)]
     inner: &'a super::servers_server_files_ignore_matches::post::RequestBody,
+    ignored: &'a Vec<compact_str::CompactString>,
+}
+
+#[derive(Serialize)]
+struct ServersServerFilesPatchPostBody<'a> {
+    #[serde(flatten)]
+    inner: &'a super::servers_server_files_patch::post::RequestBody,
     ignored: &'a Vec<compact_str::CompactString>,
 }
 

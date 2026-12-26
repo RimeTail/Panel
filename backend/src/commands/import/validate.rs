@@ -7,22 +7,25 @@ use base64::Engine;
 use compact_str::{CompactString, ToCompactString};
 use garde::Validate;
 use indexmap::IndexMap;
-use shared::models::{
-    database_host::DatabaseCredentials,
-    location::CreateLocationOptions,
-    mount::CreateMountOptions,
-    nest::CreateNestOptions,
-    nest_egg::{
-        CreateNestEggOptions, NestEggConfigScript, NestEggConfigStartup, NestEggConfigStop,
-        ProcessConfigurationFile,
+use shared::{
+    models::{
+        database_host::DatabaseCredentials,
+        location::CreateLocationOptions,
+        mount::CreateMountOptions,
+        nest::CreateNestOptions,
+        nest_egg::{
+            CreateNestEggOptions, NestEggConfigCrashDetection, NestEggConfigScript,
+            NestEggConfigStartup, NestEggConfigStop, ProcessConfigurationFile,
+        },
+        nest_egg_variable::CreateNestEggVariableOptions,
+        node::CreateNodeOptions,
+        server::ServerStatus,
+        server_backup::BackupDisk,
+        server_schedule::CreateServerScheduleOptions,
+        server_schedule_step::CreateServerScheduleStepOptions,
+        user::CreateUserOptions,
     },
-    nest_egg_variable::CreateNestEggVariableOptions,
-    node::CreateNodeOptions,
-    server::ServerStatus,
-    server_backup::BackupDisk,
-    server_schedule::CreateServerScheduleOptions,
-    server_schedule_step::CreateServerScheduleStepOptions,
-    user::CreateUserOptions,
+    secret::{Plain, Secret},
 };
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -118,20 +121,31 @@ fn numbered(base: &str, max: usize, separator: &str, taken: impl Fn(&str) -> boo
     unreachable!()
 }
 
+fn is_username_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-')
+}
+
+fn valid_username(username: &str) -> bool {
+    (3..=48).contains(&chars(username))
+        && username.chars().all(is_username_char)
+        && !username.starts_with(['.', '-'])
+        && !username.ends_with(['.', '-'])
+}
+
 fn sanitize_username(username: &str) -> String {
     let mut sanitized: String = username
         .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
+        .map(|c| if is_username_char(c) { c } else { '_' })
         .take(48)
         .collect();
     while chars(&sanitized) < 3 {
         sanitized.push('_');
+    }
+    if sanitized.starts_with(['.', '-']) {
+        sanitized.replace_range(..1, "_");
+    }
+    if sanitized.ends_with(['.', '-']) {
+        sanitized.replace_range(sanitized.len() - 1.., "_");
     }
     sanitized
 }
@@ -672,15 +686,11 @@ impl Validator<'_> {
             }
 
             let mut username = user.username.trim().to_string();
-            let length = chars(&username);
-            let pattern_ok = username
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_');
             let taken = |candidate: &str| {
                 let candidate = candidate.to_lowercase();
                 reserved.contains(&candidate) || usernames.holder(&candidate).is_some()
             };
-            if !(3..=48).contains(&length) || !pattern_ok {
+            if !valid_username(&username) {
                 let mut suggestion = sanitize_username(&username);
                 if taken(&suggestion) {
                     suggestion = numbered(&suggestion, 48, "_", taken);
@@ -690,7 +700,7 @@ impl Validator<'_> {
                     "username",
                     "rule",
                     &username,
-                    "usernames must be 3-48 characters of a-z, A-Z, 0-9 and _",
+                    "usernames must be 3-48 characters of a-z, A-Z, 0-9, _, . and -, not starting or ending with . or -",
                     Some(format!("rename to {suggestion:?}")),
                 ) {
                     username = suggestion;
@@ -1559,6 +1569,7 @@ impl Validator<'_> {
                 config_startup,
                 config_stop,
                 config_script,
+                config_crash_detection: NestEggConfigCrashDetection::default(),
                 startup_commands,
                 force_outgoing_ip: egg.force_outgoing_ip,
                 separate_port: false,
@@ -1786,11 +1797,11 @@ impl Validator<'_> {
                 continue;
             };
 
-            let credentials = DatabaseCredentials::Details {
+            let credentials = DatabaseCredentials::<Plain>::Details {
                 host: host.host.trim().into(),
                 port: port.max(1),
                 username: host.username.as_str().into(),
-                password: password.clone(),
+                password: Secret::new(password.clone()),
             };
             self.backstop(
                 &mut row,
@@ -3357,7 +3368,7 @@ mod tests {
         )
     }
 
-    fn issues<'a>(findings: &'a Findings) -> impl Iterator<Item = &'a Issue> {
+    fn issues(findings: &Findings) -> impl Iterator<Item = &Issue> {
         findings
             .pending
             .iter()
@@ -3374,11 +3385,6 @@ mod tests {
             .iter()
             .find(|r| r.issue.key.table == table && r.issue.key.id == id)
             .map(|r| r.decision)
-    }
-
-    fn valid_username(name: &str) -> bool {
-        (3..=48).contains(&name.chars().count())
-            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
     }
 
     // build_plan
@@ -3634,6 +3640,9 @@ mod tests {
     #[test]
     fn sanitize_username_produces_valid_names() {
         assert_eq!(sanitize_username("bad name!"), "bad_name_");
+        assert_eq!(sanitize_username("john.doe-2"), "john.doe-2");
+        assert_eq!(sanitize_username(".john-"), "_john_");
+        assert_eq!(sanitize_username("-a"), "_a_");
         assert_eq!(
             sanitize_username(&"abcdefghijklmnopqrstuvwxyz".repeat(2)),
             "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuv"

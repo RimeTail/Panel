@@ -5,12 +5,11 @@ import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import createDatabaseInstanceDatabase from '@/api/server/databases/instances/createDatabaseInstanceDatabase.ts';
 import createDatabaseInstanceUser from '@/api/server/databases/instances/createDatabaseInstanceUser.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
@@ -37,7 +36,7 @@ type Props = ModalProps & {
 };
 
 export default function DatabaseInstanceDatabaseCreateModal({ instance, userCount, onUserCreated, ...props }: Props) {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const maxUserCount = useGlobalStore((state) => state.settings.server.maxDatabaseInstanceUserCount);
@@ -105,7 +104,7 @@ export default function DatabaseInstanceDatabaseCreateModal({ instance, userCoun
         {canCreateUser && (
           <ConditionalTooltip
             enabled={userLimitReached}
-            label={t('pages.server.databases.instance.users.tooltip.limitReached', { max: maxUserCount })}
+            label={t('common.tooltip.limitReached.databaseInstance', { items: tItem('user', maxUserCount) })}
           >
             <Switch
               label={t('pages.server.databases.instance.databases.modal.createDatabase.form.createUser', {})}
@@ -118,14 +117,12 @@ export default function DatabaseInstanceDatabaseCreateModal({ instance, userCoun
           </ConditionalTooltip>
         )}
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.create', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.create', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

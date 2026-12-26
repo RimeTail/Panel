@@ -5,10 +5,9 @@ import { join, resolve } from 'pathe';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import createSymlink from '@/api/server/files/createSymlink.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverDirectoryEntrySchema, serverFilesSymlinkCreateSchema } from '@/lib/schemas/server/files.ts';
 import FilePathPreview from '@/pages/server/files/modals/FilePathPreview.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -21,7 +20,7 @@ type Props = ModalProps & {
 };
 
 export default function SymlinkNameModal({ file, ...props }: Props) {
-  const { t } = useTranslations();
+  const { t, tReact } = useTranslations();
   const server = useServerStore((state) => state.server);
   const browsingDirectory = useFileManager((state) => state.browsingDirectory);
   const invalidateFilemanager = useFileManager((state) => state.invalidateFilemanager);
@@ -74,18 +73,22 @@ export default function SymlinkNameModal({ file, ...props }: Props) {
         {...form.getInputProps('target')}
       />
 
-      <FilePathPreview label={t('pages.server.files.modal.createSymlink.createdAs', {})} path={linkPath} />
+      <FilePathPreview
+        label={(path) => tReact('pages.server.files.modal.createSymlink.createdAs', { path })}
+        path={linkPath}
+      />
 
-      <FilePathPreview label={t('pages.server.files.modal.createSymlink.pointsTo', {})} path={targetPath} />
+      <FilePathPreview
+        label={(path) => tReact('pages.server.files.modal.createSymlink.pointsTo', { path })}
+        path={targetPath}
+      />
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!form.isValid()}>
-          {t('common.button.create', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.create', {})}
+        loading={loading}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

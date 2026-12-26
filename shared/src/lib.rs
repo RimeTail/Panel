@@ -5,6 +5,8 @@
 //! and ensure consistency across the project. If something for a job exists in here,
 //! it's generally preferred to be used instead of re-implementing it elsewhere.
 
+extern crate self as shared;
+
 use anyhow::Context;
 use colored::Colorize;
 use include_dir::Dir;
@@ -44,6 +46,7 @@ pub mod permissions;
 pub mod prelude;
 pub mod response;
 pub mod retry;
+pub mod secret;
 pub mod settings;
 pub mod storage;
 pub mod telemetry;
@@ -214,10 +217,11 @@ impl AppState {
             }
         };
 
-        let jwt = Arc::new(jwt::Jwt::new(&env).context("failed to initialize JWT")?);
         let ntp = ntp::Ntp::new();
         let cache = cache::Cache::new(&env).await;
         let database = Arc::new(database::Database::new(&env, cache.clone()).await);
+        let jwt =
+            Arc::new(jwt::Jwt::new(database.encryption_key()).context("failed to initialize JWT")?);
 
         let background_tasks =
             Arc::new(extensions::background_tasks::BackgroundTaskManager::default());

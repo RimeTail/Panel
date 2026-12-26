@@ -39,13 +39,10 @@ export default function AdminDatabaseAgentTemplateInstances({
 
   const {
     data: instances,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
     refetch,
+    isEmptyUnfiltered,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.databaseInstances.byTemplate(databaseAgentTemplate.uuid),
     fetcher: (page, search, perPage) =>
@@ -99,8 +96,7 @@ export default function AdminDatabaseAgentTemplateInstances({
     <AdminSubContentContainer
       title={t('pages.admin.databaseAgentTemplates.tabs.instances.page.title', {})}
       titleOrder={2}
-      search={search}
-      setSearch={setSearch}
+      {...searchProps}
       registry={
         window.extensionContext.extensionRegistry.pages.admin.databaseAgentTemplates.view.instances.subContainer
       }
@@ -110,7 +106,7 @@ export default function AdminDatabaseAgentTemplateInstances({
           <Button
             onClick={() => setPendingScope('all')}
             loading={applying === 'all'}
-            disabled={instances?.total === 0 || applying !== null}
+            disabled={!instances || isEmptyUnfiltered || applying !== null}
           >
             <FontAwesomeIcon icon={faArrowsRotate} className='mr-2' />
             {t('pages.admin.databaseAgentTemplates.tabs.instances.page.button.applyAllUpdates', {})}
@@ -133,7 +129,7 @@ export default function AdminDatabaseAgentTemplateInstances({
         ) : (
           <Stack>
             {t('pages.admin.databaseAgentTemplates.tabs.instances.page.modal.applyUpdates.content', {
-              count: selected.size,
+              items: tItem('instance', selected.size),
               name: databaseAgentTemplate.name,
             }).md()}
 
@@ -168,14 +164,7 @@ export default function AdminDatabaseAgentTemplateInstances({
       </ActionBar>
 
       <SelectionArea onSelectedStart={selectionAreaProps.onSelectedStart} onSelected={selectionAreaProps.onSelected}>
-        <Table
-          columns={columns}
-          loading={loading}
-          error={error}
-          pagination={instances}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-        >
+        <Table columns={columns} {...tableProps}>
           {instances?.data.map((databaseAgent) => (
             <SelectionArea.Selectable key={databaseAgent.uuid} item={databaseAgent}>
               {(innerRef: Ref<HTMLElement>) => (

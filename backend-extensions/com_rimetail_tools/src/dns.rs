@@ -334,9 +334,9 @@ fn is_reserved(name: &str) -> bool {
             .any(|word| MISLEADING_WORDS.contains(&without_number(word).as_str()))
 }
 
-pub async fn target_of(state: &State, server: &Server) -> Result<Option<Target>, anyhow::Error> {
+pub fn target_of(server: &Server) -> Option<Target> {
     let Some(allocation) = server.allocation.as_ref().map(|own| &own.allocation) else {
-        return Ok(None);
+        return None;
     };
 
     let alias = allocation
@@ -347,7 +347,7 @@ pub async fn target_of(state: &State, server: &Server) -> Result<Option<Target>,
     let host = match alias {
         Some(alias) => Some(alias),
         None => {
-            let node = server.node.fetch_cached(&state.database).await?;
+            let node = &server.node;
             node.public_url
                 .as_ref()
                 .unwrap_or(&node.url)
@@ -356,12 +356,12 @@ pub async fn target_of(state: &State, server: &Server) -> Result<Option<Target>,
         }
     };
 
-    Ok(host.map(|target| Target {
+    host.map(|target| Target {
         priority: 0,
         weight: 0,
         port: allocation.port as u16,
         target,
-    }))
+    })
 }
 
 pub async fn current(
@@ -388,9 +388,7 @@ pub async fn claim(
         return Err(ClaimError::Taken);
     }
 
-    let target = target_of(state, server)
-        .await?
-        .ok_or(ClaimError::NoAddress)?;
+    let target = target_of(server).ok_or(ClaimError::NoAddress)?;
     let _lock = state.cache.lock(LOCK, Some(60), Some(10_000)).await?;
     let records = zone.records(state).await?;
     let own = records
@@ -524,7 +522,7 @@ async fn synchronize_record(
     };
 
     if let Some(name) = record.label()
-        && let Some(target) = target_of(state, &server).await?
+        && let Some(target) = target_of(&server)
         && record.target().as_ref() != Some(&target)
     {
         zone.save(state, Some(record), name, owner, &target).await?;

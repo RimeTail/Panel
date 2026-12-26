@@ -61,6 +61,7 @@ pub struct SystemBackupPolicyRunTarget {
 
 impl BaseModel for SystemBackupPolicyRunTarget {
     const NAME: &'static str = "system_backup_policy_run_target";
+    const TABLE: &'static str = "system_backup_policy_run_targets";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -436,24 +437,20 @@ impl SystemBackupPolicyRunTarget {
 #[async_trait::async_trait]
 impl IntoAdminApiObject for SystemBackupPolicyRunTarget {
     type AdminApiObject = AdminApiSystemBackupPolicyRunTarget;
-    type ExtraArgs<'a> = &'a crate::storage::StorageUrlRetriever<'a>;
+    type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
         self,
         state: &crate::State,
-        storage_url_retriever: Self::ExtraArgs<'a>,
+        _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiSystemBackupPolicyRunTarget::init_hooks(&self, state).await?;
 
         let server = match self.server {
-            Some(server) => match server.fetch_optional_cached(&state.database).await? {
-                Some(server) => Some(
-                    server
-                        .into_admin_api_object(state, storage_url_retriever)
-                        .await?,
-                ),
-                None => None,
-            },
+            Some(server) => server
+                .fetch_optional_cached(&state.database)
+                .await?
+                .map(super::server::Server::into_admin_summary_api_object),
             None => None,
         };
 
@@ -488,7 +485,7 @@ impl IntoAdminApiObject for SystemBackupPolicyRunTarget {
 #[schema(title = "SystemBackupPolicyRunTarget")]
 pub struct AdminApiSystemBackupPolicyRunTarget {
     pub uuid: uuid::Uuid,
-    pub server: Option<super::server::AdminApiServer>,
+    pub server: Option<super::server::AdminApiServerSummary>,
     pub database_instance_uuid: Option<uuid::Uuid>,
     pub database_instance_name: Option<compact_str::CompactString>,
     pub server_backup_uuid: Option<uuid::Uuid>,

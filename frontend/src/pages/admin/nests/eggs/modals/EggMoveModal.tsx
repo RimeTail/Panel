@@ -1,7 +1,7 @@
 import { faEgg } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { ModalProps } from '@mantine/core';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import moveEgg from '@/api/admin/nests/eggs/moveEgg.ts';
@@ -37,6 +37,10 @@ export default function EggMoveModal({
 
   const isBulk = eggs.length !== 1;
 
+  useEffect(() => {
+    if (props.opened) setSelectedNest(null);
+  }, [props.opened]);
+
   const doMove = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedNest) return;
@@ -69,7 +73,7 @@ export default function EggMoveModal({
     <FormModal
       title={t(
         isBulk
-          ? 'pages.admin.nests.tabs.eggs.page.modal.moveBulk.title'
+          ? 'pages.admin.nests.tabs.eggs.page.modal.moveEggs.title'
           : 'pages.admin.nests.tabs.eggs.page.modal.move.title',
         {},
       )}
@@ -98,7 +102,7 @@ export default function EggMoveModal({
         <ModalFooter>
           <Button type='submit' loading={loading} disabled={!selectedNest}>
             {isBulk
-              ? t('pages.admin.nests.tabs.eggs.page.modal.moveBulk.confirm', { eggs: tItem('egg', eggs.length) })
+              ? t('pages.admin.nests.tabs.eggs.page.modal.moveEggs.confirm', { eggs: tItem('egg', eggs.length) })
               : t('common.button.move', {})}
           </Button>
           <Button variant='default' onClick={props.onClose}>

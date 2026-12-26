@@ -12,7 +12,6 @@ import { startTransition, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { useShallow } from 'zustand/react/shallow';
 import searchFiles from '@/api/server/files/searchFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import UnstyledButton from '@/elements/buttons/UnstyledButton.tsx';
 import CollapsibleSection from '@/elements/CollapsibleSection.tsx';
 import SizeInput from '@/elements/input/SizeInput.tsx';
@@ -25,7 +24,7 @@ import Flex from '@/elements/layout/Flex.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { serverFilesSearchSchema } from '@/lib/schemas/server/files.ts';
 import { ROOT_DIRECTORY } from '@/pages/server/files/tree/fileTreeData.ts';
@@ -72,6 +71,7 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
       const queryInclude = query ? [`**/*${query}*`] : [];
       const searchFilters = {
         ...values,
+        contentFilter: canReadContent ? values.contentFilter : null,
         matchContext:
           values.contentFilter?.query && canReadContent ? { before: 1, after: 1, maxMatches: 1 } : undefined,
         pathFilter: values.pathFilter
@@ -295,7 +295,7 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
               </Stack>
             </CollapsibleSection>
 
-            {fastDirectory && (
+            {fastDirectory && canReadContent && (
               <CollapsibleSection
                 icon={faFileAlt}
                 title={t('pages.server.files.modal.searchFiles.fileContent', {})}
@@ -326,8 +326,9 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
                       label={t('pages.server.files.modal.searchFiles.maxFileSize', {})}
                       mode='b'
                       min={0}
-                      value={form.values.contentFilter?.maxSearchSize ?? 0}
-                      onChange={(value) => form.setFieldValue('contentFilter.maxSearchSize', value)}
+                      value={form.values.contentFilter?.maxSearchSize ?? ''}
+                      error={form.errors['contentFilter.maxSearchSize']}
+                      onChange={form.getInputProps('contentFilter.maxSearchSize').onChange}
                     />
                   </Group>
                   <Group grow>
@@ -358,15 +359,17 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
                   label={t('pages.server.files.modal.searchFiles.minimum', {})}
                   mode='b'
                   min={0}
-                  value={form.values.sizeFilter?.min ?? 0}
-                  onChange={(value) => form.setFieldValue('sizeFilter.min', value)}
+                  value={form.values.sizeFilter?.min ?? ''}
+                  error={form.errors['sizeFilter.min']}
+                  onChange={form.getInputProps('sizeFilter.min').onChange}
                 />
                 <SizeInput
                   label={t('pages.server.files.modal.searchFiles.maximum', {})}
                   mode='b'
                   min={0}
-                  value={form.values.sizeFilter?.max ?? 0}
-                  onChange={(value) => form.setFieldValue('sizeFilter.max', value)}
+                  value={form.values.sizeFilter?.max ?? ''}
+                  error={form.errors['sizeFilter.max']}
+                  onChange={form.getInputProps('sizeFilter.max').onChange}
                 />
               </Group>
             </CollapsibleSection>
@@ -374,14 +377,12 @@ export default function FileSearchModal({ treeView = false, ...props }: ModalPro
         </Collapse>
       </Stack>
 
-      <ModalFooter>
-        <Button type='submit' loading={loading}>
-          {t('pages.server.files.button.search', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.cancel', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.files.button.search', {})}
+        loading={loading}
+        onClose={handleClose}
+        closeLabel={t('common.button.cancel', {})}
+      />
     </FormModal>
   );
 }

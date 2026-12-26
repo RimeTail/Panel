@@ -1,18 +1,18 @@
 import { ModalProps } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { CanceledError } from 'axios';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import createBackup from '@/api/server/backups/createBackup.ts';
 import getBackup from '@/api/server/backups/getBackup.ts';
 import getBackups from '@/api/server/backups/getBackups.ts';
 import installServer from '@/api/server/settings/installServer.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Switch from '@/elements/input/Switch.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { generateBackupName } from '@/lib/domain/server.ts';
@@ -26,7 +26,7 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 
 export default function SettingsReinstallModal({ ...props }: ModalProps) {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const updateServer = useServerStore((state) => state.updateServer);
@@ -38,6 +38,9 @@ export default function SettingsReinstallModal({ ...props }: ModalProps) {
 
   const [backupFirst, setBackupFirst] = useState(false);
   const [waitingForBackup, setWaitingForBackup] = useState(false);
+  const backupWait = useRef<AbortController | null>(null);
+
+  useEffect(() => () => backupWait.current?.abort(), []);
 
   useEffect(() => {
     if (props.opened) setBackupFirst(false);
@@ -47,21 +50,33 @@ export default function SettingsReinstallModal({ ...props }: ModalProps) {
     queryKey: [...queryKeys.server(server.uuid).backups.all(), 'latest-server'],
     queryFn: async () => {
       const filter = { kind: 'server' as const };
-      const first = await getBackups(server.uuid, 1, undefined, false, filter, 10);
-      const lastPage = Math.max(1, Math.ceil(first.total / 10));
-      const page = lastPage === 1 ? first : await getBackups(server.uuid, lastPage, undefined, false, filter, 10);
+      const perPage = 100;
+      const first = await getBackups(server.uuid, 1, undefined, false, filter, perPage);
 
-      return page.data.filter((backup) => backup.isSuccessful && backup.completed).at(-1) ?? null;
+      for (let page = Math.max(1, Math.ceil(first.total / perPage)); page >= 1; page--) {
+        const { data } = page === 1 ? first : await getBackups(server.uuid, page, undefined, false, filter, perPage);
+        const latest = data.findLast((backup) => backup.isSuccessful && backup.completed);
+        if (latest) return latest;
+      }
+
+      return null;
     },
     enabled: props.opened && canReadBackups,
   });
 
   const createGate = useBackupCreateGate(props.opened && canCreateBackup);
   const backupBlockedReason = createGate.blocked
-    ? t('pages.server.backups.tooltip.limitReached', { max: server.featureLimits.backups })
+    ? t('common.tooltip.limitReached.server', { items: tItem('backup', server.featureLimits.backups) })
     : null;
 
   const createBackupAndWait = async () => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const throwIfCancelled = () => {
+      if (signal.aborted) throw new CanceledError();
+    };
+
+    backupWait.current = controller;
     setWaitingForBackup(true);
     try {
       const backup = await createBackup(server.uuid, {
@@ -72,10 +87,24 @@ export default function SettingsReinstallModal({ ...props }: ModalProps) {
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.server(server.uuid).backups.all() });
 
+      throwIfCancelled();
+
       let current = backup;
       while (!current.completed) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await new Promise<void>((resolve) => {
+          const timeout = setTimeout(resolve, 2000);
+          signal.addEventListener(
+            'abort',
+            () => {
+              clearTimeout(timeout);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+        throwIfCancelled();
         current = await getBackup(server.uuid, backup.uuid);
+        throwIfCancelled();
       }
 
       if (!current.isSuccessful) {
@@ -94,6 +123,7 @@ export default function SettingsReinstallModal({ ...props }: ModalProps) {
       startOnCompletion: false,
     },
     schema: serverSettingsReinstallSchema,
+    opened: props.opened,
     onClose: props.onClose,
     onSubmit: async (values) => {
       if (backupFirst && canCreateBackup && !createGate.blocked) {
@@ -107,13 +137,23 @@ export default function SettingsReinstallModal({ ...props }: ModalProps) {
     },
   });
 
+  const doClose = () => {
+    if (!waitingForBackup) {
+      handleClose();
+      return;
+    }
+
+    backupWait.current?.abort();
+    props.onClose();
+  };
+
   return (
     <FormModal
       title={t('pages.server.settings.reinstall.modal.title', {})}
       isDirty={isDirty}
       loading={loading}
       {...props}
-      onClose={handleClose}
+      onClose={doClose}
       onSubmit={handleSubmit}
     >
       <Stack>
@@ -163,14 +203,14 @@ export default function SettingsReinstallModal({ ...props }: ModalProps) {
         )}
       </Stack>
 
-      <ModalFooter>
-        <Button color='red' type='submit' loading={loading} disabled={!form.isValid()}>
-          {t('pages.server.settings.reinstall.modal.button', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('pages.server.settings.reinstall.modal.button', {})}
+        submitColor='red'
+        loading={loading}
+        disabled={!form.isValid()}
+        closeLabel={waitingForBackup ? t('common.button.cancel', {}) : undefined}
+        onClose={doClose}
+      />
     </FormModal>
   );
 }

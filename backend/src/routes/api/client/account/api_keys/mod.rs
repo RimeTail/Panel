@@ -2,6 +2,7 @@ use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod _api_key_;
+mod current;
 mod identifier;
 
 mod get {
@@ -85,6 +86,7 @@ mod post {
             user::{GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
             user_api_key::{CreateUserApiKeyOptions, UserApiKey},
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -115,6 +117,10 @@ mod post {
         #[garde(custom(shared::permissions::validate_server_permissions))]
         server_permissions: Vec<compact_str::CompactString>,
 
+        #[garde(skip)]
+        #[serde(default)]
+        unrestricted_admin: bool,
+
         #[garde(inner(custom(shared::utils::validate_time_in_future)))]
         expires: Option<chrono::DateTime<chrono::Utc>>,
     }
@@ -141,6 +147,12 @@ mod post {
         permissions.has_user_permission("api-keys.create")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         if !permissions.scope().covers(
             &data.user_permissions,
             &data.admin_permissions,
@@ -150,6 +162,18 @@ mod post {
                 .with_status(StatusCode::BAD_REQUEST)
                 .ok();
         }
+
+        if data.unrestricted_admin && !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can create an api key with unrestricted admin access",
+            )
+            .with_status(StatusCode::FORBIDDEN)
+            .ok();
+        }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
+            .await?;
 
         let api_keys_lock = state
             .cache
@@ -175,6 +199,7 @@ mod post {
             user_permissions: data.user_permissions,
             admin_permissions: data.admin_permissions,
             server_permissions: data.server_permissions,
+            unrestricted_admin: data.unrestricted_admin,
             expires: data.expires,
         };
         let (key, api_key) = match UserApiKey::create(&state, options).await {
@@ -201,6 +226,7 @@ mod post {
                     "user_permissions": api_key.user_permissions,
                     "admin_permissions": api_key.admin_permissions,
                     "server_permissions": api_key.server_permissions,
+                    "unrestricted_admin": api_key.unrestricted_admin,
                     "expires": api_key.expires,
                 }),
             )
@@ -219,6 +245,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .routes(routes!(get::route))
         .routes(routes!(post::route))
         .nest("/identifier", identifier::router(state))
+        .nest("/me", current::router(state))
         .nest("/{api_key}", _api_key_::router(state))
         .with_state(state.clone())
 }

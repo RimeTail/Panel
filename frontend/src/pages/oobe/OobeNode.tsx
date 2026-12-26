@@ -73,9 +73,7 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
   });
 
   useEffect(() => {
-    if (!locationUuid && !isEdit) {
-      setError(t('pages.oobe.node.error.noLocations', {}));
-    }
+    setError(!locationUuid && !isEdit ? t('pages.oobe.node.error.noLocations', {}) : '');
   }, [locationUuid, isEdit]);
 
   useEffect(() => {
@@ -146,7 +144,7 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
         });
       }
 
-      data.refetch();
+      await data.refetch();
       onNext(nodeIsAIO ? 1 : 0);
     } catch (msg) {
       setError(httpErrorToHuman(msg));
@@ -236,22 +234,24 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
               <SizeInput
                 withAsterisk
                 label={t('common.form.memory', {})}
-                description={t('pages.admin.nodes.tabs.general.page.form.unlimitedTooltip', {})}
+                description={t('common.form.unlimitedHint', {})}
                 mode='mb'
                 min={0}
                 className='flex-1'
                 value={form.values.memory}
-                onChange={(value) => form.setFieldValue('memory', value)}
+                error={form.errors['memory']}
+                onChange={form.getInputProps('memory').onChange}
               />
               <SizeInput
                 withAsterisk
                 label={t('common.form.disk', {})}
-                description={t('pages.admin.nodes.tabs.general.page.form.unlimitedTooltip', {})}
+                description={t('common.form.unlimitedHint', {})}
                 mode='mb'
                 min={0}
                 className='flex-1'
                 value={form.values.disk}
-                onChange={(value) => form.setFieldValue('disk', value)}
+                error={form.errors['disk']}
+                onChange={form.getInputProps('disk').onChange}
               />
             </div>
 
@@ -286,7 +286,7 @@ export default function OobeNode({ onNext, onBack, canGoBack, skipFrom, data }: 
             )}
             {canGoBack && (
               <Button variant='subtle' onClick={onBack} leftSection={<FontAwesomeIcon icon={faChevronLeft} />}>
-                Back
+                {t('common.button.back', {})}
               </Button>
             )}
             {!isEdit && (

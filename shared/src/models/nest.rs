@@ -24,8 +24,22 @@ pub struct Nest {
     extension_data: super::ModelExtensionData,
 }
 
+impl PreviewSample for Nest {
+    fn preview_sample(_settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            uuid: uuid::Uuid::nil(),
+            name: "Minecraft".into(),
+            description: None,
+            author: "support@example.com".into(),
+            created: chrono::Utc::now().naive_utc(),
+            extension_data: Vec::new(),
+        }
+    }
+}
+
 impl BaseModel for Nest {
     const NAME: &'static str = "nest";
+    const TABLE: &'static str = "nests";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -368,4 +382,23 @@ pub struct AdminApiNest {
     pub author: compact_str::CompactString,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminNestRef")]
+pub struct AdminApiNestRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for Nest {
+    type AdminApiRefObject = AdminApiNestRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiNestRef {
+            uuid: self.uuid,
+            name: self.name,
+        }
+    }
 }

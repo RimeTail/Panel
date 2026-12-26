@@ -76,7 +76,7 @@ function shadowedRulePositions(rules: Rule[]): number[] {
 }
 
 export default function ServerFirewall() {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const canUpdate = useServerCan('firewall.update');
@@ -97,25 +97,27 @@ export default function ServerFirewall() {
   const [confirmingImport, setConfirmingImport] = useState(false);
   const pendingImport = useRef<{ rules: Rule[]; resolve: () => void; reject: (error: unknown) => void } | null>(null);
   const blocker = useBlocker(dirty);
+  const editCount = useRef(0);
 
   useEffect(() => {
-    if (!firewall.data) return;
+    if (!firewall.data || dirty) return;
 
     setRules(firewall.data.rules.map((rule, index) => ({ id: `rule-${index}`, rule })));
-    setDirty(false);
   }, [firewall.data]);
 
   const replace = useCallback((next: DndRule[]) => {
+    editCount.current++;
     setRules(next);
     setDirty(true);
   }, []);
 
   const doSave = async () => {
     setSaving(true);
+    const savedEditCount = editCount.current;
 
     try {
       await updateFirewall(server.uuid, { rules: rules.map((item) => item.rule) });
-      setDirty(false);
+      if (editCount.current === savedEditCount) setDirty(false);
       addToast(t('pages.server.firewall.toast.saved', {}), 'success');
       firewall.invalidate();
     } catch (error) {
@@ -125,11 +127,14 @@ export default function ServerFirewall() {
     setSaving(false);
   };
 
+  const atRuleLimit = rules.length >= maxRuleCount;
+  const ruleLimitReached = t('common.tooltip.limitReached.server', { items: tItem('firewallRule', maxRuleCount) });
+
   const appendRule = (rule: Rule) => replace([...rules, { id: `rule-new-${uuidv4()}`, rule }]);
 
   const duplicateRule = (id: string) => {
     const index = rules.findIndex((item) => item.id === id);
-    if (index === -1) return;
+    if (index === -1 || atRuleLimit) return;
 
     replace(rules.toSpliced(index + 1, 0, { id: `rule-new-${uuidv4()}`, rule: rules[index].rule }));
   };
@@ -179,7 +184,7 @@ export default function ServerFirewall() {
     schema: serverFirewallEditSchema,
     create: async (data) => {
       if (data.rules.length > maxRuleCount) {
-        throw new Error(t('pages.server.firewall.tooltip.limitReached', { max: maxRuleCount }));
+        throw new Error(ruleLimitReached);
       }
       if (data.rules.some((rule) => rule.sources.length > maxSourceCount)) {
         throw new Error(t('pages.server.firewall.form.tooManySources', { max: maxSourceCount }));
@@ -274,149 +279,142 @@ export default function ServerFirewall() {
             {t('pages.server.firewall.modal.unsavedChanges.content', {}).md()}
           </ConfirmationModal>
 
-          <ImportOverlay
-            visible={isDragging}
-            title={t('pages.server.firewall.dropzone.title', {})}
-            subtitle={t('pages.server.firewall.dropzone.subtitle', {})}
-          />
+          <ImportOverlay visible={isDragging} title={t('pages.server.firewall.dropzone.title', {})} />
 
-          <NetworkSubNavigation />
+          <NetworkSubNavigation>
+            <Stack>
+              {data.supported === false && (
+                <Alert color='red' icon={faExclamationTriangle}>
+                  {t('pages.server.firewall.alert.notEnforced', {}).md()}
+                </Alert>
+              )}
 
-          <Stack>
-            {data.supported === false && (
-              <Alert color='red' icon={faExclamationTriangle}>
-                {t('pages.server.firewall.alert.notEnforced', {}).md()}
-              </Alert>
-            )}
+              {data.supported === null && (
+                <Alert color='gray' icon={faExclamationTriangle}>
+                  {t('pages.server.firewall.alert.unknownEnforcement', {})}
+                </Alert>
+              )}
 
-            {data.supported === null && (
-              <Alert color='gray' icon={faExclamationTriangle}>
-                {t('pages.server.firewall.alert.unknownEnforcement', {})}
-              </Alert>
-            )}
-
-            {(dirty || defaultAllow || shadowed.length > 0 || unallocatedPorts.length > 0) && (
-              <Alert color='yellow' icon={faExclamationTriangle}>
-                <Stack gap='xs'>
-                  {dirty && <span>{t('pages.server.firewall.alert.unsaved', {})}</span>}
-                  {defaultAllow && (
-                    <Group gap='sm' align='center' wrap='nowrap'>
-                      <span className='flex-1'>{t('pages.server.firewall.alert.fallthrough', {}).md()}</span>
-                      <ServerCan action='firewall.update'>
-                        <Button
-                          size='xs'
-                          variant='default'
-                          className='shrink-0'
-                          leftSection={<FontAwesomeIcon icon={faBan} />}
-                          onClick={() => appendRule(denyAllRule)}
-                        >
-                          {t('pages.server.firewall.button.addDenyAll', {})}
-                        </Button>
-                      </ServerCan>
-                    </Group>
-                  )}
-                  {shadowed.length === 1 && (
-                    <span>{t('pages.server.firewall.alert.shadowed', { position: shadowed[0] })}</span>
-                  )}
-                  {shadowed.length > 1 && (
-                    <span>{t('pages.server.firewall.alert.shadowedMany', { positions: shadowed.join(', ') })}</span>
-                  )}
-                  {unallocatedPorts.length > 0 && (
-                    <span>
-                      {t('pages.server.firewall.alert.unallocatedPorts', {
-                        ports: formatPortRanges(unallocatedPorts).join(', '),
-                      }).md()}
-                    </span>
-                  )}
-                </Stack>
-              </Alert>
-            )}
-
-            <Alert color='gray'>{t('pages.server.firewall.alert.limitations', {})}</Alert>
-
-            {rules.length === 0 ? (
-              <EmptyState
-                icon={faShieldHalved}
-                title={t('pages.server.firewall.empty.title', {})}
-                description={
-                  canUpdate
-                    ? t('pages.server.firewall.empty.description', {})
-                    : t('pages.server.firewall.empty.descriptionReadOnly', {})
-                }
-              >
-                <ServerCan action='firewall.update'>
-                  <ConditionalTooltip
-                    enabled={rules.length >= maxRuleCount}
-                    label={t('pages.server.firewall.tooltip.limitReached', { max: maxRuleCount })}
-                  >
-                    <Button
-                      disabled={rules.length >= maxRuleCount}
-                      onClick={() => setCreating(true)}
-                      leftSection={<FontAwesomeIcon icon={faPlus} />}
-                    >
-                      {t('pages.server.firewall.button.createFirstRule', {})}
-                    </Button>
-                  </ConditionalTooltip>
-                </ServerCan>
-              </EmptyState>
-            ) : (
-              <DndContainer
-                items={rules}
-                modifiers={[restrictToVerticalAxis]}
-                callbacks={{ onDragEnd: replace }}
-                renderOverlay={(active) =>
-                  active ? (
-                    <div style={{ cursor: 'grabbing' }}>
-                      <FirewallRuleCard rule={active.rule} position={1} editable />
-                    </div>
-                  ) : null
-                }
-              >
-                {(items) => (
-                  <Stack gap='md'>
-                    {items.map((item, index) => (
-                      <SortableItem
-                        key={item.id}
-                        id={item.id}
-                        disabled={!canUpdate || creating || editing !== null || deleting !== null}
-                        renderItem={({ dragHandleProps }) => (
-                          <FirewallRuleCard
-                            rule={item.rule}
-                            position={index + 1}
-                            editable={canUpdate}
-                            shadowed={shadowed.includes(index + 1)}
-                            dragHandleProps={dragHandleProps as unknown as ComponentProps<'button'>}
-                            onEdit={() => setEditing(item)}
-                            onDuplicate={() => duplicateRule(item.id)}
-                            onDelete={() => setDeleting(item)}
-                          />
-                        )}
-                      />
-                    ))}
+              {(dirty || defaultAllow || shadowed.length > 0 || unallocatedPorts.length > 0) && (
+                <Alert color='yellow' icon={faExclamationTriangle}>
+                  <Stack gap='xs'>
+                    {dirty && <span>{t('pages.server.firewall.alert.unsaved', {})}</span>}
+                    {defaultAllow && (
+                      <Group gap='sm' align='center' wrap='nowrap'>
+                        <span className='flex-1'>{t('pages.server.firewall.alert.fallthrough', {}).md()}</span>
+                        <ServerCan action='firewall.update'>
+                          <ConditionalTooltip enabled={atRuleLimit} label={ruleLimitReached} className='shrink-0'>
+                            <Button
+                              size='xs'
+                              variant='default'
+                              disabled={atRuleLimit}
+                              leftSection={<FontAwesomeIcon icon={faBan} />}
+                              onClick={() => appendRule(denyAllRule)}
+                            >
+                              {t('pages.server.firewall.button.addDenyAll', {})}
+                            </Button>
+                          </ConditionalTooltip>
+                        </ServerCan>
+                      </Group>
+                    )}
+                    {shadowed.length === 1 && (
+                      <span>{t('pages.server.firewall.alert.shadowed', { position: shadowed[0] })}</span>
+                    )}
+                    {shadowed.length > 1 && (
+                      <span>{t('pages.server.firewall.alert.shadowedMany', { positions: shadowed.join(', ') })}</span>
+                    )}
+                    {unallocatedPorts.length > 0 && (
+                      <span>
+                        {t('pages.server.firewall.alert.unallocatedPorts', {
+                          ports: formatPortRanges(unallocatedPorts).join(', '),
+                        }).md()}
+                      </span>
+                    )}
                   </Stack>
-                )}
-              </DndContainer>
-            )}
+                </Alert>
+              )}
 
-            {rules.length > 0 && (
-              <ServerCan action='firewall.update'>
-                <Group justify='center'>
-                  <ConditionalTooltip
-                    enabled={rules.length >= maxRuleCount}
-                    label={t('pages.server.firewall.tooltip.limitReached', { max: maxRuleCount })}
-                  >
-                    <Button
-                      disabled={rules.length >= maxRuleCount}
-                      onClick={() => setCreating(true)}
-                      leftSection={<FontAwesomeIcon icon={faPlus} />}
-                    >
-                      {t('pages.server.firewall.button.addRule', {})}
-                    </Button>
-                  </ConditionalTooltip>
-                </Group>
-              </ServerCan>
-            )}
-          </Stack>
+              <Alert color='gray'>{t('pages.server.firewall.alert.limitations', {})}</Alert>
+
+              {rules.length === 0 ? (
+                <EmptyState
+                  icon={faShieldHalved}
+                  title={t('pages.server.firewall.empty.title', {})}
+                  description={
+                    canUpdate
+                      ? t('pages.server.firewall.empty.description', {})
+                      : t('pages.server.firewall.empty.descriptionReadOnly', {})
+                  }
+                >
+                  <ServerCan action='firewall.update'>
+                    <ConditionalTooltip enabled={atRuleLimit} label={ruleLimitReached}>
+                      <Button
+                        disabled={atRuleLimit}
+                        onClick={() => setCreating(true)}
+                        leftSection={<FontAwesomeIcon icon={faPlus} />}
+                      >
+                        {t('pages.server.firewall.button.createFirstRule', {})}
+                      </Button>
+                    </ConditionalTooltip>
+                  </ServerCan>
+                </EmptyState>
+              ) : (
+                <DndContainer
+                  items={rules}
+                  modifiers={[restrictToVerticalAxis]}
+                  callbacks={{ onDragEnd: replace }}
+                  renderOverlay={(active) =>
+                    active ? (
+                      <div style={{ cursor: 'grabbing' }}>
+                        <FirewallRuleCard rule={active.rule} position={1} editable />
+                      </div>
+                    ) : null
+                  }
+                >
+                  {(items) => (
+                    <Stack gap='md'>
+                      {items.map((item, index) => (
+                        <SortableItem
+                          key={item.id}
+                          id={item.id}
+                          disabled={!canUpdate || creating || editing !== null || deleting !== null}
+                          renderItem={({ dragHandleProps }) => (
+                            <FirewallRuleCard
+                              rule={item.rule}
+                              position={index + 1}
+                              editable={canUpdate}
+                              shadowed={shadowed.includes(index + 1)}
+                              dragHandleProps={dragHandleProps as unknown as ComponentProps<'button'>}
+                              onEdit={() => setEditing(item)}
+                              onDuplicate={() => duplicateRule(item.id)}
+                              duplicateBlockedReason={atRuleLimit ? ruleLimitReached : undefined}
+                              onDelete={() => setDeleting(item)}
+                            />
+                          )}
+                        />
+                      ))}
+                    </Stack>
+                  )}
+                </DndContainer>
+              )}
+
+              {rules.length > 0 && (
+                <ServerCan action='firewall.update'>
+                  <Group justify='center'>
+                    <ConditionalTooltip enabled={atRuleLimit} label={ruleLimitReached}>
+                      <Button
+                        disabled={atRuleLimit}
+                        onClick={() => setCreating(true)}
+                        leftSection={<FontAwesomeIcon icon={faPlus} />}
+                      >
+                        {t('pages.server.firewall.button.addRule', {})}
+                      </Button>
+                    </ConditionalTooltip>
+                  </Group>
+                </ServerCan>
+              )}
+            </Stack>
+          </NetworkSubNavigation>
         </ServerContentContainer>
       )}
     </ResourceView>

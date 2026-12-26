@@ -2,10 +2,11 @@ import { faCircleQuestion } from '@fortawesome/free-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { UseFormReturnType } from '@mantine/form';
 import classNames from 'classnames';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import CollapsibleSection from '@/elements/CollapsibleSection.tsx';
 import Autocomplete from '@/elements/input/Autocomplete.tsx';
 import Checkbox from '@/elements/input/Checkbox.tsx';
+import ColorInput from '@/elements/input/ColorInput.tsx';
 import DateTimePicker from '@/elements/input/DateTimePicker.tsx';
 import IconInput from '@/elements/input/IconInput.tsx';
 import LocalizedTextArea from '@/elements/input/LocalizedTextArea.tsx';
@@ -14,6 +15,7 @@ import MultiSelect from '@/elements/input/MultiSelect.tsx';
 import MultiSelectGroup from '@/elements/input/MultiSelectGroup.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import PasswordInput from '@/elements/input/PasswordInput.tsx';
+import SecretInput from '@/elements/input/SecretInput.tsx';
 import Select from '@/elements/input/Select.tsx';
 import SizeInput from '@/elements/input/SizeInput.tsx';
 import Switch from '@/elements/input/Switch.tsx';
@@ -21,9 +23,10 @@ import TagsInput from '@/elements/input/TagsInput.tsx';
 import TextArea from '@/elements/input/TextArea.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import TimezoneInput from '@/elements/input/TimezoneInput.tsx';
-import Divider from '@/elements/layout/Divider.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
-import { FieldDef, FieldOption, resolveString } from './types.ts';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
+import { DividerHeader } from './DividerHeader.tsx';
+import { FieldDef, FieldOption, NumberTagsFieldDef, resolveString } from './types.ts';
 
 interface Props<T extends Record<string, unknown>> {
   form: UseFormReturnType<T>;
@@ -55,27 +58,52 @@ function fieldLabel<T extends Record<string, unknown>>(field: FieldDef<T>): Reac
   );
 }
 
+function NumberTagsField<T extends Record<string, unknown>>({
+  form,
+  field,
+}: {
+  form: UseFormReturnType<Record<string, unknown>>;
+  field: NumberTagsFieldDef<T>;
+}) {
+  const { t } = useTranslations();
+  const [rejected, setRejected] = useState<string[]>([]);
+
+  const rawValue = getByPath(form.getValues(), field.name);
+  const { min = 0, max } = field;
+  const isAllowed = (n: number) => Number.isInteger(n) && n >= min && (max === undefined || n <= max);
+
+  const rejectedError =
+    rejected.length === 0
+      ? undefined
+      : max === undefined
+        ? t('elements.formEngine.numberTags.invalidMin', { values: rejected.join(', '), min })
+        : t('elements.formEngine.numberTags.invalidRange', { values: rejected.join(', '), min, max });
+
+  return (
+    <TagsInput
+      label={fieldLabel(field)}
+      description={resolveString(field.description)}
+      withAsterisk={field.required}
+      allowReordering={field.allowReordering}
+      placeholder={resolveString(field.placeholder)}
+      value={Array.isArray(rawValue) ? rawValue.map(String) : []}
+      onChange={(tags) => {
+        setRejected(tags.filter((tag) => !isAllowed(Number(tag))));
+        (form.setFieldValue as (n: string, v: unknown) => void)(
+          field.name,
+          Array.from(new Set(tags.map(Number).filter(isAllowed))),
+        );
+      }}
+      error={rejectedError ?? (form.errors[field.name] as ReactNode)}
+    />
+  );
+}
+
 export function FormField<T extends Record<string, unknown>>({ form, field }: Props<T>) {
   if (field.when && !field.when(form.values)) return null;
 
   if (field.type === 'divider') {
-    if (field.switchName) {
-      const f = form as UseFormReturnType<Record<string, unknown>>;
-      return (
-        <div className='col-span-full flex items-center gap-4'>
-          <Divider className='flex-1' label={resolveString(field.label)} labelPosition='left' />
-          <Switch
-            label={resolveString(field.switchLabel)}
-            labelPosition='left'
-            key={f.key(field.switchName)}
-            {...f.getInputProps(field.switchName, { type: 'checkbox' })}
-            {...field.switchProps}
-          />
-        </div>
-      );
-    }
-
-    return <Divider className='col-span-full' label={resolveString(field.label)} labelPosition='left' />;
+    return <DividerHeader form={form} field={field} className='col-span-full' />;
   }
 
   const colSpanClass = field.colSpan === 'full' ? 'col-span-full' : undefined;
@@ -126,6 +154,35 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
           {...field.props}
         />
       );
+
+    case 'secret': {
+      const { clearName } = field;
+      const setValue = f.setFieldValue as (n: string, v: unknown) => void;
+      const cleared = !!clearName && getByPath(f.getValues(), clearName) === true;
+      const { onChange, ...inputProps } = f.getInputProps(field.name);
+
+      return (
+        <SecretInput
+          className={colSpanClass}
+          label={fieldLabel(field)}
+          description={resolveString(field.description)}
+          withAsterisk={field.required && !field.stored}
+          kind={field.kind}
+          rows={field.rows}
+          stored={field.stored}
+          cleared={cleared}
+          onClearedChange={clearName ? (next) => setValue(clearName, next) : undefined}
+          key={`${f.key(field.name)}:${clearName ? f.key(clearName) : ''}`}
+          {...inputProps}
+          onChange={(event) => {
+            onChange(event);
+            // a clear flag left over from a since-dropped stored secret must not discard the new value
+            if (cleared && clearName) setValue(clearName, false);
+          }}
+          {...field.props}
+        />
+      );
+    }
 
     case 'textarea':
       return (
@@ -233,6 +290,19 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
         />
       );
 
+    case 'color':
+      return (
+        <ColorInput
+          className={colSpanClass}
+          label={fieldLabel(field)}
+          description={resolveString(field.description)}
+          withAsterisk={field.required}
+          key={f.key(field.name)}
+          {...f.getInputProps(field.name)}
+          {...field.props}
+        />
+      );
+
     case 'tags': {
       const { value, defaultValue, onChange, error } = f.getInputProps(field.name);
       return (
@@ -253,29 +323,12 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
       );
     }
 
-    case 'numberTags': {
-      const rawValue = getByPath(f.getValues(), field.name);
-      const { min = 0, max } = field;
+    case 'numberTags':
       return (
         <div className={colSpanClass}>
-          <TagsInput
-            label={fieldLabel(field)}
-            description={resolveString(field.description)}
-            withAsterisk={field.required}
-            allowReordering={field.allowReordering}
-            placeholder={resolveString(field.placeholder)}
-            value={Array.isArray(rawValue) ? rawValue.map(String) : []}
-            onChange={(tags) => {
-              const numbers = tags
-                .map(Number)
-                .filter((n) => Number.isInteger(n) && n >= min && (max === undefined || n <= max));
-              (f.setFieldValue as (n: string, v: unknown) => void)(field.name, Array.from(new Set(numbers)));
-            }}
-            error={f.errors[field.name] as ReactNode}
-          />
+          <NumberTagsField form={f} field={field} />
         </div>
       );
-    }
 
     case 'size': {
       const rawValue = getByPath(f.getValues(), field.name);
@@ -287,7 +340,8 @@ export function FormField<T extends Record<string, unknown>>({ form, field }: Pr
           withAsterisk={field.required}
           mode={field.mode}
           min={field.min}
-          value={typeof rawValue === 'number' ? rawValue : 0}
+          value={typeof rawValue === 'number' ? rawValue : ''}
+          error={f.errors[field.name] as ReactNode}
           onChange={(value) => f.setFieldValue(field.name, value)}
         />
       );

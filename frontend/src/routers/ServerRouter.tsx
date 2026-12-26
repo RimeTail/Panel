@@ -1,6 +1,6 @@
 import { faArrowUpRightFromSquare, faGraduationCap, faServer } from '@fortawesome/free-solid-svg-icons';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { NavLink, Route, Routes, useParams } from 'react-router';
+import { NavLink, Route, Routes } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import getEggCommandSnippets from '@/api/me/servers/eggs/getEggCommandSnippets.ts';
@@ -28,7 +28,9 @@ import ServerStatusToast from '@/pages/server/ServerStatusToast.tsx';
 import WebsocketHandler from '@/pages/server/WebsocketHandler.tsx';
 import WebsocketListener from '@/pages/server/WebsocketListener.tsx';
 import WebsocketStatusBanner from '@/pages/server/WebsocketStatusBanner.tsx';
+import { useAdminLinksAtBottom } from '@/plugins/navigation/useAdminLinksAtBottom.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useRouteParams } from '@/plugins/useRouteParams.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -44,8 +46,9 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
   const { t, language } = useTranslations();
   const { user } = useAuth();
   const { addToast } = useToast();
+  const [adminLinksAtBottom] = useAdminLinksAtBottom();
 
-  const params = useParams<'id' | '*'>();
+  const params = useRouteParams<'id' | '*'>();
   const [loading, setLoading] = useState(true);
 
   const { server, setSocketInstance, resetState, setServer, setCommandSnippets, setServerAnnouncements } =
@@ -189,6 +192,20 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
     return <ServerSelectorModal />;
   }
 
+  const adminLinks = isAdmin(user) && (
+    <>
+      <Sidebar.Link to='/admin' end icon={faGraduationCap} name={t('pages.account.admin.title', {})} />
+      {isAdmin(user, 'servers.read') && (
+        <Sidebar.Link
+          to={`/admin/servers/${params.id}`}
+          end
+          icon={faArrowUpRightFromSquare}
+          name={t('pages.server.viewAdmin.title', {})}
+        />
+      )}
+    </>
+  );
+
   return (
     <div className='lg:flex h-full'>
       <ServerQuickActions />
@@ -211,6 +228,7 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
           footer={
             <>
               {!user?.suspended && <ServerSwitcher isServer className='mb-2' />}
+              {!user?.suspended && adminLinksAtBottom && adminLinks && <div className='mb-2'>{adminLinks}</div>}
               <Sidebar.Footer />
             </>
           }
@@ -219,17 +237,7 @@ export default function ServerRouter({ isNormal }: { isNormal: boolean }) {
             <>
               <div className='mt-2' />
               <Sidebar.Link to='/' end icon={faServer} name={t('pages.account.home.title', {})} />
-              {isAdmin(user) && (
-                <Sidebar.Link to='/admin' end icon={faGraduationCap} name={t('pages.account.admin.title', {})} />
-              )}
-              {isAdmin(user, 'servers.read') && (
-                <Sidebar.Link
-                  to={`/admin/servers/${params.id}`}
-                  end
-                  icon={faArrowUpRightFromSquare}
-                  name={t('pages.server.viewAdmin.title', {})}
-                />
-              )}
+              {!adminLinksAtBottom && adminLinks}
 
               <Sidebar.Divider />
 

@@ -25,6 +25,7 @@ pub struct EggRepositoryEgg {
 
 impl BaseModel for EggRepositoryEgg {
     const NAME: &'static str = "egg_repository_egg";
+    const TABLE: &'static str = "egg_repository_eggs";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -89,9 +90,11 @@ impl BaseModel for EggRepositoryEgg {
             ),
             readme: row.try_get(compact_str::format_compact!("{prefix}readme").as_str())?,
             banner: row.try_get(compact_str::format_compact!("{prefix}banner").as_str())?,
-            exported_egg: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}exported_egg").as_str())?,
-            )?,
+            exported_egg: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}exported_egg").as_str(),
+                )?
+                .0,
             hash: row.try_get(compact_str::format_compact!("{prefix}hash").as_str())?,
             updated: row.try_get(compact_str::format_compact!("{prefix}updated").as_str())?,
             extension_data: Self::map_extensions(prefix, row)?,
@@ -307,6 +310,20 @@ impl EggRepositoryEgg {
         Ok(())
     }
 
+    pub async fn fetch_admin_ref_api_object(
+        self,
+        database: &crate::database::Database,
+    ) -> Result<AdminApiEggEggRepositoryEggRef, crate::database::DatabaseError> {
+        Ok(AdminApiEggEggRepositoryEggRef {
+            uuid: self.uuid,
+            egg_repository: self.egg_repository.fetch_admin_ref_cached(database).await?,
+            hash: self
+                .hash
+                .unwrap_or_else(|| self.exported_egg.content_hash()),
+            name: self.exported_egg.name,
+        })
+    }
+
     pub async fn into_admin_egg_api_object(
         self,
         state: &crate::State,
@@ -508,4 +525,14 @@ pub struct AdminApiEggEggRepositoryEgg {
     pub hash: compact_str::CompactString,
 
     pub updated: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminEggEggRepositoryEggRef")]
+pub struct AdminApiEggEggRepositoryEggRef {
+    pub uuid: uuid::Uuid,
+    pub egg_repository: super::egg_repository::AdminApiEggRepositoryRef,
+
+    pub name: compact_str::CompactString,
+    pub hash: compact_str::CompactString,
 }

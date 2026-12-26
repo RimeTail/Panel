@@ -1,11 +1,14 @@
 use super::{
     ImportArgs, SourceContext, model::*, source_bool, source_i64, source_optional_i64,
-    source_optional_text, source_readable_uuid, source_text, source_timestamp,
+    source_optional_text, source_readable_uuid, source_text, source_timestamp, source_tls_mode,
 };
 use chrono::{DateTime, Utc};
 use clap::{Args, FromArgMatches};
 use compact_str::{CompactString, ToCompactString};
-use shared::models::server_backup::BackupDisk;
+use shared::{
+    models::{backup_configuration::BackupConfigsS3, server_backup::BackupDisk},
+    secret::Secret,
+};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Args)]
@@ -52,30 +55,28 @@ pub(super) fn backup_config_from_env() -> SourceBackupConfig {
         id: 0,
         name: "global".into(),
         disk,
-        s3: (disk == BackupDisk::S3).then(|| {
-            shared::models::backup_configuration::BackupConfigsS3 {
-                region: super::source_env::var("AWS_DEFAULT_REGION")
-                    .unwrap_or_default()
-                    .into(),
-                access_key: super::source_env::var("AWS_ACCESS_KEY_ID")
-                    .unwrap_or_default()
-                    .into(),
-                secret_key: super::source_env::var("AWS_SECRET_ACCESS_KEY")
-                    .unwrap_or_default()
-                    .into(),
-                bucket: super::source_env::var("AWS_BACKUPS_BUCKET")
-                    .unwrap_or_default()
-                    .into(),
-                endpoint: super::source_env::var("AWS_ENDPOINT")
-                    .unwrap_or_default()
-                    .into(),
-                path_style: super::source_env::var("AWS_USE_PATH_STYLE_ENDPOINT")
-                    .is_some_and(|v| is_laravel_true(&v)),
-                compression_type: wings_api::CompressionType::Gz,
-                part_size: super::source_env::var("BACKUP_MAX_PART_SIZE")
-                    .and_then(|v| v.parse::<u64>().ok())
-                    .unwrap_or(1024 * 1024 * 1024),
-            }
+        s3: (disk == BackupDisk::S3).then(|| BackupConfigsS3 {
+            region: super::source_env::var("AWS_DEFAULT_REGION")
+                .unwrap_or_default()
+                .into(),
+            access_key: Secret::new(
+                super::source_env::var("AWS_ACCESS_KEY_ID").unwrap_or_default(),
+            ),
+            secret_key: Secret::new(
+                super::source_env::var("AWS_SECRET_ACCESS_KEY").unwrap_or_default(),
+            ),
+            bucket: super::source_env::var("AWS_BACKUPS_BUCKET")
+                .unwrap_or_default()
+                .into(),
+            endpoint: super::source_env::var("AWS_ENDPOINT")
+                .unwrap_or_default()
+                .into(),
+            path_style: super::source_env::var("AWS_USE_PATH_STYLE_ENDPOINT")
+                .is_some_and(|v| is_laravel_true(&v)),
+            compression_type: wings_api::CompressionType::Gz,
+            part_size: super::source_env::var("BACKUP_MAX_PART_SIZE")
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(1024 * 1024 * 1024),
         }),
     }
 }
@@ -275,7 +276,7 @@ pub(super) async fn read_settings(
             username: setting("mail:mailers:smtp:username"),
             password: setting("mail:mailers:smtp:password")
                 .and_then(|password| context.decrypt(&password).ok()),
-            start_tls: setting("mail:mailers:smtp:encryption").is_some_and(|e| e == "tls"),
+            tls_mode: source_tls_mode(setting("mail:mailers:smtp:encryption").as_deref(), port),
             from_address,
             from_name: setting("mail:from:name"),
         }),

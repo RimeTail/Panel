@@ -107,6 +107,7 @@ pub struct DatabaseAgentHost {
 
 impl BaseModel for DatabaseAgentHost {
     const NAME: &'static str = "database_agent_host";
+    const TABLE: &'static str = "database_agent_hosts";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -199,9 +200,11 @@ impl BaseModel for DatabaseAgentHost {
                 .map_err(anyhow::Error::new)?,
             memory: row.try_get(compact_str::format_compact!("{prefix}memory").as_str())?,
             disk: row.try_get(compact_str::format_compact!("{prefix}disk").as_str())?,
-            types: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}types").as_str())?,
-            )?,
+            types: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}types").as_str(),
+                )?
+                .0,
             token: row.try_get(compact_str::format_compact!("{prefix}token").as_str())?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
             extension_data: Self::map_extensions(prefix, row)?,
@@ -529,20 +532,12 @@ impl IntoAdminApiObject for DatabaseAgentHost {
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiDatabaseAgentHost::init_hooks(&self, state).await?;
 
-        let backup_configuration = if let Some(backup_configuration) = self.backup_configuration {
-            if let Ok(backup_configuration) =
-                backup_configuration.fetch_cached(&state.database).await
-            {
-                backup_configuration
-                    .into_admin_api_object(state, ())
-                    .await
-                    .ok()
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+        let backup_configuration =
+            super::backup_configuration::BackupConfiguration::admin_ref_from_fetchable(
+                &state.database,
+                self.backup_configuration,
+            )
+            .await;
 
         let api_object = finish_extendible!(
             AdminApiDatabaseAgentHost {
@@ -906,7 +901,7 @@ impl DeletableModel for DatabaseAgentHost {
 #[schema(title = "DatabaseAgentHost")]
 pub struct AdminApiDatabaseAgentHost {
     pub uuid: uuid::Uuid,
-    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfiguration>,
+    pub backup_configuration: Option<super::backup_configuration::AdminApiBackupConfigurationRef>,
 
     pub name: compact_str::CompactString,
     pub description: Option<compact_str::CompactString>,

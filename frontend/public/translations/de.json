@@ -192,6 +192,22 @@
       "many": "{count} Subuser",
       "other": "{count} Subuser"
     },
+    "teamMember": {
+      "zero": "{count} Mitglieder",
+      "one": "{count} Mitglied",
+      "two": "{count} Mitglieder",
+      "few": "{count} Mitglieder",
+      "many": "{count} Mitglieder",
+      "other": "{count} Mitglieder"
+    },
+    "teamPreset": {
+      "zero": "{count} Presets",
+      "one": "{count} Preset",
+      "two": "{count} Presets",
+      "few": "{count} Presets",
+      "many": "{count} Presets",
+      "other": "{count} Presets"
+    },
     "mount": {
       "zero": "{count} Mounts",
       "one": "{count} Mount",
@@ -231,6 +247,86 @@
       "few": "{count} Befehlskürzel",
       "many": "{count} Befehlskürzel",
       "other": "{count} Befehlskürzel"
+    },
+    "serverGroup": {
+      "zero": "{count} Servergruppen",
+      "one": "{count} Servergruppe",
+      "two": "{count} Servergruppen",
+      "few": "{count} Servergruppen",
+      "many": "{count} Servergruppen",
+      "other": "{count} Servergruppen"
+    },
+    "securityKey": {
+      "zero": "{count} Sicherheitsschlüssel",
+      "one": "{count} Sicherheitsschlüssel",
+      "two": "{count} Sicherheitsschlüssel",
+      "few": "{count} Sicherheitsschlüssel",
+      "many": "{count} Sicherheitsschlüssel",
+      "other": "{count} Sicherheitsschlüssel"
+    },
+    "scheduleStep": {
+      "zero": "{count} Schritte",
+      "one": "{count} Schritt",
+      "two": "{count} Schritte",
+      "few": "{count} Schritte",
+      "many": "{count} Schritte",
+      "other": "{count} Schritte"
+    },
+    "backupGroup": {
+      "zero": "{count} Backup-Gruppen",
+      "one": "{count} Backup-Gruppe",
+      "two": "{count} Backup-Gruppen",
+      "few": "{count} Backup-Gruppen",
+      "many": "{count} Backup-Gruppen",
+      "other": "{count} Backup-Gruppen"
+    },
+    "firewallRule": {
+      "zero": "{count} Firewall-Regeln",
+      "one": "{count} Firewall-Regel",
+      "two": "{count} Firewall-Regeln",
+      "few": "{count} Firewall-Regeln",
+      "many": "{count} Firewall-Regeln",
+      "other": "{count} Firewall-Regeln"
+    },
+    "outgoingConnection": {
+      "zero": "{count} ausgehende Verbindungen",
+      "one": "{count} ausgehende Verbindung",
+      "two": "{count} ausgehende Verbindungen",
+      "few": "{count} ausgehende Verbindungen",
+      "many": "{count} ausgehende Verbindungen",
+      "other": "{count} ausgehende Verbindungen"
+    },
+    "repository": {
+      "zero": "{count} Repositories",
+      "one": "{count} Repository",
+      "two": "{count} Repositories",
+      "few": "{count} Repositories",
+      "many": "{count} Repositories",
+      "other": "{count} Repositories"
+    },
+    "core": {
+      "zero": "{count} CPU-Kerne",
+      "one": "{count} CPU-Kern",
+      "two": "{count} CPU-Kerne",
+      "few": "{count} CPU-Kerne",
+      "many": "{count} CPU-Kerne",
+      "other": "{count} CPU-Kerne"
+    },
+    "thread": {
+      "zero": "{count} Threads",
+      "one": "{count} Thread",
+      "two": "{count} Threads",
+      "few": "{count} Threads",
+      "many": "{count} Threads",
+      "other": "{count} Threads"
+    },
+    "flow": {
+      "zero": "{count} Flows",
+      "one": "{count} Flow",
+      "two": "{count} Flows",
+      "few": "{count} Flows",
+      "many": "{count} Flows",
+      "other": "{count} Flows"
     }
   },
   "translations": {
@@ -260,6 +356,7 @@
         "okay": "Okay",
         "back": "Zurück",
         "next": "Weiter",
+        "previous": "Zurück",
         "install": "Installieren",
         "selectAll": "Alle auswählen",
         "deselectAll": "Alle abwählen",
@@ -290,17 +387,29 @@
         "undo": "Rückgängig",
         "clearUserFilter": "Benutzerfilter löschen",
         "deleteFailedBackups": "{count} fehlgeschlagene löschen",
-        "retryFailedDeletions": "{count} fehlgeschlagene Löschungen wiederholen"
+        "retryFailedDeletions": "Fehlgeschlagene Löschungen wiederholen ({count})",
+        "verifyConnection": "Verbindung verifizieren",
+        "usePassword": "Passwort verwenden",
+        "useRecoveryCode": "Wiederherstellungscode verwenden",
+        "useEmail": "Code per E-Mail senden",
+        "useTotp": "Authenticator-App verwenden",
+        "sendCode": "Code senden",
+        "resendCode": "Code erneut senden",
+        "resendCodeIn": "Code erneut senden ({seconds}s)"
       },
       "alert": {
         "error": "Fehler",
         "warning": "Warnung",
         "success": "Erfolg",
-        "clockOffset": "Deine Systemuhr weicht um mehr als 5 Sekunden vom Server ab. Dies kann Probleme mit der Passkey-Authentifizierung und der Zwei-Faktor-Authentifizierung verursachen. Bitte synchronisiere deine Uhr, falls Probleme auftreten. Aktuelle Abweichung: {offset} Sekunde(n).",
+        "clockOffset": "Deine Systemuhr weicht um mehr als 5 Sekunden vom Server ab. Dies kann Probleme mit der Passkey-Authentifizierung und der Zwei-Faktor-Authentifizierung verursachen. Bitte synchronisiere deine Uhr, falls Probleme auftreten. Aktuelle Abweichung: {offset} Sekunden.",
         "passwordAuthUnavailable": "Dein Passwort funktioniert für diese Verbindung nicht. Nutze stattdessen einen SSH-Schlüssel, du kannst einen auf der Seite SSH-Schlüssel in deinem Account hinzufügen."
       },
       "divider": {
         "or": "ODER"
+      },
+      "twoFactor": {
+        "enterTotpCode": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+        "enterEmailCode": "Gib den 6-stelligen Code ein, den wir an deine E-Mail-Adresse gesendet haben."
       },
       "input": {
         "search": "Suchen..."
@@ -322,8 +431,23 @@
           "invalidJson": "Ungültiges JSON"
         },
         "tagsInput": {
+          "placeholder": "Tag hinzufügen...",
+          "clipboard": "Zwischenablage-Aktionen",
           "copyAll": "Alle kopieren",
           "pasteReplace": "Einfügen (ersetzen)"
+        },
+        "colorInput": {
+          "eyeDropper": "Farbe vom Bildschirm aufnehmen"
+        },
+        "multiKeyValueInput": {
+          "key": "Schlüssel",
+          "value": "Wert"
+        },
+        "multiSelectGroup": {
+          "selectAll": "Alle auswählen: {group}"
+        },
+        "spinner": {
+          "loading": "Wird geladen"
         },
         "eggVariableRulesInput": {
           "editorMode": "Editor",
@@ -345,7 +469,8 @@
         },
         "serverFileInput": {
           "notFound": "Es existiert noch keine Datei mit diesem Namen.",
-          "isDirectory": "Das ist ein Verzeichnis, keine Datei."
+          "isDirectory": "Das ist ein Verzeichnis, keine Datei.",
+          "isFile": "Dies ist eine Datei, kein Verzeichnis."
         },
         "nodeAllocationIpInput": {
           "anyAddress": "Alle Adressen",
@@ -360,8 +485,15 @@
           "exception": "Ausnahme",
           "invalid": "Ungültiges Muster",
           "unavailable": "Zählung nicht verfügbar",
-          "tooManyPatterns": "Bei mehr als {max} Mustern werden Treffer nicht automatisch gezählt.",
+          "tooManyPatterns": "Ein Muster pro Zeile. Bei mehr als {max} Mustern werden Treffer nicht automatisch gezählt.",
           "unanchoredException": "`{pattern}` trifft in jeder Tiefe zu, verwende `{anchored}`, um nur im Hauptverzeichnis zu treffen."
+        },
+        "secretInput": {
+          "storedPlaceholder": "Gespeichert, zum Ersetzen tippen",
+          "keepDescription": "Leer lassen, um den gespeicherten Wert beizubehalten.",
+          "remove": "Gespeicherten Wert entfernen",
+          "removed": "Wird beim Speichern entfernt",
+          "undoRemove": "Gespeicherten Wert behalten"
         },
         "cronInput": {
           "segments": {
@@ -373,6 +505,9 @@
             "weekday": "Wochentag"
           },
           "nextRun": "Nächste Ausführung ist {timestamp}."
+        },
+        "passwordInput": {
+          "toggleVisibility": "Passwortsichtbarkeit umschalten"
         },
         "passwordGenerator": {
           "tooltip": "Passwort generieren",
@@ -390,7 +525,7 @@
         },
         "iconInput": {
           "defaultIcon": "Standardsymbol",
-          "searchPlaceholder": "Symbole durchsuchen…",
+          "searchPlaceholder": "Symbole durchsuchen...",
           "noResults": "Keine Symbole entsprechen deiner Suche.",
           "moreResults": "Es werden die ersten {count} Treffer angezeigt, verfeinere deine Suche, um mehr zu sehen.",
           "button": {
@@ -453,16 +588,38 @@
         "delete": {
           "content": "Bist du sicher, dass du **{name}** löschen möchtest?"
         },
+        "deleteFromAccount": {
+          "content": "Bist du sicher, dass du **{name}** von deinem Account löschen möchtest?"
+        },
+        "deleteFromServer": {
+          "content": "Bist du sicher, dass du **{name}** von diesem Server löschen möchtest?"
+        },
+        "removeFromServer": {
+          "content": "Bist du sicher, dass du **{name}** von diesem Server entfernen möchtest?"
+        },
+        "removeFrom": {
+          "content": "Bist du sicher, dass du **{name}** aus **{parent}** entfernen möchtest?"
+        },
+        "removeMount": {
+          "content": "Bist du sicher, dass du den Mount **{name}** von **{parent}** entfernen möchtest?"
+        },
+        "removeDevice": {
+          "content": "Bist du sicher, dass du das Gerät **{name}** von **{parent}** entfernen möchtest?"
+        },
+        "deleteCrash": {
+          "title": "Absturz löschen",
+          "content": "Möchtest du den Absturz vom **{timestamp}** samt Konsolenausgabe wirklich löschen?"
+        },
         "deleteFailedBackups": {
           "title": "Löschen fehlgeschlagener Backups bestätigen",
-          "content": "Bist du sicher, dass du `{count}` fehlgeschlagene Backups löschen möchtest? Gesperrte Backups und Backups, deren Konfiguration sich im Wartungsmodus befindet, bleiben erhalten. Die Löschung läuft im Hintergrund und kann eine Weile dauern.",
+          "content": "Bist du sicher, dass du **{items}** mit fehlgeschlagenem Status löschen möchtest? Gesperrte Backups und Backups, deren Konfiguration sich im Wartungsmodus befindet, bleiben erhalten. Die Löschung läuft im Hintergrund und kann eine Weile dauern.",
           "alert": {
             "forceWarning": "Das erzwungene Löschen entfernt diese Backups, auch wenn ihre Konfiguration fehlt oder der Remote-Speicher nicht erreichbar ist. Die Backup-Dateien selbst werden möglicherweise nicht vollständig entfernt, sodass verwaiste Daten zurückbleiben."
           }
         },
         "retryFailedDeletions": {
           "title": "Wiederholen fehlgeschlagener Löschungen bestätigen",
-          "content": "Bist du sicher, dass du das Löschen von `{count}` Backups, deren Löschung fehlgeschlagen ist, erneut versuchen möchtest? Backups, deren Konfiguration sich im Wartungsmodus befindet, werden übersprungen. Die Löschung läuft im Hintergrund und kann eine Weile dauern."
+          "content": "Bist du sicher, dass du erneut versuchen möchtest, **{items}** mit fehlgeschlagener Löschung zu löschen? Backups, deren Konfiguration sich im Wartungsmodus befindet, werden übersprungen. Die Löschung läuft im Hintergrund und kann eine Weile dauern."
         }
       },
       "toast": {
@@ -470,9 +627,13 @@
         "preparingDownload": "Download wird vorbereitet...",
         "downloadFailed": "Der Download konnte nicht gestartet werden.",
         "importing": "{file} wird importiert...",
-        "failedBackupDeletionStarted": "{count} fehlgeschlagene Backups werden im Hintergrund gelöscht.",
-        "failedDeletionRetryStarted": "{count} fehlgeschlagene Backup-Löschungen werden im Hintergrund wiederholt.",
-        "requestBlockedByExtension": "Diese Anfrage wurde von einer Erweiterung blockiert."
+        "failedBackupDeletionStarted": "Lösche {items} mit fehlgeschlagenem Status im Hintergrund.",
+        "failedDeletionRetryStarted": "Wiederhole die Löschung für {items} im Hintergrund.",
+        "requestBlockedByExtension": "Diese Anfrage wurde von einer Erweiterung blockiert.",
+        "requestPathInvalid": "Diese Anfrage wurde blockiert, weil ihr Pfad ungültig ist.",
+        "reauthenticationCancelled": "Die Identitätsbestätigung wurde abgebrochen.",
+        "downloadStarted": "Download gestartet.",
+        "invalidYaml": "Ungültiges YAML: {error}"
       },
       "settingScope": {
         "account": "Mit Konto synchronisieren",
@@ -496,7 +657,14 @@
         "delete": "Löschen",
         "remove": "Entfernen",
         "primary": "Primär",
-        "backupOnDifferentNode": "Dieses Backup befindet sich auf einer anderen Node als der Server. Es ist nicht über die Client-API einsehbar."
+        "backupOnDifferentNode": "Dieses Backup befindet sich auf einer anderen Node als der Server. Es ist nicht über die Client-API einsehbar.",
+        "limitReached": {
+          "account": "Du bist auf {items} limitiert.",
+          "team": "Dieses Team ist auf {items} limitiert.",
+          "server": "Dieser Server ist auf {items} limitiert.",
+          "databaseInstance": "Diese Instanz ist auf {items} limitiert.",
+          "schedule": "Dieser Zeitplan ist auf {items} limitiert."
+        }
       },
       "form": {
         "force": "Möchtest du diesen Löschvorgang zwangsweise ausführen?",
@@ -561,6 +729,7 @@
         "device": "Gerät",
         "nest": "Nest",
         "nestCreateHint": "Keins gefunden? Erstelle ein neues Nest",
+        "egg": "Egg",
         "locationCreateHint": "Nichts gefunden? Erstelle einen neuen Standort",
         "lines": "Zeilen",
         "databaseHost": "Datenbank-Host",
@@ -578,9 +747,7 @@
         "locked": "Gesperrt",
         "portRanges": "Port-Bereiche",
         "portRangesPlaceholder": "Port-Bereiche (z.B. 3000-4000)",
-        "currentPassword": "Aktuelles Passwort",
         "confirmPassword": "Passwort bestätigen",
-        "passwordRequired": "Passwort ist erforderlich",
         "authenticationCode": "Authentifizierungs-Code",
         "restoreStartup": "Den Startbefehl, das Image und die Variablen aus diesem Backup wiederherstellen.",
         "lineContains": "Zeile enthält",
@@ -593,6 +760,7 @@
         "yourControlPanelPassword": "Dein Control Panel Passwort",
         "deploymentEnabled": "Bereitstellung aktiviert",
         "maintenanceEnabled": "Wartung aktiviert",
+        "unlimitedHint": "0 setzt kein Limit.",
         "source": "Quelle",
         "target": "Ziel",
         "replaceWith": "Ersetzen durch",
@@ -600,8 +768,10 @@
         "truncateDirectory": "Möchtest du alle Dateien dieses Servers löschen, bevor diese Aktion ausgeführt wird? Dies kann nicht rückgängig gemacht werden.",
         "rule": {
           "invalidCharacters": "Enthält Zeichen, die hier nicht erlaubt sind.",
-          "username": "3 bis 15 Zeichen, nur Buchstaben, Ziffern und Unterstriche.",
-          "databaseName": "Bis zu 31 Zeichen, nur Buchstaben, Ziffern und Unterstriche.",
+          "nameMismatch": "Name stimmt nicht überein",
+          "username": "3 bis 48 Zeichen, nur Buchstaben, Ziffern, Unterstriche, Punkte und Bindestriche, ohne Punkt oder Bindestrich am Anfang oder Ende.",
+          "databaseName": "3 bis 31 Zeichen, nur Buchstaben, Ziffern und Unterstriche.",
+          "portRangeOrder": "Der Endport muss nach dem Startport liegen.",
           "databaseInstanceIdentifier": "2 bis 23 Zeichen, nur Buchstaben und Ziffern.",
           "captchaSiteKey": "Nur Buchstaben, Ziffern, Bindestriche und Unterstriche.",
           "variableName": "Beginnt mit einem Kleinbuchstaben, gefolgt von bis zu 63 Kleinbuchstaben, Ziffern oder Unterstrichen.",
@@ -614,6 +784,7 @@
       },
       "table": {
         "selectRow": "Zeile auswählen",
+        "rowActions": "Zeilenaktionen",
         "pagination": {
           "results": "Zeige {start} bis {end} von {total} Ergebnissen.",
           "perPage": "{count} / Seite",
@@ -643,6 +814,7 @@
           "command": "Befehl",
           "location": "Standort",
           "node": "Node",
+          "egg": "Egg",
           "owner": "Besitzer",
           "added": "Hinzugefügt",
           "backupConfiguration": "Backup-Konfiguration",
@@ -684,7 +856,11 @@
           "started": "gestartet",
           "stopped": "gestoppt",
           "restarted": "neu gestartet",
-          "killed": "gekillt"
+          "killed": "gekillt",
+          "suspended": "suspendiert",
+          "unsuspended": "entsuspendiert",
+          "stateCleared": "im Status zurückgesetzt",
+          "exported": "exportiert"
         }
       },
       "tabs": {
@@ -699,6 +875,9 @@
         "network": "Netzwerk",
         "inbound": "Eingehend",
         "outbound": "Ausgehend",
+        "diskIo": "Datenträger-E/A",
+        "read": "Lesen",
+        "write": "Schreiben",
         "uptime": "Laufzeit",
         "resources": "Ressourcen",
         "limit": "Limit {limit}"
@@ -713,7 +892,11 @@
         "installed": "Installiert",
         "updateAvailable": "Update verfügbar",
         "systemBackup": "System",
-        "restarting": "Startet neu"
+        "restarting": "Startet neu",
+        "deploymentEnabled": "Bereitstellung aktiviert",
+        "deploymentDisabled": "Bereitstellung deaktiviert",
+        "maintenanceEnabled": "Wartung aktiviert",
+        "maintenanceDisabled": "Wartung deaktiviert"
       },
       "label": {
         "noSubdirectories": "Keine Unterverzeichnisse",
@@ -721,7 +904,12 @@
         "emptyDirectory": "Dieses Verzeichnis ist leer",
         "ignored": "Ignoriert",
         "partiallyIgnored": "Teilweise ignoriert",
-        "showingFirstEntries": "Die ersten {count} Einträge werden angezeigt"
+        "showingFirstEntries": "Die ersten {count} Einträge werden angezeigt",
+        "limitUsage": {
+          "created": "{current} von {max} erstellt.",
+          "invited": "{current} von {max} eingeladen.",
+          "assigned": "{current} von {max} zugewiesen."
+        }
       },
       "databaseAgentHost": {
         "deployment": {
@@ -863,21 +1051,16 @@
           "unlessStopped": "Außer wenn gestoppt",
           "never": "Nie"
         },
-        "bulkActionServerAction": {
-          "started": "Gestartet",
-          "stopped": "Gestoppt",
-          "restarted": "Neu gestartet",
-          "killed": "Gekillt",
-          "suspended": "Suspendiert",
-          "unsuspended": "Entsuspendiert",
-          "clearedState": "Status zurückgesetzt für",
-          "deleted": "Gelöscht"
-        },
         "compressionLevel": {
           "bestSpeed": "Beste Geschwindigkeit",
           "goodSpeed": "Gute Geschwindigkeit",
           "goodCompression": "Gute Komprimierung",
           "bestCompression": "Beste Komprimierung"
+        },
+        "matcherType": {
+          "and": "UND (Alle müssen zutreffen)",
+          "or": "ODER (Mindestens einer muss zutreffen)",
+          "not": "NICHT (Darf nicht zutreffen)"
         }
       },
       "unit": {
@@ -906,6 +1089,8 @@
       "no": "Nein",
       "web": "Web",
       "api": "API",
+      "apiWithKey": "API: {name}",
+      "adminApiKey": "Admin-API-Schlüssel",
       "default": "Standard",
       "custom": "Benutzerdefiniert",
       "system": "System",
@@ -918,6 +1103,9 @@
         "toast": {
           "ignored": "Konfiguration übernommen, außer für diese Einstellungen, die nur in der Konfigurationsdatei auf dem Rechner selbst geändert werden können: {paths}"
         }
+      },
+      "secretConfigPaths": {
+        "notice": "Diese Secrets sind gesetzt, werden aber nicht angezeigt. Lass sie weg, um sie zu behalten, oder füge eines hinzu, um es zu ersetzen:"
       },
       "chartLegend": {
         "hide": "{series} ausblenden",
@@ -950,7 +1138,7 @@
         "dividerPlaceholder": "Trenner-Bezeichnung (optional)",
         "redirectNamePlaceholder": "Weiterleitungsname",
         "destinationPlaceholder": "Ziel-URL (z. B. https://...)",
-        "selectRoutePlaceholder": "Route auswählen…",
+        "selectRoutePlaceholder": "Route auswählen...",
         "button": {
           "addDivider": "Trenner hinzufügen",
           "addRedirect": "Weiterleitung hinzufügen"
@@ -1002,7 +1190,11 @@
         },
         "connectedTo": "Verbunden mit {name}"
       },
+      "subNavigation": {
+        "more": "Mehr"
+      },
       "sidebar": {
+        "window": "Fenster",
         "button": {
           "logout": "Abmelden",
           "stopImpersonating": "Impersonierung beenden",
@@ -1064,6 +1256,15 @@
       "selectInput": {
         "noResults": "Keine Ergebnisse gefunden."
       },
+      "recursiveGroupBuilder": {
+        "matcherType": "Matcher-Typ",
+        "allMustMatch": "Alle Matcher müssen zutreffen:",
+        "anyMustMatch": "Mindestens ein Matcher muss zutreffen:",
+        "mustNotMatch": "Matcher darf nicht zutreffen:",
+        "button": {
+          "addMatcher": "Matcher hinzufügen"
+        }
+      },
       "resourceSelectModal": {
         "empty": {
           "mounts": "Es gibt noch keine Mounts. Erstelle zuerst einen Mount und verknüpfe ihn dann hier.",
@@ -1108,7 +1309,11 @@
         }
       },
       "formEngine": {
-        "advancedMode": "Erweiterter Modus"
+        "advancedMode": "Erweiterter Modus",
+        "numberTags": {
+          "invalidMin": "Nicht hinzugefügt: {values}. Nur ganze Zahlen ab {min} sind erlaubt.",
+          "invalidRange": "Nicht hinzugefügt: {values}. Nur ganze Zahlen von {min} bis {max} sind erlaubt."
+        }
       },
       "activityInfoButton": {
         "modal": {
@@ -1119,6 +1324,40 @@
       },
       "captcha": {
         "loadFailed": "Das Captcha konnte nicht geladen werden. Eine Browser-Erweiterung wie ein Werbeblocker blockiert es möglicherweise, deaktiviere sie für diese Seite und versuche es erneut."
+      },
+      "reauthentication": {
+        "title": "Bestätige deine Identität",
+        "step": {
+          "password": {
+            "any": "Gib dein Passwort ein, um fortzufahren.",
+            "full": "Gib dein Passwort ein und bestätige danach mit deinem zweiten Faktor."
+          },
+          "email": "Wir können dir einen Einmalcode per E-Mail senden, um deine Identität zu bestätigen.",
+          "recovery": "Gib einen deiner Wiederherstellungscodes ein.",
+          "securityKey": "Verwende einen deiner Sicherheitsschlüssel, um fortzufahren.",
+          "oauth": "Melde dich erneut bei deinem Anbieter an, um fortzufahren."
+        },
+        "button": {
+          "useSecurityKey": "Sicherheitsschlüssel verwenden",
+          "continueWith": "Weiter mit {name}",
+          "confirm": "Bestätigen"
+        },
+        "form": {
+          "passwordPlaceholder": "Dein Passwort",
+          "recoveryCodePlaceholder": "Wiederherstellungscode"
+        },
+        "error": {
+          "notSupported": "Dein Browser unterstützt keine Sicherheitsschlüssel.",
+          "cancelled": "Die Anfrage an den Sicherheitsschlüssel wurde abgebrochen.",
+          "insufficient": "Diese Aktion erfordert eine stärkere Bestätigung. Verwende einen Sicherheitsschlüssel oder gib dein Passwort und einen Code ein.",
+          "noMethods": "Dein Konto hat keine Anmeldemethode, mit der du deine Identität bestätigen kannst."
+        },
+        "alert": {
+          "label": "Noch {time} bestätigt",
+          "end": "Identitätsbestätigung beenden",
+          "any": "Du hast deine Identität mit einem Faktor bestätigt. Aktionen, die einen Faktor erfordern, fragen nicht erneut, bis der Timer abläuft.",
+          "full": "Du hast deine Identität vollständig bestätigt. Sensible Kontoänderungen fragen nicht erneut, bis der Timer abläuft."
+        }
       },
       "screenBlock": {
         "permissionDenied": {
@@ -1173,9 +1412,9 @@
           "connectionClosed": "Verbindung zum Server wurde geschlossen. Verbindung wird wiederhergestellt...",
           "connectionRetry": "Verbindung verloren. Erneuter Versuch (Versuch {attempt})...",
           "authFailed": "Authentifizierung fehlgeschlagen. Anmeldedaten werden aktualisiert... ({error})",
-          "authRefreshFailed": "Aktualisierung der Anmeldedaten fehlgeschlagen. Bitte lade die Seite neu, um es erneut zu versuchen.",
+          "authRefreshFailed": "Aktualisierung der Anmeldedaten fehlgeschlagen. Verbinde dich neu, um es erneut zu versuchen.",
           "permissionRevoked": "Verbindung geschlossen: Dein Zugriff auf diesen Server wurde widerrufen.",
-          "tokenRefreshLoop": "Authentifizierungsschleife erkannt. Bitte lade die Seite neu, um es erneut zu versuchen."
+          "tokenRefreshLoop": "Authentifizierungsschleife erkannt. Verbinde dich neu, um es erneut zu versuchen."
         },
         "banner": {
           "retrying": "Erneuter Versuch in {countdown}...",
@@ -1235,15 +1474,17 @@
           }
         }
       },
+      "importOverlay": {
+        "subtitle": "Loslassen, um den Import zu starten"
+      },
+      "uploadDropOverlay": {
+        "subtitle": "Loslassen, um den Upload zu starten"
+      },
       "fileUpload": {
         "title": "{files} werden hochgeladen",
         "adminAssets": "Admin-Assets",
-        "waiting": "Warten: {file}",
-        "uploading": "Wird hochgeladen: {file}",
         "uploadingFolder": "Verzeichnis wird hochgeladen: {folder} ({files})",
-        "failed": "Fehlgeschlagen: {file}",
         "failedFolder": "Upload fehlgeschlagen: {folder} ({files})",
-        "paused": "Pausiert: {file}",
         "pause": "Upload pausieren",
         "resume": "Upload fortsetzen",
         "cancel": "Upload abbrechen",
@@ -1301,6 +1542,48 @@
     },
     "pages": {
       "oobe": {
+        "title": "{name} wird eingerichtet",
+        "steps": {
+          "welcome": {
+            "label": "Willkommen",
+            "description": "Willkommen bei Calagopus"
+          },
+          "register": {
+            "label": "Registrieren",
+            "description": "Account erstellen"
+          },
+          "configuration": {
+            "label": "Konfiguration",
+            "description": "Allgemeine Einstellungen"
+          },
+          "eggRepositories": {
+            "label": "Egg-Repositories",
+            "description": "Egg-Repositories konfigurieren"
+          },
+          "location": {
+            "label": "Standort",
+            "description": "Einen Ort für Nodes erstellen"
+          },
+          "node": {
+            "label": "Node",
+            "description": "Node einrichten"
+          },
+          "nodeConfiguration": {
+            "label": "Node-Konfiguration",
+            "description": "Node-Konfiguration überprüfen"
+          },
+          "server": {
+            "label": "Server",
+            "description": "Ersten Server starten"
+          },
+          "finish": {
+            "label": "Fertig",
+            "description": "Auf die Plätze! Fertig! Los!"
+          }
+        },
+        "sidebar": {
+          "progress": "{complete} von {total} abgeschlossen"
+        },
         "welcome": {
           "title": "Willkommen bei Calagopus",
           "subtitle": "Lass uns dein Game-Server-Managementsystem einrichten!",
@@ -1389,10 +1672,7 @@
           },
           "successMessage": "Die Verbindung zu deiner Node wurde erfolgreich verifiziert. Du kannst nun fortfahren.",
           "skipHint": "Wenn du die Überprüfung überspringst, geht es direkt zum Ende der Einrichtung, es wird also kein Server erstellt.",
-          "configurationDescription": "Füge dies in die Konfigurationsdatei unter `{file}` ein oder führe Folgendes aus:",
-          "button": {
-            "verify": "Verbindung verifizieren"
-          }
+          "configurationDescription": "Füge dies in die Konfigurationsdatei unter `{file}` ein oder führe Folgendes aus:"
         },
         "configuration": {
           "title": "Anwendungseinstellungen",
@@ -1438,11 +1718,14 @@
           "egg": {
             "title": "Egg",
             "description": "Lass uns deinen ersten Server zum Laufen bringen. Welches Egg möchtest du verwenden?",
-            "nestDescription": "Um dieses Egg zu verwenden, musst du ein Nest erstellen. Nester sind Sammlungen von Eggs. Gib ihm einen Namen:"
+            "nestDescription": "Um dieses Egg zu verwenden, musst du ein Nest erstellen. Nester sind Sammlungen von Eggs. Gib ihm einen Namen:",
+            "form": {
+              "eggRepository": "Egg-Repository",
+              "nestName": "Nest-Name"
+            }
           },
           "server": {
-            "title": "Server",
-            "nestDescription": "Um dieses Egg zu verwenden, musst du ein Nest erstellen. Nester sind Sammlungen von Eggs. Gib ihm einen Namen:"
+            "title": "Server"
           },
           "error": {
             "noNodes": "Etwas ist schiefgelaufen. Es wurden keine Nodes gefunden.",
@@ -1464,8 +1747,7 @@
               "subtitle": "Paneleinstellungen und Präferenzen konfiguriert"
             },
             "eggRepositories": {
-              "title": "Egg-Repositories",
-              "subtitle": "{count} Repositories"
+              "title": "Egg-Repositories"
             },
             "location": "Standort",
             "node": "Node",
@@ -1489,10 +1771,13 @@
           "error": {
             "usernameRequired": "Bitte gib einen Benutzernamen ein",
             "registrationDisabled": "Es konnte kein passender Account gefunden werden und die Registrierung ist derzeit deaktiviert.",
-            "userAlreadyExists": "Ein Account mit diesem Benutzernamen oder dieser E-Mail existiert bereits.",
+            "userAlreadyExists": "Ein Account mit diesem Benutzernamen oder dieser E-Mail existiert bereits. Melde dich zuerst auf andere Weise an und verbinde diesen Anbieter dann unter Account → OAuth-Verknüpfungen.",
             "oauthFailed": "Die Anmeldung über den Anbieter ist fehlgeschlagen ({code}). Bitte versuche es erneut.",
+            "oauthCancelled": "Die Anmeldung über den Anbieter wurde abgebrochen.",
             "accountPasswordLoginDisabled": "Die Passwort-Anmeldung ist für diesen Account deaktiviert, melde dich stattdessen mit einem Sicherheitsschlüssel oder einer der folgenden Optionen an.",
             "securityKeyRequired": "Dieser Account erfordert eine Zwei-Faktor-Authentifizierung, melde dich stattdessen mit einem Sicherheitsschlüssel an.",
+            "emailNotVerified": "Deine E-Mail-Adresse ist bei diesem Anbieter nicht bestätigt. Bestätige sie dort zuerst und versuche es dann erneut.",
+            "emailReserved": "Der Anbieter hat eine reservierte E-Mail-Adresse geliefert, die nicht für einen Account verwendet werden kann.",
             "passwordLoginDisabled": "Die Anmeldung mit Passwort ist in diesem Panel deaktiviert, nutze stattdessen eine der Optionen unten."
           },
           "passkey": {
@@ -1507,6 +1792,23 @@
               "authenticatorError": "Mit dem Authenticator ist etwas schiefgelaufen.",
               "constraintError": "Der Authenticator konnte die erforderlichen Bedingungen nicht erfüllen.",
               "noUsernamelessKey": "Auf diesem Gerät wurde kein Passkey gefunden, der ohne Benutzernamen verwendet werden kann. Falls du einen hast, der ohne \"Anmeldung ohne Benutzernamen erlauben\" eingerichtet wurde, gib zuerst deinen Benutzernamen ein - dann funktioniert er wie gewohnt."
+            },
+            "state": {
+              "waiting": {
+                "title": "Warten auf deinen Passkey",
+                "description": "Folge der Aufforderung deines Browsers, um deine Identität zu bestätigen."
+              },
+              "verifying": {
+                "title": "Wird überprüft",
+                "description": "Dein Passkey wird mit dem Server abgeglichen."
+              },
+              "success": {
+                "title": "Willkommen zurück!",
+                "description": "Du wirst angemeldet..."
+              },
+              "error": {
+                "title": "Passkey-Prüfung fehlgeschlagen"
+              }
             }
           },
           "step": {
@@ -1525,14 +1827,14 @@
               "button": {
                 "passkeyLogin": "Mit Passkey anmelden",
                 "oauthLogin": "OAuth-Anmeldung"
-              }
+              },
+              "passkeySubtitle": "Wähle einen Passkey, der auf diesem Gerät oder einem Sicherheitsschlüssel gespeichert ist"
             },
             "passkey": {
               "title": "Mit Passkey authentifizieren",
               "subtitle": "Wir haben einen Passkey für {username} gefunden",
               "button": {
-                "usePasskey": "Passkey verwenden",
-                "usePassword": "Passwort verwenden"
+                "usePasskey": "Passkey verwenden"
               }
             },
             "password": {
@@ -1550,22 +1852,12 @@
             "totp": {
               "title": "Zwei-Faktor-Authentifizierung",
               "welcomeBack": "Willkommen zurück, {username}!",
-              "enterCode": "Gib den 6-stelligen Code aus deiner Authenticator-App ein",
               "button": {
-                "verify": "Code überprüfen",
-                "useRecoveryCode": "Wiederherstellungscode verwenden",
-                "useTotp": "TOTP verwenden"
+                "verify": "Code überprüfen"
               }
             },
             "email": {
-              "subtitle": "Wir können dir einen Einmalcode per E-Mail senden, um die Anmeldung abzuschließen.",
-              "enterCode": "Gib den 6-stelligen Code ein, den wir an deine E-Mail-Adresse gesendet haben",
-              "button": {
-                "useEmail": "Code per E-Mail senden",
-                "sendCode": "Code senden",
-                "resend": "Code erneut senden",
-                "resendIn": "Code erneut senden ({seconds}s)"
-              }
+              "subtitle": "Wir können dir einen Einmalcode per E-Mail senden, um die Anmeldung abzuschließen."
             },
             "totpRecovery": {
               "subtitle": "Gib einen Wiederherstellungscode ein",
@@ -1605,9 +1897,7 @@
           "title": "E-Mail bestätigen",
           "success": "Deine E-Mail-Adresse **{email}** wurde bestätigt.",
           "failed": "Dieser Bestätigungslink ist ungültig oder abgelaufen. Fordere einen neuen an und versuche es erneut.",
-          "button": {
-            "continue": "Weiter"
-          }
+          "loginRequired": "Melde dich bei dem Account an, für den dieser Link gesendet wurde, und öffne den Link danach erneut."
         },
         "resetPassword": {
           "title": "Passwort zurücksetzen",
@@ -1644,6 +1934,7 @@
             "groupActions": "Gruppen-Aktionen",
             "noGroups": "Keine Gruppen zum Hinzufügen verfügbar",
             "noGroup": "Dieser Server ist noch in keiner Gruppe",
+            "team": "Dieser Server gehört zum Team {team}",
             "foreign": "Dieser Server gehört einem anderen Benutzer, du hast als Unterbenutzer oder Administrator Zugriff darauf"
           },
           "tabs": {
@@ -1657,9 +1948,6 @@
                 },
                 "button": {
                   "createGroup": "Neue Gruppe"
-                },
-                "tooltip": {
-                  "limitReached": "Du bist auf {max} Servergruppen beschränkt."
                 },
                 "modal": {
                   "createServerGroup": {
@@ -1676,21 +1964,18 @@
                   },
                   "deleteServerGroup": {
                     "title": "Löschen der Server-Gruppe bestätigen",
-                    "content": "Bist du sicher, dass du die Gruppe **{group}** von deinem Account löschen möchtest?",
                     "toast": {
                       "deleted": "Server-Gruppe gelöscht."
                     }
                   },
                   "addServerToGroup": {
                     "title": "Server zu {group} hinzufügen",
-                    "noServers": "Alle Server sind bereits in dieser Gruppe.",
                     "toast": {
                       "added": "{servers} zur Gruppe hinzugefügt."
                     }
                   },
                   "removeServerFromGroup": {
                     "title": "Entfernen des Servers bestätigen",
-                    "content": "Bist du sicher, dass du **{server}** aus **{group}** entfernen möchtest?",
                     "toast": {
                       "removed": "Server aus der Gruppe entfernt."
                     }
@@ -1704,7 +1989,7 @@
                     },
                     "groupFull": {
                       "title": "Gruppe ist voll",
-                      "description": "Eine Gruppe kann nicht mehr als {max} Server enthalten."
+                      "description": "Eine Gruppe kann nicht mehr als {items} enthalten."
                     }
                   },
                   "toast": {
@@ -1731,11 +2016,8 @@
             }
           },
           "bulkActions": {
-            "selectionMode": "Auswahlmodus",
             "select": "Server auswählen",
             "deselect": "Server abwählen",
-            "success": "Erfolgreich {servers} {action}.",
-            "partial": "Erfolgreich {successfulServers} {action}. {failedServers} fehlgeschlagen.",
             "groupActions": "Gruppen-Aktionen"
           }
         },
@@ -1753,6 +2035,7 @@
             "verifyEmail": {
               "title": "E-Mail-Bestätigung erforderlich",
               "description": "Bitte bestätige **{email}**, um das Panel weiter zu nutzen. Der Bestätigungslink liegt in deinem Postfach.",
+              "descriptionCredentials": "Bitte bestätige **{email}**, bevor du Sicherheitsschlüssel, API-Schlüssel, SSH-Schlüssel, Zwei-Faktor oder verknüpfte Accounts hinzufügst. Der Bestätigungslink liegt in deinem Postfach.",
               "sent": "Bestätigungs-E-Mail an {email} gesendet.",
               "button": {
                 "resend": "Bestätigungs-E-Mail erneut senden"
@@ -1887,7 +2170,20 @@
               "form": {
                 "toastPosition": "Toast-Position",
                 "startOnGroupedServers": "Auf der Seite 'Gruppierte Server' starten",
-                "redactAddresses": "Serveradressen verbergen (bestmöglich, für Bildschirmfreigabe)"
+                "redactAddresses": "Serveradressen verbergen (bestmöglich, für Bildschirmfreigabe)",
+                "animations": "Oberflächenanimationen aktivieren",
+                "adminLinksAtBottom": "Admin-Links unten in der Seitenleiste anzeigen"
+              }
+            },
+            "deleteAccount": {
+              "title": "Konto löschen",
+              "description": "Lösche dein Konto und alle damit verbundenen Daten dauerhaft. Dies kann nicht rückgängig gemacht werden.",
+              "tooltip": {
+                "admin": "Admin-Konten können nicht gelöscht werden."
+              },
+              "modal": {
+                "title": "Konto löschen",
+                "description": "Dies **löscht dein Konto dauerhaft**, einschließlich deiner Teams, API-Schlüssel, SSH-Schlüssel und Serverzugriffe. Dies kann nicht rückgängig gemacht werden. Server, die du besitzt, müssen zuerst gelöscht oder übertragen werden."
               }
             },
             "avatar": {
@@ -1905,7 +2201,6 @@
         },
         "securityKeys": {
           "title": "Sicherheitsschlüssel",
-          "subtitle": "{current} von maximal {max} Sicherheitsschlüsseln erstellt.",
           "table": {
             "columns": {
               "credentialId": "Credential-ID"
@@ -1913,7 +2208,6 @@
           },
           "tooltip": {
             "secureContextRequired": "Ein sicherer Kontext (HTTPS) ist erforderlich, um Sicherheitsschlüssel zu verwenden.",
-            "limitReached": "Du bist auf {max} Sicherheitsschlüssel limitiert.",
             "disabled": "Sicherheitsschlüssel wurden von einem Administrator deaktiviert.",
             "lastKeyPasswordLoginOff": "Dies ist dein letzter Sicherheitsschlüssel und die Passwort-Anmeldung ist deaktiviert. Aktiviere die Passwort-Anmeldung auf der Account-Seite wieder, bevor du ihn entfernst.",
             "lastKeyPasswordLoginDisabled": "Dies ist dein letzter Sicherheitsschlüssel und die Passwort-Anmeldung ist auf dieser Instanz deaktiviert. Wenn du ihn entfernst, sperrst du dich aus."
@@ -1929,6 +2223,24 @@
               "toast": {
                 "created": "Sicherheitsschlüssel erfolgreich erstellt.",
                 "aborted": "Erstellung des Sicherheitsschlüssels abgebrochen."
+              },
+              "state": {
+                "waiting": {
+                  "title": "Warten auf deinen Sicherheitsschlüssel",
+                  "description": "Folge der Aufforderung deines Browsers, um einen Passkey zu erstellen."
+                },
+                "verifying": {
+                  "title": "Wird registriert",
+                  "description": "Dein neuer Passkey wird gespeichert."
+                },
+                "success": {
+                  "title": "Passkey bereit!",
+                  "description": "Du kannst dich jetzt mit {name} anmelden."
+                },
+                "error": {
+                  "title": "Einrichtung nicht abgeschlossen",
+                  "description": "Du kannst die Einstellungen anpassen und es erneut versuchen."
+                }
               }
             },
             "editSecurityKey": {
@@ -1939,7 +2251,6 @@
             },
             "deleteSecurityKey": {
               "title": "Löschen des Sicherheitsschlüssels bestätigen",
-              "content": "Bist du sicher, dass du den Schlüssel **{key}** von deinem Account löschen möchtest?",
               "toast": {
                 "deleted": "Sicherheitsschlüssel erfolgreich gelöscht."
               }
@@ -2044,17 +2355,10 @@
             "increaseFontSize": "Schriftgröße der Konsole vergrößern",
             "decreaseFontSize": "Schriftgröße der Konsole verkleinern",
             "resetFontSize": "Schriftgröße der Konsole zurücksetzen"
-          },
-          "serverList": {
-            "selectServer": "Halte S und klicke, um Server auszuwählen/abzuwählen"
           }
         },
         "sshKeys": {
           "title": "SSH-Schlüssel",
-          "subtitle": "{current} von maximal {max} SSH-Schlüsseln erstellt.",
-          "tooltip": {
-            "limitReached": "Du bist auf {max} SSH-Schlüssel limitiert."
-          },
           "table": {
             "columns": {
               "fingerprint": "Fingerabdruck"
@@ -2086,24 +2390,226 @@
               }
             },
             "deleteSshKeys": {
-              "title": "Löschen der SSH-Schlüssel bestätigen",
-              "content": "Bist du sicher, dass du **{sshKeys}** aus deinem Konto löschen möchtest?"
+              "title": "Löschen der SSH-Schlüssel bestätigen"
             },
             "deleteSshKey": {
               "title": "Löschen des SSH-Schlüssels bestätigen",
-              "content": "Bist du sicher, dass du **{name}** von deinem Account löschen möchtest?",
               "toast": {
                 "removed": "SSH-Schlüssel entfernt."
               }
             }
           }
         },
+        "teams": {
+          "title": "Teams",
+          "subtitle": "Verwalte an einem Ort, wer auf Gruppen deiner Server zugreifen kann.",
+          "empty": {
+            "title": "Keine Teams",
+            "description": "Ein Team gibt einer Gruppe von Personen gleichzeitig Zugriff auf mehrere deiner Server, jeweils über ein Preset mit Berechtigungen. Erstelle eines, um diesen Zugriff an einem Ort zu verwalten.",
+            "descriptionReadOnly": "Du wurdest in kein Team eingeladen."
+          },
+          "button": {
+            "createFirstTeam": "Team erstellen",
+            "accept": "Annehmen",
+            "decline": "Ablehnen",
+            "leave": "Team verlassen"
+          },
+          "badge": {
+            "owner": "Besitzer",
+            "invited": "Eingeladen"
+          },
+          "table": {
+            "columns": {
+              "role": "Rolle",
+              "members": "Mitglieder",
+              "preset": "Preset",
+              "management": "Verwaltung",
+              "weight": "Gewichtung",
+              "joined": "Beigetreten"
+            }
+          },
+          "enum": {
+            "management": {
+              "members": "Mitglieder",
+              "presets": "Presets"
+            }
+          },
+          "toast": {
+            "inviteAccepted": "Team-Einladung angenommen.",
+            "inviteDeclined": "Team-Einladung abgelehnt."
+          },
+          "modal": {
+            "createTeam": {
+              "title": "Team erstellen",
+              "toast": {
+                "created": "Team erstellt."
+              }
+            },
+            "deleteTeam": {
+              "title": "Löschen des Teams bestätigen",
+              "alert": {
+                "forceWarning": "Das erzwungene Löschen entfernt das Team zusammen mit seinen Mitgliedern und Presets. Jedes Mitglied verliert sofort den Zugriff auf die Server des Teams."
+              },
+              "toast": {
+                "deleted": "Team gelöscht."
+              }
+            },
+            "leaveTeam": {
+              "title": "Verlassen des Teams bestätigen",
+              "content": "Bist du sicher, dass du **{name}** verlassen möchtest? Du verlierst den Zugriff auf seine Server.",
+              "toast": {
+                "left": "Du hast das Team verlassen."
+              }
+            }
+          },
+          "tabs": {
+            "servers": {
+              "title": "Server",
+              "empty": {
+                "title": "Keine Server",
+                "description": "Mitglieder dieses Teams können noch auf nichts zugreifen. Füge einen deiner Server hinzu, um ihnen Zugriff darauf zu geben.",
+                "descriptionReadOnly": "Dieses Team hat noch keine Server."
+              },
+              "button": {
+                "attach": "Server hinzufügen"
+              },
+              "modal": {
+                "attachServers": {
+                  "title": "Server zum Team hinzufügen",
+                  "form": {
+                    "serversDescription": "Jedes Mitglied des Teams erhält über sein Preset Zugriff auf diese Server.",
+                    "serversMoveDescription": "Ausgewählte Server, die zu einem anderen Team gehören, werden aus diesem herausgelöst."
+                  }
+                },
+                "detachServers": {
+                  "title": "Entfernen der Server bestätigen",
+                  "content": "Bist du sicher, dass du **{servers}** aus diesem Team entfernen möchtest? Die Mitglieder verlieren den Zugriff darauf."
+                },
+                "detachServer": {
+                  "title": "Entfernen des Servers bestätigen",
+                  "content": "Bist du sicher, dass du **{server}** aus diesem Team entfernen möchtest? Die Mitglieder verlieren den Zugriff darauf.",
+                  "toast": {
+                    "detached": "Server aus Team entfernt."
+                  }
+                }
+              }
+            },
+            "members": {
+              "title": "Mitglieder",
+              "empty": {
+                "title": "Keine Mitglieder",
+                "description": "Niemand wurde in dieses Team eingeladen. Lade jemanden ein, um ihm über ein Preset Zugriff auf die Server des Teams zu geben."
+              },
+              "button": {
+                "invite": "Mitglied einladen"
+              },
+              "form": {
+                "management": "Verwaltung",
+                "managementDescription": "Was das Mitglied neben der Nutzung der Server verwalten darf: Mitglieder und Presets, die unter dem eigenen Preset eingestuft sind. Leer lassen für keine.",
+                "preset": "Preset",
+                "presetDescription": "Bestimmt, was das Mitglied auf jedem Server des Teams tun kann. Es werden nur Presets aufgelistet, die du vergeben darfst."
+              },
+              "modal": {
+                "createMember": {
+                  "title": "Mitglied einladen",
+                  "toast": {
+                    "invited": "Mitglied eingeladen."
+                  },
+                  "form": {
+                    "emailDescription": "Der Zugriff beginnt, sobald die Einladung angenommen wurde."
+                  }
+                },
+                "updateMember": {
+                  "title": "{username} aktualisieren",
+                  "toast": {
+                    "updated": "Mitglied aktualisiert."
+                  }
+                },
+                "removeMembers": {
+                  "title": "Entfernen der Mitglieder bestätigen",
+                  "content": "Bist du sicher, dass du **{members}** aus diesem Team entfernen möchtest?",
+                  "alert": {
+                    "skipped": "{members} werden übersprungen. Du kannst nur Mitglieder entfernen, die unter deinem eigenen Preset eingestuft sind."
+                  }
+                },
+                "removeMember": {
+                  "title": "Entfernen des Mitglieds bestätigen",
+                  "content": "Bist du sicher, dass du **{username}** aus diesem Team entfernen möchtest?",
+                  "toast": {
+                    "removed": "Mitglied entfernt."
+                  }
+                }
+              }
+            },
+            "presets": {
+              "title": "Presets",
+              "resourceName": "Preset",
+              "subtitle": "Ein Preset ist die Menge an Berechtigungen, die ein Mitglied auf jedem Server des Teams hat.",
+              "empty": {
+                "title": "Keine Presets",
+                "description": "Mitglieder werden mit einem Preset eingeladen, erstelle also zuerst eines.",
+                "descriptionReadOnly": "Dieses Team hat noch keine Presets."
+              },
+              "button": {
+                "createFirstPreset": "Preset erstellen"
+              },
+              "form": {
+                "weight": "Gewichtung",
+                "weightDescription": "Legt den Rang des Presets fest. Mitglieder, die das Team verwalten, können nur Mitglieder und Presets mit einer niedrigeren Gewichtung als ihrer eigenen bearbeiten.",
+                "weightDescriptionLimited": "Legt den Rang des Presets fest. Die Gewichtung muss unter deiner eigenen bleiben, also höchstens {max}.",
+                "ignoredFilesDescription": "Dateien und Verzeichnisse, die diesen Mustern entsprechen, werden vor Mitgliedern mit diesem Preset verborgen. Verwendet Glob-Muster im gitignore-Stil (z. B. `*.env`, `secrets/`)."
+              },
+              "modal": {
+                "createPreset": {
+                  "title": "Preset erstellen",
+                  "toast": {
+                    "created": "Preset erstellt."
+                  }
+                },
+                "updatePreset": {
+                  "title": "Preset aktualisieren",
+                  "toast": {
+                    "updated": "Preset aktualisiert."
+                  }
+                },
+                "deletePresets": {
+                  "title": "Löschen der Presets bestätigen",
+                  "content": "Bist du sicher, dass du **{presets}** löschen möchtest? Presets, die noch Mitgliedern zugewiesen sind, können so nicht gelöscht werden.",
+                  "alert": {
+                    "skipped": "{presets} werden übersprungen. Du kannst nur Presets löschen, die unter deinem eigenen eingestuft sind."
+                  }
+                },
+                "deletePreset": {
+                  "title": "Löschen des Presets bestätigen",
+                  "toast": {
+                    "deleted": "Preset gelöscht."
+                  },
+                  "form": {
+                    "replacement": "Ersatz-Preset",
+                    "replacementDescription": "Mitglieder mit dem gelöschten Preset werden auf dieses verschoben. Erforderlich, solange das Preset noch vergeben ist."
+                  }
+                }
+              }
+            },
+            "activity": {
+              "title": "Aktivität"
+            },
+            "general": {
+              "toast": {
+                "updated": "Team aktualisiert."
+              },
+              "settings": {
+                "title": "Team-Einstellungen"
+              },
+              "membership": {
+                "title": "Deine Mitgliedschaft",
+                "content": "Dieses Team gehört **{owner}**. Dein Preset ist **{preset}**, deine Verwaltung: **{management}**."
+              }
+            }
+          }
+        },
         "commandSnippets": {
           "title": "Befehlskürzel",
-          "subtitle": "{current} von maximal {max} Befehlskürzeln erstellt.",
-          "tooltip": {
-            "limitReached": "Du bist auf {max} Befehlskürzel limitiert."
-          },
           "table": {
             "columns": {
               "appliesTo": "Gilt für"
@@ -2112,24 +2618,12 @@
           "form": {
             "eggsPlaceholder": "Eggs auswählen",
             "matcher": "Gilt für",
-            "matcherDescription": "Legt anhand ihres Eggs fest, auf welchen Servern dieses Befehlskürzel verfügbar ist.",
-            "matcherType": "Matcher-Typ"
-          },
-          "matcher": {
-            "allMustMatch": "Alle Matcher müssen zutreffen:",
-            "anyMustMatch": "Mindestens ein Matcher muss zutreffen:",
-            "mustNotMatch": "Matcher darf nicht zutreffen:"
-          },
-          "button": {
-            "addMatcher": "Matcher hinzufügen"
+            "matcherDescription": "Legt anhand ihres Eggs fest, auf welchen Servern dieses Befehlskürzel verfügbar ist."
           },
           "enum": {
             "matcherType": {
               "never": "Nie (Nirgends verfügbar)",
               "all": "Alle (Auf jedem Server verfügbar)",
-              "and": "UND (Alle müssen zutreffen)",
-              "or": "ODER (Mindestens einer muss zutreffen)",
-              "not": "NICHT (Darf nicht zutreffen)",
               "eggs": "Eggs"
             }
           },
@@ -2147,12 +2641,10 @@
               }
             },
             "deleteCommandSnippets": {
-              "title": "Löschen der Befehlskürzel bestätigen",
-              "content": "Bist du sicher, dass du **{commandSnippets}** aus deinem Konto löschen möchtest?"
+              "title": "Löschen der Befehlskürzel bestätigen"
             },
             "deleteCommandSnippet": {
               "title": "Löschen des Befehlskürzels bestätigen",
-              "content": "Bist du sicher, dass du **{name}** von deinem Account löschen möchtest?",
               "toast": {
                 "removed": "Befehlskürzel entfernt."
               }
@@ -2192,7 +2684,6 @@
           "modal": {
             "deleteOAuthLinks": {
               "title": "Löschen der OAuth-Verknüpfungen bestätigen",
-              "content": "Bist du sicher, dass du **{oauthLinks}** aus deinem Konto löschen möchtest?",
               "alert": {
                 "skipped": "Übersprungen: {oauthLinks}. Verknüpfungen mit Anbietern, die das Trennen nicht erlauben, können nicht entfernt werden.",
                 "keptLast": "Eine Verknüpfung bleibt bestehen, da sie deine letzte Anmeldemöglichkeit ist. Lege ein Passwort für deinen Account fest, um sie zu entfernen."
@@ -2209,13 +2700,17 @@
         },
         "apiKeys": {
           "title": "API-Schlüssel",
-          "subtitle": "{current} von maximal {max} API-Schlüsseln erstellt.",
           "button": {
             "apiDocumentation": "API Dokumentation",
             "copyUuid": "UUID kopieren"
           },
+          "badge": {
+            "unrestrictedAdmin": "Uneingeschränkter Admin"
+          },
+          "alert": {
+            "unrestrictedAdmin": "Dieser API-Schlüssel handelt überall dort, wo das Panel API-Schlüssel normalerweise ablehnt, wie ein **vollständiger, per Sitzung angemeldeter Administrator**. Solange dein Konto Administrator ist, kann jeder mit diesem Schlüssel Adminrechte vergeben und entziehen, andere Administratoren erstellen, bearbeiten und imitieren, Passwort und E-Mail jedes Kontos einschließlich deines eigenen ändern, beliebige Identitäten mit beliebigen Konten verknüpfen, ändern, wie OAuth-Anbieter Benutzer identifizieren, und die Einstellungen für E-Mail-Versand, Speicher, Panel-URLs, Zwei-Faktor, Passwort-Login und WebAuthn ändern. Das reicht aus, um dieses Panel vollständig zu übernehmen. Die für ihn gewählten Berechtigungen gelten weiterhin, gewähre also nur die nötigen, und aktiviere dies nur für Automatisierungen, die du vollständig kontrollierst."
+          },
           "tooltip": {
-            "limitReached": "Du bist auf {max} API-Schlüssel limitiert.",
             "keyStartOnly": "Nur der Anfang des Schlüssels wird angezeigt, der vollständige Schlüssel ist nur einmal nach der (Neu-)Erstellung sichtbar."
           },
           "table": {
@@ -2242,6 +2737,10 @@
                 "updated": "API-Schlüssel aktualisiert."
               }
             },
+            "enableUnrestrictedAdmin": {
+              "title": "Aktivieren von uneingeschränktem Admin bestätigen",
+              "content": "Bist du sicher, dass du diesem API-Schlüssel **uneingeschränkten Admin**-Zugriff geben möchtest?"
+            },
             "duplicateApiKey": {
               "title": "API-Schlüssel duplizieren",
               "toast": {
@@ -2256,12 +2755,10 @@
               }
             },
             "deleteApiKeys": {
-              "title": "Löschen der API-Schlüssel bestätigen",
-              "content": "Bist du sicher, dass du **{apiKeys}** aus deinem Konto löschen möchtest?"
+              "title": "Löschen der API-Schlüssel bestätigen"
             },
             "deleteApiKey": {
               "title": "Löschen des API-Schlüssels bestätigen",
-              "content": "Bist du sicher, dass du **{name}** von deinem Account löschen möchtest?",
               "toast": {
                 "removed": "API-Schlüssel entfernt."
               }
@@ -2277,7 +2774,9 @@
             "allowedIps": "Erlaubte IPs",
             "userPermissions": "Benutzer-Berechtigungen",
             "serverPermissions": "Server-Berechtigungen",
-            "adminPermissions": "Admin-Berechtigungen"
+            "adminPermissions": "Admin-Berechtigungen",
+            "unrestrictedAdmin": "Uneingeschränkter Admin",
+            "unrestrictedAdminDescription": "Erlaubt diesem API-Schlüssel, die Prüfungen zu bestehen, die sonst einen per Sitzung angemeldeten Administrator erfordern."
           },
           "create": {
             "title": "API-Schlüssel erstellen",
@@ -2285,7 +2784,7 @@
             "alert": {
               "adminPermissions": "Dieser API-Schlüssel fordert **Admin-Berechtigungen** an. Jeder, der diesen Schlüssel besitzt, kann in deinem Namen administrative Aktionen auf diesem Panel ausführen. Fahre nur fort, wenn du der anfragenden Anwendung absolut vertraust.",
               "callbackUrl": "Nach der Erstellung wird der neue API-Schlüssel an **{url}** gesendet.",
-              "limitReached": "Du hast bereits die maximale Anzahl von **{max}** API-Schlüsseln. Lösche einen unter API-Schlüssel, bevor du einen neuen erstellst.",
+              "limitReached": "Du hast bereits **{items}** und damit das Maximum erreicht. Lösche einen unter API-Schlüssel, bevor du einen neuen erstellst.",
               "droppedPermissions": "Die Anwendung hat außerdem diese Berechtigungen angefordert, die unbekannt oder für deinen Account nicht verfügbar sind und nicht gewährt werden: {permissions}"
             },
             "noPermissions": "Dieser API-Schlüssel wird keine Berechtigungen haben.",
@@ -2419,7 +2918,6 @@
                   "latestVersion": "Neueste {version}"
                 },
                 "table": {
-                  "version": "Version",
                   "installed": "Installiert",
                   "packageName": "Paketname",
                   "latestVersion": "Neueste Version",
@@ -2458,10 +2956,7 @@
                   "packageName": "Paketname",
                   "applied": "Angewendet",
                   "total": "Gesamt",
-                  "id": "ID",
                   "desync": "Asynchron",
-                  "ip": "IP",
-                  "users": "Benutzer",
                   "sessions": "Sitzungen",
                   "hint": "Hinweis",
                   "appliedValue": "{applied} ({percent}%)"
@@ -2488,12 +2983,13 @@
                 "form": {
                   "additionalUrls": "Zusätzliche URLs",
                   "additionalUrlsDescription": "Weitere Adressen, unter denen das Panel erreichbar ist. Anmeldungen, OAuth und selbst ausgelöste E-Mails verwenden die URL, über die die Anfrage kam; alles andere verwendet die Haupt-URL. Sicherheitsschlüssel funktionieren nur unter URLs, die zur WebAuthn RP ID gehören.",
-                  "icon": "Symbol",
                   "iconLight": "Symbol (Helles Design)",
                   "banner": "Banner",
                   "bannerLight": "Banner (Helles Design)",
                   "sessionCookie": "Session-Cookie",
                   "sessionDurationSeconds": "Sitzungsdauer (Sekunden)",
+                  "reauthenticationWindowSeconds": "Zeitfenster für erneute Bestätigung (Sekunden)",
+                  "reauthenticationWindowSecondsDescription": "Wie lange eine bestätigte Identität für sensible Kontoänderungen gültig bleibt, bevor der Benutzer sie erneut bestätigen muss. Das Löschen des Kontos, das Deaktivieren der Zwei-Faktor-Authentifizierung oder das Entfernen eines Sicherheitsschlüssels erfordert immer eine neue Bestätigung.",
                   "twoFactorRequirement": "Zwei-Faktor-Authentifizierung-Anforderung",
                   "emailTwoFactorEnabled": "E-Mail-Zwei-Faktor",
                   "emailTwoFactorEnabledDescription": "Erlaubt Benutzern, einen einmaligen Anmeldecode per E-Mail zu erhalten. Erfordert einen konfigurierten Mail-Transport.",
@@ -2503,6 +2999,8 @@
                   "emailVerificationRequired": "E-Mail-Bestätigung erforderlich",
                   "emailVerificationRequiredDescription": "Neue Benutzer müssen ihre E-Mail-Adresse bestätigen, bevor sie das Panel nutzen können. Erfordert einen konfigurierten Mail-Transport.",
                   "emailTwoFactorEnabledNoMail": "Es ist kein Mail-Transport konfiguriert, daher können keine Anmeldecodes gesendet werden. Konfiguriere zuerst einen im Tab E-Mail.",
+                  "emailVerificationRequiredForCredentials": "Bestätigte E-Mail für Zugangsdaten erfordern",
+                  "emailVerificationRequiredForCredentialsDescription": "Nutzer müssen ihre E-Mail-Adresse bestätigen, bevor sie Sicherheitsschlüssel, API-Schlüssel, SSH-Schlüssel, Zwei-Faktor oder verknüpfte Accounts hinzufügen, und E-Mail-Änderungen müssen immer bestätigt werden. Gilt auch, solange E-Mail-Bestätigung erforderlich ist. Erfordert einen konfigurierten Mail-Transport.",
                   "emailVerificationRequiredNoMail": "Es ist kein Mail-Transport konfiguriert, daher können keine Bestätigungs-E-Mails gesendet werden. Konfiguriere zuerst einen im Tab E-Mail.",
                   "emailRequiresMail": "Dies benötigt einen Mail-Transport, deaktiviere es oder konfiguriere einen im Tab E-Mail.",
                   "registrationEnabledNoPasswordLogin": "Die lokale Registrierung verwendet Passwörter und funktioniert daher nicht, solange die Passwort-Anmeldung deaktiviert ist.",
@@ -2553,7 +3051,7 @@
                   },
                   "enableRegistration": {
                     "title": "Registrierungs-Aktivierung bestätigen",
-                    "content": "Bist du sicher, dass du die Registrierung aktivieren möchtest? Das Aktivieren der Registrierung erlaubt es jedem, ein Konto in diesem Panel zu erstellen. Wenn du keine Captcha konfiguriert hast, könnte dies ein Fehler sein.",
+                    "content": "Bist du sicher, dass du die Registrierung aktivieren möchtest? Das Aktivieren der Registrierung erlaubt es jedem, ein Konto in diesem Panel zu erstellen.",
                     "noCaptcha": "Es ist kein Captcha konfiguriert, daher können sich Bots ungehindert registrieren. Konfiguriere eines im {link}.",
                     "noCaptchaLink": "Tab Captcha"
                   },
@@ -2579,7 +3077,6 @@
               "page": {
                 "title": "Metadaten-Einstellungen",
                 "form": {
-                  "description": "Beschreibung",
                   "descriptionDescription": "Wird in Suchergebnissen und Link-Vorschauen unter dem Titel angezeigt.",
                   "ogImage": "Vorschaubild",
                   "ogImageDescription": "Wird in Link-Vorschauen angezeigt. Muss ein PNG oder JPEG sein, kein SVG.",
@@ -2604,14 +3101,11 @@
                   "imageUrl": "Bild-URL",
                   "imageSizes": "Größen",
                   "imageSizesDescription": "Wird aus dem Bild übernommen, sobald es geladen ist.",
-                  "imageType": "Typ",
                   "iconPurpose": "Zweck",
                   "screenshotFormFactor": "Formfaktor",
                   "screenshotLabel": "Beschriftung",
-                  "shortcutName": "Name",
                   "shortcutShortName": "Kurzname",
                   "shortcutUrl": "Pfad",
-                  "shortcutDescription": "Beschreibung",
                   "pwaDisplay": "Anzeigemodus",
                   "pwaBackgroundColor": "Farbe des Startbildschirms",
                   "pwaBackgroundColorDescription": "Hintergrund des Startbildschirms, der beim Öffnen der App angezeigt wird."
@@ -2713,7 +3207,8 @@
                 },
                 "alert": {
                   "noneInUse": "E-Mail-Zwei-Faktor oder E-Mail-Bestätigung ist aktiviert, daher kann der Anbieter nicht auf Keiner gesetzt werden. Deaktiviere sie zuerst im {link}.",
-                  "noneInUseLink": "Tab Anwendung"
+                  "noneInUseLink": "Tab Anwendung",
+                  "credentialsCleared": "Wenn Host oder Port des SMTP-Servers geändert werden, werden der gespeicherte Benutzername und das Passwort gelöscht. Gib sie unten erneut ein, falls der neue Server sie benötigt."
                 },
                 "modal": {
                   "sendTestEmail": {
@@ -2752,7 +3247,9 @@
                   "variablesBefore": "Textbausteine werden referenziert mit",
                   "variablesAfter": "und im Abschnitt Variablen pro Sprache übersetzt, sodass eine Vorlage nur ein Layout für alle wählbaren Sprachen braucht.",
                   "disabledTwoFactor": "E-Mail-Zwei-Faktor ist aktiviert. Wenn diese Vorlage deaktiviert ist, können Benutzer keine Anmeldecodes mehr empfangen und E-Mail funktioniert nicht mehr als Zwei-Faktor-Methode.",
-                  "disabledVerification": "E-Mail-Bestätigung ist erforderlich. Wenn diese Vorlage deaktiviert ist, können neue Benutzer keine Bestätigungs-E-Mail empfangen und bleiben vom Panel ausgesperrt."
+                  "disabledVerification": "E-Mail-Bestätigung ist erforderlich. Wenn diese Vorlage deaktiviert ist, können neue Benutzer keine Bestätigungs-E-Mail empfangen und bleiben vom Panel ausgesperrt.",
+                  "credentialsLocked": "Diese Vorlage enthält Anmeldelinks oder -codes und kann daher nur von Administratoren geändert werden.",
+                  "globalVariablesLocked": "Globale Variablen sind Teil jeder Vorlage und können daher nur von Administratoren geändert werden."
                 },
                 "variables": {
                   "title": "Variablen",
@@ -2790,6 +3287,16 @@
                 "form": {
                   "subject": "Betreff"
                 },
+                "preview": {
+                  "editor": "Editor",
+                  "preview": "Vorschau",
+                  "desktop": "Desktop",
+                  "mobile": "Mobil",
+                  "sampleData": "Mit Beispieldaten und den gespeicherten Variablen gerendert, ungespeicherte Änderungen an Variablen sind nicht enthalten. Secrets in den Einstellungen erscheinen als true, nie mit ihrem Wert.",
+                  "unavailable": "Diese Vorlage stellt keine Vorschaudaten bereit und kann daher nicht in der Vorschau angezeigt werden.",
+                  "disabled": "Diese Vorlage ist deaktiviert und wird nicht versendet.",
+                  "error": "Vorlage konnte nicht gerendert werden"
+                },
                 "toast": {
                   "saved": "E-Mail-Vorlage gespeichert.",
                   "reset": "E-Mail-Vorlage auf Standard zurückgesetzt."
@@ -2798,6 +3305,9 @@
                   "reset": {
                     "title": "Auf Standard zurücksetzen",
                     "content": "Dies verwirft deine benutzerdefinierte Vorlage für **{identifier}** und stellt den eingebauten Standard wieder her. Dies kann nicht rückgängig gemacht werden."
+                  },
+                  "discard": {
+                    "content": "Du hast ungespeicherte Änderungen an **{identifier}**. Beim Wechsel zu einem anderen Eintrag werden sie verworfen."
                   }
                 }
               }
@@ -2913,10 +3423,17 @@
                   "maxSshKeyCount": "Max. SSH-Schlüssel",
                   "maxSettingsCount": "Max. synchronisierte Einstellungen",
                   "maxSettingsValueBytes": "Max. Größe synchronisierter Einstellungen (Bytes)",
+                  "maxTeamCount": "Max. Teams",
+                  "maxTeamMemberCount": "Max. Teammitglieder",
+                  "maxTeamPresetCount": "Max. Team-Presets",
                   "allowChangingLanguage": "Sprache ändern erlauben",
                   "allowChangingLanguageDescription": "Wenn aktiviert, können Benutzer ihre Spracheinstellungen ändern.",
                   "allowChangingAvatar": "Avatar ändern erlauben",
-                  "allowChangingAvatarDescription": "Wenn aktiviert, können Benutzer ihren Avatar hochladen und entfernen."
+                  "allowChangingAvatarDescription": "Wenn aktiviert, können Benutzer ihren Avatar hochladen und entfernen.",
+                  "allowCreatingTeams": "Teams erstellen erlauben",
+                  "allowCreatingTeamsDescription": "Wenn aktiviert, können Benutzer, die einen Server besitzen, Teams erstellen. Bestehende Teams funktionieren in jedem Fall weiter.",
+                  "allowDeletingAccount": "Löschen des Kontos erlauben",
+                  "allowDeletingAccountDescription": "Wenn aktiviert, können Benutzer ihr eigenes Konto dauerhaft löschen. Benutzer, die noch Server besitzen, können ihr Konto nicht löschen."
                 },
                 "section": {
                   "limits": "Limits",
@@ -2937,16 +3454,20 @@
                 "form": {
                   "adminLogRetentionDays": "Aufbewahrungstage für Admin-Aktivität",
                   "userLogRetentionDays": "Aufbewahrungstage für Benutzer-Aktivität",
+                  "teamLogRetentionDays": "Aufbewahrungstage für Team-Aktivität",
                   "serverLogRetentionDays": "Aufbewahrungstage für Server-Aktivität",
                   "adminLogRetentionCount": "Aufbewahrungsanzahl für Admin-Aktivität",
                   "userLogRetentionCount": "Aufbewahrungsanzahl für Benutzer-Aktivität",
+                  "teamLogRetentionCount": "Aufbewahrungsanzahl für Team-Aktivität",
                   "serverLogRetentionCount": "Aufbewahrungsanzahl für Server-Aktivität",
                   "serverLogAdminActivity": "Server-Admin-Aktivität protokollieren",
                   "serverLogAdminActivityDescription": "Aktiviere oder deaktiviere das Protokollieren der Admin-Aktivität auf Servern, bei denen der Admin weder Besitzer noch Subbenutzer ist.",
                   "serverLogScheduleActivity": "Server-Zeitplan-Aktivität protokollieren",
                   "serverLogScheduleActivityDescription": "Aktiviere oder deaktiviere das Protokollieren von Aktivitäten, die durch Server-Zeitpläne ausgeführt werden.",
                   "serverHideActivityIps": "Server-Aktivitäts-IPs verbergen",
-                  "serverHideActivityIpsDescription": "Verbirgt IP-Adressen in den Server-Aktivitätsprotokollen, auch vor dem Server-Besitzer. Benutzer sehen immer die IP-Adressen ihrer eigenen Aktivität."
+                  "serverHideActivityIpsDescription": "Verbirgt IP-Adressen in den Server-Aktivitätsprotokollen, auch vor dem Server-Besitzer. Benutzer sehen immer die IP-Adressen ihrer eigenen Aktivität.",
+                  "teamHideActivityIps": "Team-Aktivitäts-IPs verbergen",
+                  "teamHideActivityIpsDescription": "Verbirgt IP-Adressen in den Team-Aktivitätsprotokollen, auch vor dem Team-Besitzer. Team-Manager sehen immer nur die IP-Adressen ihrer eigenen Aktivität."
                 },
                 "enum": {
                   "serverHideActivityIps": {
@@ -2984,6 +3505,39 @@
                 }
               }
             },
+            "apiDocs": {
+              "title": "API-Dokumentation",
+              "page": {
+                "title": "API-Dokumentations-Einstellungen",
+                "form": {
+                  "access": "Zugriff",
+                  "accessDescription": "Wer die API-Dokumentation öffnen kann.",
+                  "groups": "Dokumentierte Gruppen",
+                  "groupsDescription": "Endpunktgruppen, die in der Dokumentation enthalten sind.",
+                  "hiddenPaths": "Verborgene Pfade",
+                  "hiddenPathsDescription": "Endpunkte, die in der Dokumentation fehlen sollen. Unterstützt die Platzhalter * und **.",
+                  "hiddenPathsInvalid": "Jeder Pfad muss mit einem Schrägstrich beginnen und darf höchstens 255 Zeichen lang sein."
+                },
+                "enum": {
+                  "access": {
+                    "everyone": "Jeder",
+                    "users": "Angemeldete Benutzer",
+                    "admins": "Admins",
+                    "disabled": "Niemand (Deaktiviert)"
+                  },
+                  "group": {
+                    "auth": "Authentifizierung",
+                    "client": "Client",
+                    "admin": "Admin",
+                    "remote": "Remote (Wings)",
+                    "other": "Sonstige"
+                  }
+                },
+                "toast": {
+                  "updated": "API-Dokumentations-Einstellungen aktualisiert."
+                }
+              }
+            },
             "updates": {
               "title": "Updates",
               "page": {
@@ -3008,8 +3562,7 @@
               "page": {
                 "modal": {
                   "delete": {
-                    "title": "Ankündigungslöschung bestätigen",
-                    "content": "Möchtest du **{title}** wirklich löschen?"
+                    "title": "Ankündigungslöschung bestätigen"
                   },
                   "duplicate": {
                     "content": "Möchtest du **{title}** wirklich duplizieren?"
@@ -3055,8 +3608,7 @@
             "deleteSelection": "Auswahl löschen"
           },
           "dropzone": {
-            "title": "Dateien hier ablegen zum Hochladen",
-            "subtitle": "Loslassen um den Upload zu starten"
+            "title": "Dateien hier ablegen zum Hochladen"
           },
           "toast": {
             "assetDeleted": "Asset gelöscht.",
@@ -3065,11 +3617,10 @@
           "modal": {
             "createDirectory": {
               "title": "Neues Verzeichnis",
-              "createdAs": "Wird erstellt unter "
+              "createdAs": "Öffnet {path}. Das Verzeichnis wird erstellt, sobald du eine Datei dorthin hochlädst."
             },
             "deleteAssets": {
-              "title": "Asset-Löschung bestätigen",
-              "content": "Bist du sicher, dass du `{count}` Assets löschen möchtest?"
+              "title": "Asset-Löschung bestätigen"
             },
             "deleteAsset": {
               "title": "Asset löschen",
@@ -3133,16 +3684,16 @@
             "disableExtension": "Erweiterung deaktivieren"
           },
           "phase": {
-            "queued": "In der Warteschlange…",
-            "preparing": "Wird vorbereitet…",
-            "clearing": "Erweiterungen werden entfernt…",
-            "adding": "Erweiterungen werden hinzugefügt ({done}/{total})…",
-            "resync": "Abhängigkeiten werden aufgelöst…",
-            "stagingTranslations": "Übersetzungen werden vorbereitet…",
-            "compiling": "Wird kompiliert…",
-            "verifying": "Wird überprüft…",
-            "installing": "Wird installiert…",
-            "restarting": "Panel wird neu gestartet…"
+            "queued": "In der Warteschlange...",
+            "preparing": "Wird vorbereitet...",
+            "clearing": "Erweiterungen werden entfernt...",
+            "adding": "Erweiterungen werden hinzugefügt ({done}/{total})...",
+            "resync": "Abhängigkeiten werden aufgelöst...",
+            "stagingTranslations": "Übersetzungen werden vorbereitet...",
+            "compiling": "Wird kompiliert...",
+            "verifying": "Wird überprüft...",
+            "installing": "Wird installiert...",
+            "restarting": "Panel wird neu gestartet..."
           },
           "badge": {
             "frontendMissing": "Frontend fehlt",
@@ -3152,7 +3703,6 @@
             "startFailed": "Start fehlgeschlagen",
             "pendingRemoval": "Entfernung ausstehend",
             "pendingRestart": "Neustart ausstehend",
-            "disabled": "Deaktiviert",
             "processing": "Wird verarbeitet"
           },
           "card": {
@@ -3208,22 +3758,29 @@
         "users": {
           "title": "Benutzer",
           "resourceName": "Benutzer",
-          "externalIdLookup": {
-            "button": "Über externe ID suchen",
-            "modal": {
-              "title": "Über externe ID suchen",
-              "form": {
-                "externalIdPlaceholder": "z. B. my-user-001",
-                "search": "Suchen"
-              },
-              "result": {
-                "title": "Benutzer gefunden",
-                "username": "Benutzername",
-                "email": "E-Mail",
-                "role": "Rolle",
-                "viewUser": "Benutzer anzeigen"
-              },
-              "notFound": "Kein Benutzer mit dieser externen ID gefunden."
+          "lookup": {
+            "button": "Nachschlagen",
+            "mode": {
+              "externalId": "Externe ID",
+              "oauth": "OAuth"
+            },
+            "form": {
+              "externalIdPlaceholder": "z. B. my-user-001",
+              "oauthProvider": "OAuth-Anbieter",
+              "identifierPlaceholder": "z. B. E-Mail oder Benutzername",
+              "search": "Suchen"
+            },
+            "result": {
+              "title": "Benutzer gefunden",
+              "username": "Benutzername",
+              "email": "E-Mail",
+              "role": "Rolle",
+              "identifier": "Kennung",
+              "viewUser": "Benutzer anzeigen"
+            },
+            "notFound": {
+              "externalId": "Kein Benutzer mit dieser externen ID gefunden.",
+              "oauth": "Bei diesem Anbieter ist kein Benutzer mit dieser Kennung verknüpft."
             }
           },
           "tooltip": {
@@ -3261,8 +3818,7 @@
                 },
                 "modal": {
                   "delete": {
-                    "title": "Benutzerlöschung bestätigen",
-                    "content": "Bist du sicher, dass du **{username}** löschen möchtest?"
+                    "title": "Benutzerlöschung bestätigen"
                   },
                   "grantAdmin": {
                     "title": "Administratorzugriff bestätigen",
@@ -3299,6 +3855,12 @@
               "page": {
                 "title": "Benutzer Server",
                 "showOwnedOnly": "Nur eigene Server des Benutzers anzeigen"
+              }
+            },
+            "teams": {
+              "title": "Teams",
+              "page": {
+                "title": "Benutzer Teams"
               }
             },
             "oauthLinks": {
@@ -3352,7 +3914,7 @@
                   }
                 },
                 "tooltip": {
-                  "deleteBlocked": "In diesem Standort befinden sich noch {count} Nodes. Verschiebe oder lösche sie zuerst (siehe Tab Nodes)."
+                  "deleteBlocked": "Dieser Standort enthält noch {items}. Verschiebe oder lösche sie zuerst (siehe Tab Nodes)."
                 },
                 "titleCreate": "Standort erstellen",
                 "titleUpdate": "Standort aktualisieren"
@@ -3365,6 +3927,9 @@
                 "toast": {
                   "created": "Standort Datenbank-Host erstellt.",
                   "deleted": "Standort Datenbank-Host gelöscht."
+                },
+                "tooltip": {
+                  "noReadPermission": "Du benötigst die Berechtigung zum Anzeigen von Datenbank-Hosts, um einen hinzuzufügen."
                 },
                 "modal": {
                   "create": {
@@ -3384,6 +3949,9 @@
                 "toast": {
                   "created": "Datenbank-Agent-Host des Standorts erstellt.",
                   "deleted": "Datenbank-Agent-Host des Standorts gelöscht."
+                },
+                "tooltip": {
+                  "noReadPermission": "Du benötigst die Berechtigung zum Anzeigen von Datenbank-Agent-Hosts, um einen hinzuzufügen."
                 },
                 "modal": {
                   "create": {
@@ -3428,7 +3996,7 @@
             },
             "probe": {
               "title": "Wings {version} wartet auf die Kopplung",
-              "resources": "{cores} CPU-Kerne, {memory} Arbeitsspeicher, {disk} Speicherplatz ({architecture})",
+              "resources": "{cores}, {memory} Arbeitsspeicher, {disk} Speicherplatz ({architecture})",
               "dockerAvailable": "Docker {version} ist erreichbar.",
               "dockerUnavailable": "Docker ist nicht erreichbar. Wings kann erst Server starten, wenn es erreichbar ist.",
               "container": "Wings läuft in einem Container und sieht die Netzwerkschnittstellen des Hosts nicht. Gib die Allokations-IP selbst ein."
@@ -3449,7 +4017,8 @@
               "timeout": "Wings ist noch nicht online. Prüfe die Logs auf dem Node."
             },
             "toast": {
-              "pairFailed": "Der Node wurde erstellt, aber die Kopplung ist fehlgeschlagen: {error}"
+              "pairFailed": "Der Node wurde erstellt, aber die Kopplung ist fehlgeschlagen: {error}",
+              "allocationsFailed": "Die Node wurde erstellt, aber das Hinzufügen ihrer Allocations ist fehlgeschlagen: {error}"
             }
           },
           "tabs": {
@@ -3466,7 +4035,6 @@
                   "sftpAddress": "SFTP-Adresse",
                   "createdAt": "Erstellt",
                   "inheritedFromLocation": "Vom Standort geerbt",
-                  "none": "Keine",
                   "wingsVersion": "Wings-Version",
                   "memory": "Arbeitsspeicher",
                   "servers": "Server",
@@ -3475,7 +4043,6 @@
                   "unavailable": "Nicht verfügbar"
                 },
                 "badge": {
-                  "updateAvailable": "Update verfügbar",
                   "latestVersionUnknown": "Neueste Version unbekannt"
                 }
               }
@@ -3488,15 +4055,14 @@
                   "updateAvailable": "{version} (Update verfügbar)",
                   "latestVersionUnknown": "{version} (Neueste Version unbekannt)",
                   "useWingsProxyUrl": "Wings Proxy URL verwenden",
-                  "deleteBlocked": "{count} Server verwenden diese Node noch. Lösche oder übertrage sie zuerst (siehe Tab Server)."
+                  "deleteBlocked": "Diese Node wird noch von Servern verwendet ({items}). Lösche oder übertrage sie zuerst (siehe Tab Server)."
                 },
                 "form": {
                   "urlDescription": "Wird für die interne Kommunikation mit dem Node verwendet.",
                   "publicUrlDescription": "Wird für WebSocket-Verbindungen und Downloads verwendet.",
                   "backupConfigurationPlaceholder": "Vom Standort übernehmen",
                   "memoryDescription": "Der gesamte für Server auf diesem Node verfügbare Arbeitsspeicher.",
-                  "diskDescription": "Der gesamte für Server auf diesem Node verfügbare Speicherplatz.",
-                  "unlimitedTooltip": "0 setzt kein Limit."
+                  "diskDescription": "Der gesamte für Server auf diesem Node verfügbare Speicherplatz."
                 },
                 "section": {
                   "connection": "Verbindung",
@@ -3547,8 +4113,7 @@
                 },
                 "button": {
                   "save": "Konfiguration speichern",
-                  "reveal": "Konfiguration anzeigen",
-                  "verify": "Verbindung verifizieren"
+                  "reveal": "Konfiguration anzeigen"
                 },
                 "alert": {
                   "couldNotReach": "Node konnte nicht erreicht werden: {error}",
@@ -3564,8 +4129,7 @@
                 },
                 "toast": {
                   "applied": "Konfiguration erfolgreich angewendet.",
-                  "submittedNotApplied": "Konfiguration wurde übermittelt, aber nicht angewendet.",
-                  "invalidYaml": "Ungültiges YAML: {error}"
+                  "submittedNotApplied": "Konfiguration wurde übermittelt, aber nicht angewendet."
                 }
               }
             },
@@ -3582,8 +4146,9 @@
                 "label": {
                   "memory": "Arbeitsspeicher",
                   "disk": "Speicher",
-                  "cpuThreads": "{model} ({threads} Threads)",
+                  "cpuThreads": "{model} ({threads})",
                   "usedByWings": "{size} von Wings verwendet",
+                  "available": "{size} verfügbar",
                   "networkIn": "Eingehend: {in}",
                   "networkOut": "Ausgehend: {out}"
                 },
@@ -3591,25 +4156,15 @@
                   "diskIo": "Festplatten-I/O",
                   "networkTraffic": "Netzwerkverkehr",
                   "diskRead": "Festplatte Lesen",
-                  "diskWrite": "Festplatte Schreiben",
-                  "networkInLabel": "Netzwerk Ein",
-                  "networkOutLabel": "Netzwerk Aus"
+                  "diskWrite": "Festplatte Schreiben"
                 }
               }
             },
             "capacity": {
               "page": {
-                "title": "Deployment-Kapazität",
-                "subtitle": "Ressourcen, die Servern auf diesem Node zugewiesen sind, gemessen an den in den Node-Einstellungen konfigurierten Limits, nicht an der physischen Kapazität der Maschine. Das Deployment prüft nur Arbeitsspeicher und Festplatte.",
                 "card": {
                   "resources": "Zugewiesene Ressourcen",
                   "breakdown": "Zuteilungsaufschlüsselung"
-                },
-                "status": {
-                  "deploymentEnabled": "Deployment aktiviert",
-                  "deploymentDisabled": "Deployment deaktiviert",
-                  "maintenanceEnabled": "In Wartung",
-                  "maintenanceDisabled": "Nicht in Wartung"
                 },
                 "label": {
                   "memory": "Arbeitsspeicher",
@@ -3729,8 +4284,7 @@
                     "title": "Node Mount hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Node Mounts bestätigen",
-                    "content": "Bist du sicher, dass du den Mount **{mount}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernen des Node Mounts bestätigen"
                   }
                 }
               }
@@ -3748,8 +4302,7 @@
                     "title": "Gerät hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Geräts bestätigen",
-                    "content": "Bist du sicher, dass du das Gerät **{device}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernen des Geräts bestätigen"
                   }
                 }
               }
@@ -3803,7 +4356,6 @@
                   "backupNotOnSameNode": "Dieses Backup befindet sich nicht auf derselben Node wie der Server. Es ist nicht über die Client-API einsehbar."
                 },
                 "toast": {
-                  "downloadStarted": "Download gestartet.",
                   "detached": "Backup erfolgreich gelöst.",
                   "reattached": "Backup erfolgreich an {name} wieder angehängt.",
                   "reassigned": "Backup erfolgreich neu zugewiesen.",
@@ -3868,7 +4420,7 @@
                     },
                     "confirm": {
                       "title": "Server-Übertragungen bestätigen",
-                      "content": "Bist du sicher, dass du `{count}` Server von **{from}** zu **{to}** übertragen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
+                      "content": "Bist du sicher, dass du **{items}** von **{from}** zu **{to}** übertragen möchtest? Diese Aktion kann nicht rückgängig gemacht werden."
                     },
                     "enum": {
                       "allocationMode": {
@@ -3918,9 +4470,7 @@
                   "noCertificate": "Diese Node hat **kein Zertifikat gemeldet**, daher kann kein Peer eine Verbindung zu ihr aufbauen. Starte den Tunnel-Daemon der Node neu, damit sie sich erneut registriert."
                 },
                 "form": {
-                  "host": "Host",
                   "hostDescription": "Der Hostname oder die IP, unter der andere Nodes diese erreichen. Wird beim Verbindungsaufbau aufgelöst.",
-                  "port": "Port",
                   "portDescription": "Der UDP-Port, auf dem die Node auf andere Nodes lauscht. Muss von diesen erreichbar sein."
                 },
                 "section": {
@@ -3939,20 +4489,20 @@
                 "metrics": {
                   "title": "Aktive Peer-Verbindungen",
                   "unreachable": "Die Node war nicht erreichbar, daher sind keine Live-Metriken verfügbar.",
+                  "stale": "Die Live-Verbindung wurde unterbrochen. Dies sind die letzten bekannten Werte, sie sind möglicherweise veraltet.",
                   "applied": "Statusversion {epoch}, {snapshots} angewendet",
                   "stat": {
                     "peers": "Verbundene Peers",
                     "uptime": "Daemon-Laufzeit",
                     "controlLink": "Steuerverbindung",
                     "frontends": "Gebundene Frontends",
-                    "flowsOpen": "{count} Flows offen",
+                    "flowsOpen": "{flows} offen",
                     "localDrops": "Verworfen auf derselben Node",
-                    "frozenFlows": "{count} Flows eingefroren"
+                    "frozenFlows": "{flows} eingefroren"
                   },
                   "column": {
                     "peer": "Peer",
                     "role": "Rolle",
-                    "address": "Adresse",
                     "path": "Pfad",
                     "loss": "Verlust",
                     "transferred": "Übertragen",
@@ -3993,8 +4543,6 @@
                   }
                 },
                 "button": {
-                  "enable": "Aktivieren",
-                  "disable": "Deaktivieren",
                   "rotate": "Identität rotieren"
                 },
                 "toast": {
@@ -4027,10 +4575,8 @@
                 "apply": "Auf {nodes} anwenden"
               },
               "toast": {
-                "applied": "Konfiguration auf {nodes} angewendet."
-              },
-              "error": {
-                "invalidYaml": "Ungültiges YAML: {error}"
+                "applied": "Konfiguration auf {nodes} angewendet.",
+                "appliedPartial": "Konfiguration auf {nodes} angewendet. Nicht aktualisiert: {failed}."
               }
             },
             "upgrade": {
@@ -4080,26 +4626,37 @@
                 "skipped": "{servers} werden übersprungen, da sie sich bereits in diesem Zustand befinden."
               }
             },
-            "successWithSkipped": "Erfolgreich {servers} {action}. {skippedServers} übersprungen.",
             "nothingToDo": "Jeder ausgewählte Server befindet sich bereits in diesem Zustand.",
             "transferMixedNodes": "Nur Server auf derselben Node können zusammen transferiert werden."
           },
-          "externalIdLookup": {
-            "button": "Über externe ID suchen",
-            "modal": {
-              "title": "Über externe ID suchen",
-              "form": {
-                "externalIdPlaceholder": "z. B. my-server-001",
-                "search": "Suchen"
-              },
-              "result": {
-                "title": "Server gefunden",
-                "name": "Name",
-                "owner": "Besitzer",
-                "node": "Node",
-                "viewServer": "Server anzeigen"
-              },
-              "notFound": "Kein Server mit dieser externen ID gefunden."
+          "lookup": {
+            "button": "Nachschlagen",
+            "mode": {
+              "externalId": "Externe ID",
+              "database": "Datenbank",
+              "databaseInstance": "Datenbankinstanz"
+            },
+            "form": {
+              "externalIdPlaceholder": "z. B. my-server-001",
+              "database": "Datenbankname oder Benutzername",
+              "databasePlaceholder": "z. B. u1a2b3c4d_AbCdEfGhIj",
+              "databaseInstance": "Datenbankinstanz-ID",
+              "databaseInstancePlaceholder": "Containername auf dem Datenbank-Agent-Host",
+              "search": "Suchen"
+            },
+            "result": {
+              "title": "Server gefunden",
+              "name": "Name",
+              "owner": "Besitzer",
+              "node": "Node",
+              "database": "Datenbank",
+              "databaseInstance": "Datenbankinstanz",
+              "viewServer": "Server anzeigen"
+            },
+            "notFound": {
+              "externalId": "Kein Server mit dieser externen ID gefunden.",
+              "database": "Keine Datenbank mit diesem Namen oder Benutzernamen gefunden.",
+              "databaseInstance": "Keine Datenbankinstanz mit dieser ID gefunden."
             }
           },
           "tabs": {
@@ -4129,7 +4686,6 @@
                   "swap": "Swap",
                   "allocations": "Allocations",
                   "databases": "Datenbanken",
-                  "databaseAgents": "Agent-Datenbanken",
                   "backups": "Backups",
                   "schedules": "Zeitpläne",
                   "unlimited": "Unendlich",
@@ -4181,7 +4737,6 @@
                   "owner": "Besitzer",
                   "ownerCreateHint": "Nicht gefunden? Erstelle einen neuen Benutzer",
                   "eggInstallHint": "Nicht gefunden? Installiere eins aus einem Repository",
-                  "egg": "Egg",
                   "backupConfigurationPlaceholder": "Von Node/Standort erben",
                   "cpuLimit": "CPU-Limit (%)",
                   "cpuLimitDescription": "Das CPU-Limit in %, das der Server nutzen darf.",
@@ -4190,7 +4745,6 @@
                   "swapDescription": "Die Menge an Swap für diesen Server.",
                   "swapTooltip": "-1 setzt kein Limit.",
                   "memoryDescription": "Das Arbeitsspeicher-Limit des Server-Containers.",
-                  "memoryTooltip": "0 setzt kein Limit.",
                   "memoryOverhead": "Speicher-Overhead",
                   "memoryOverheadDescription": "Versteckter Arbeitsspeicher, der dem Container hinzugefügt wird.",
                   "diskSpace": "Speicherplatz",
@@ -4202,7 +4756,6 @@
                   "bandwidth": {
                     "upload": "Upload-Limit",
                     "download": "Download-Limit",
-                    "description": "0 setzt kein Limit.",
                     "unavailable": "Die Node unterstützt keine Bandbreitenlimits.",
                     "disabled": "Bandbreitenlimits sind in der Node-Konfiguration deaktiviert."
                   },
@@ -4237,7 +4790,6 @@
                   "kvmPassthroughEnabledDescription": "KVM-Passthrough für den Server aktivieren (ermöglicht Zugriff auf /dev/kvm im Container).",
                   "allocationsLimit": "Allocations",
                   "databasesLimit": "Datenbanken",
-                  "databaseAgentsLimit": "Agent-Datenbanken",
                   "backupsLimit": "Backups",
                   "schedulesLimit": "Zeitpläne"
                 },
@@ -4264,15 +4816,12 @@
                 "form": {
                   "notesPlaceholder": "Notizen"
                 },
-                "button": {
-                  "reassign": "Neu zuweisen"
-                },
                 "toast": {
                   "updated": "Allocation aktualisiert.",
                   "setPrimary": "Allocation als primär festgelegt.",
                   "unsetPrimary": "Allocation als primär entfernt.",
                   "removed": "Allocation entfernt.",
-                  "added": "{count} Allocations hinzugefügt.",
+                  "added": "{items} hinzugefügt.",
                   "reassigned": "Allocations neu zugewiesen."
                 },
                 "modal": {
@@ -4318,8 +4867,7 @@
                     "title": "Server Mount hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernung des Server Mounts bestätigen",
-                    "content": "Bist du sicher, dass du den Mount **{mount}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernung des Server Mounts bestätigen"
                   }
                 }
               }
@@ -4337,8 +4885,7 @@
                     "title": "Gerät hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Geräts bestätigen",
-                    "content": "Bist du sicher, dass du das Gerät **{device}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernen des Geräts bestätigen"
                   }
                 }
               }
@@ -4382,12 +4929,6 @@
                 "crashOptionOom": "{timestamp} - Exit-Code {exitCode} (Speicher erschöpft)",
                 "noCrashes": "Keine Abstürze aufgezeichnet",
                 "crashesUnavailable": "Absturzverlauf nicht verfügbar",
-                "modal": {
-                  "deleteCrash": {
-                    "title": "Absturz löschen",
-                    "content": "Möchtest du den Absturz vom **{timestamp}** samt Konsolenausgabe wirklich löschen?"
-                  }
-                },
                 "toast": {
                   "crashDeleted": "Absturz gelöscht."
                 }
@@ -4425,7 +4966,8 @@
                       "title": "Server-Transfer bestätigen",
                       "content": "Bist du sicher, dass du **{name}** von **{from}** nach **{to}** übertragen möchtest?",
                       "alert": {
-                        "notAllBackupsSelected": "Du hast nicht alle Backups zum Transfer ausgewählt. Die verbleibenden Backups werden teilweise abgetrennt, wenn der Transfer erfolgreich abgeschlossen wird."
+                        "notAllBackupsSelected": "Du hast nicht alle Backups zum Transfer ausgewählt. Die verbleibenden Backups werden teilweise abgetrennt, wenn der Transfer erfolgreich abgeschlossen wird.",
+                        "backupsNotReadable": "Du hast keine Berechtigung, die Backups dieses Servers anzuzeigen, daher werden keine übertragen. Vorhandene Backups werden teilweise abgetrennt, wenn der Transfer erfolgreich abgeschlossen wird."
                       }
                     }
                   }
@@ -4500,7 +5042,7 @@
                 "titleCreate": "Nest erstellen",
                 "titleUpdate": "Nest aktualisieren",
                 "tooltip": {
-                  "deleteBlocked": "{count} Server verwenden noch Eggs in diesem Nest. Lösche sie oder ändere zuerst ihr Egg (siehe Tab Server des jeweiligen Eggs)."
+                  "deleteBlocked": "Eggs in diesem Nest werden noch von Servern verwendet ({items}). Lösche sie oder ändere zuerst ihr Egg (siehe Tab Server des jeweiligen Eggs)."
                 },
                 "modal": {
                   "delete": {
@@ -4518,8 +5060,7 @@
                 "title": "Eggs",
                 "resourceName": "Egg",
                 "dropzone": {
-                  "title": "Lege einige Dateien hier ab, um sie als Eggs zu importieren",
-                  "subtitle": "Loslassen, um den Import zu starten"
+                  "title": "Lege einige Dateien hier ab, um sie als Eggs zu importieren"
                 },
                 "button": {
                   "updateFromRepository": "Aus Repository aktualisieren",
@@ -4545,19 +5086,17 @@
                   },
                   "updateUrl": {
                     "title": "Egg von URL aktualisieren",
-                    "url": "URL",
                     "urlDescription": "Direkter Link zu einem exportierten Egg im JSON- oder YAML-Format."
                   },
                   "move": {
                     "title": "Egg verschieben"
                   },
-                  "moveBulk": {
+                  "moveEggs": {
                     "title": "Eggs verschieben",
                     "confirm": "{eggs} verschieben"
                   },
-                  "deleteBulk": {
-                    "title": "Löschen des Eggs bestätigen",
-                    "content": "Bist du sicher, dass du `{count}` Eggs löschen möchtest?"
+                  "deleteEggs": {
+                    "title": "Löschen des Eggs bestätigen"
                   }
                 },
                 "tabs": {
@@ -4566,12 +5105,13 @@
                       "titleCreate": "Egg erstellen",
                       "titleUpdate": "Egg aktualisieren",
                       "tooltip": {
-                        "deleteBlocked": "{count} Server verwenden dieses Egg noch. Lösche sie oder ändere zuerst ihr Egg (siehe Tab Server)."
+                        "deleteBlocked": "Dieses Egg wird noch von Servern verwendet ({items}). Lösche sie oder ändere zuerst ihr Egg (siehe Tab Server)."
                       },
                       "card": {
                         "startupConfiguration": "Startkonfiguration",
                         "stopConfiguration": "Stopp-Konfiguration",
-                        "configFiles": "Konfigurationsdateien-Konfiguration"
+                        "configFiles": "Konfigurationsdateien-Konfiguration",
+                        "crashDetection": "Absturzerkennung"
                       },
                       "form": {
                         "eggRepository": "Egg Repository",
@@ -4583,6 +5123,18 @@
                         "stopType": "Stopp-Typ",
                         "stopCommand": "Stopp-Befehl",
                         "stopSignal": "Stopp-Signal",
+                        "disableCrashDetection": "Absturzerkennung deaktivieren",
+                        "disableCrashDetectionDescription": "Server mit diesem Egg werden nach einem Absturz nie automatisch neu gestartet, auch wenn die Absturzerkennung auf der Node aktiviert ist.",
+                        "detectCleanExitAsCrash": "Sauberes Beenden als Absturz werten",
+                        "detectCleanExitAsCrashDescription": "Ob ein Beenden mit einem sauberen Exit-Code, ohne Stopp über das Panel, als Absturz zählt.",
+                        "crashTimeout": "Neustart-Timeout (Sekunden)",
+                        "crashTimeoutDescription": "Ein Server, der innerhalb dieser Zeit erneut abstürzt, wird nicht neu gestartet. Leer lassen, um den Node-Standard zu verwenden.",
+                        "overrideCleanExitCodes": "Saubere Exit-Codes überschreiben",
+                        "overrideCleanExitCodesDescription": "Exit-Codes, die als sauberes Beenden zählen. Wenn deaktiviert, wird der Node-Standard verwendet.",
+                        "cleanExitCodes": "Saubere Exit-Codes",
+                        "cleanExitCodePlaceholder": "Exit-Code",
+                        "cleanExitCodesInvalid": "Exit-Codes müssen ganze Zahlen sein.",
+                        "nodeDefault": "Node-Standard",
                         "parser": "Parser",
                         "createNewFile": "Neue Datei erstellen",
                         "createNewFileDescription": "Wenn aktiviert, wird die Datei erstellt, falls sie nicht existiert. Wenn deaktiviert, muss die Datei bereits existieren, andernfalls schlägt die Ersetzung fehl.",
@@ -4690,8 +5242,7 @@
                           "title": "Egg Mount hinzufügen"
                         },
                         "delete": {
-                          "title": "Entfernen des Egg Mounts bestätigen",
-                          "content": "Bist du sicher, dass du das Mount **{mount}** von **{egg}** entfernen möchtest?"
+                          "title": "Entfernen des Egg Mounts bestätigen"
                         }
                       }
                     }
@@ -4709,8 +5260,7 @@
                           "title": "Gerät hinzufügen"
                         },
                         "delete": {
-                          "title": "Entfernen des Geräts bestätigen",
-                          "content": "Bist du sicher, dass du das Gerät **{device}** von **{egg}** entfernen möchtest?"
+                          "title": "Entfernen des Geräts bestätigen"
                         }
                       }
                     }
@@ -4730,8 +5280,7 @@
           "title": "Egg-Konfigurationen",
           "resourceName": "Egg-Konfiguration",
           "dropzone": {
-            "title": "Lege einige Dateien hier ab, um sie als Egg-Konfigurationen zu importieren",
-            "subtitle": "Loslassen, um den Import zu starten"
+            "title": "Lege einige Dateien hier ab, um sie als Egg-Konfigurationen zu importieren"
           },
           "table": {
             "columns": {
@@ -4756,24 +5305,12 @@
                   "nodesPlaceholder": "Nodes auswählen",
                   "locationsPlaceholder": "Standorte auswählen",
                   "matcher": "Gilt für",
-                  "matcherDescription": "Legt fest, für welche Server diese Konfiguration gilt, anhand von Egg, Nest, Node oder Standort. Gelten mehrere Konfigurationen für einen Server, überschreiben die mit höherer Reihenfolge die mit niedrigerer.",
-                  "matcherType": "Matcher-Typ"
-                },
-                "matcher": {
-                  "allMustMatch": "Alle Matcher müssen zutreffen:",
-                  "anyMustMatch": "Mindestens ein Matcher muss zutreffen:",
-                  "mustNotMatch": "Matcher darf nicht zutreffen:"
-                },
-                "button": {
-                  "addMatcher": "Matcher hinzufügen"
+                  "matcherDescription": "Legt fest, für welche Server diese Konfiguration gilt, anhand von Egg, Nest, Node oder Standort. Gelten mehrere Konfigurationen für einen Server, überschreiben die mit höherer Reihenfolge die mit niedrigerer."
                 },
                 "enum": {
                   "matcherType": {
                     "never": "Nie (Gilt für nichts)",
                     "all": "Alle (Gilt immer)",
-                    "and": "UND (Alle müssen zutreffen)",
-                    "or": "ODER (Mindestens einer muss zutreffen)",
-                    "not": "NICHT (Darf nicht zutreffen)",
                     "eggs": "Eggs",
                     "nests": "Nests",
                     "nodes": "Nodes",
@@ -4841,6 +5378,12 @@
                     "privateNetworkDescription": "Erlaubt Servern, dem privaten Netzwerk beizutreten und sich mit anderen Servern zu verbinden. Beim Deaktivieren werden sie aus dem Netzwerk entfernt, bis es wieder aktiviert wird."
                   }
                 },
+                "backups": {
+                  "title": "Backups",
+                  "form": {
+                    "ignoredFilesDescription": "Dateien und Verzeichnisse, die diesen Mustern entsprechen, werden aus allen Backups des Servers ausgeschlossen. Sie gelten auch für geplante und System-Backups und können von Benutzern nicht wieder eingeschlossen werden."
+                  }
+                },
                 "startup": {
                   "title": "Startup-Konfiguration",
                   "form": {
@@ -4892,9 +5435,15 @@
           "card": {
             "repository": "Repository",
             "path": "Pfad",
-            "installedIn": "Installiert in",
             "dockerImages": "Docker-Images",
             "features": "Features"
+          },
+          "detail": {
+            "installations": "Installationen",
+            "notInstalled": "Noch in keinem Nest installiert.",
+            "upToDate": "Aktuell",
+            "startupCommands": "Startbefehle",
+            "noDescription": "Keine Beschreibung vorhanden."
           },
           "badge": {
             "manual": "Manuell"
@@ -4948,7 +5497,7 @@
                 },
                 "alert": {
                   "credentialsCleared": "Wenn Schema, Host oder Port des Repositorys geändert werden, werden die gespeicherten Zugangsdaten gelöscht. Gib sie unten erneut ein, falls der neue Host sie benötigt.",
-                  "sshHostKeyOriginChanged": "Dieser Hostschlüssel gehört zum vorherigen Host. Rufe die Hostschlüssel des neuen Hosts ab und bestätige einen davon."
+                  "sshHostKeyOriginChanged": "Der gespeicherte Hostschlüssel gehört zum vorherigen Host und wurde entfernt. Rufe die Hostschlüssel des neuen Hosts ab und bestätige einen davon."
                 },
                 "modal": {
                   "delete": {
@@ -4968,9 +5517,7 @@
                 "title": "Egg Repository Eggs",
                 "table": {
                   "columns": {
-                    "path": "Pfad",
-                    "repository": "Repository",
-                    "installedIn": "Installiert in"
+                    "path": "Pfad"
                   }
                 },
                 "toast": {
@@ -4983,13 +5530,11 @@
                     "button": "{eggs} installieren"
                   },
                   "catalog": {
-                    "title": "Egg aus Repository installieren",
                     "searchPlaceholder": "Eggs in allen Repositories durchsuchen...",
                     "selected": "Ausgewählt: **{egg}**",
                     "moreResults": "{shown} von {total} Eggs angezeigt, tippe weiter, um die Auswahl einzugrenzen.",
                     "installingInto": "Das Egg wird in **{nest}** installiert.",
                     "noEggs": "Noch keine Eggs verfügbar. Füge unter Egg-Repositories ein Repository hinzu, es wird automatisch synchronisiert.",
-                    "button": "Installieren",
                     "buttonSelect": "Installieren & auswählen"
                   }
                 },
@@ -5044,12 +5589,6 @@
               "title": "Übersicht",
               "page": {
                 "title": "Datenbank-Host-Übersicht",
-                "status": {
-                  "deploymentEnabled": "Bereitstellung aktiviert",
-                  "deploymentDisabled": "Bereitstellung deaktiviert",
-                  "maintenanceEnabled": "Wartung aktiviert",
-                  "maintenanceDisabled": "Wartung deaktiviert"
-                },
                 "card": {
                   "hostDetails": "Host-Details",
                   "systemInfo": "Systeminformationen",
@@ -5109,8 +5648,7 @@
                   "typePublicPort": "Öffentlicher Port",
                   "backupConfigurationPlaceholder": "Von Node/Standort erben",
                   "memoryDescription": "Der gesamte Arbeitsspeicher, der Datenbank-Instanzen auf diesem Host zur Verfügung steht.",
-                  "diskDescription": "Der gesamte Speicherplatz, der Datenbank-Instanzen auf diesem Host zur Verfügung steht.",
-                  "unlimitedTooltip": "0 setzt kein Limit."
+                  "diskDescription": "Der gesamte Speicherplatz, der Datenbank-Instanzen auf diesem Host zur Verfügung steht."
                 },
                 "alert": {
                   "urlMissingPort": "Kein Port angegeben. Das Panel verbindet sich mit diesem Host über Port {port}. Der Datenbank-Agent lauscht standardmäßig auf Port {agentPort}, füge ihn also zur URL hinzu, außer ein Reverse-Proxy auf Port {port} leitet an den Agent weiter."
@@ -5165,10 +5703,7 @@
             "backups": {
               "title": "Backups",
               "page": {
-                "title": "Backups des Datenbank-Agent-Hosts",
-                "toast": {
-                  "downloadStarted": "Download gestartet."
-                }
+                "title": "Backups des Datenbank-Agent-Hosts"
               }
             },
             "configuration": {
@@ -5198,8 +5733,7 @@
                 },
                 "button": {
                   "save": "Konfiguration speichern",
-                  "reveal": "Konfiguration anzeigen",
-                  "verify": "Verbindung verifizieren"
+                  "reveal": "Konfiguration anzeigen"
                 },
                 "alert": {
                   "couldNotReach": "Der Datenbank-Agent-Host konnte nicht erreicht werden: {error}",
@@ -5212,8 +5746,7 @@
                 },
                 "toast": {
                   "applied": "Konfiguration erfolgreich angewendet.",
-                  "submittedNotApplied": "Konfiguration wurde übermittelt, aber nicht angewendet.",
-                  "invalidYaml": "Ungültiges YAML: {error}"
+                  "submittedNotApplied": "Konfiguration wurde übermittelt, aber nicht angewendet."
                 }
               }
             },
@@ -5221,12 +5754,6 @@
               "title": "Übersicht",
               "page": {
                 "title": "Datenbank-Agent-Host-Übersicht",
-                "status": {
-                  "deploymentEnabled": "Bereitstellung aktiviert",
-                  "deploymentDisabled": "Bereitstellung deaktiviert",
-                  "maintenanceEnabled": "Wartung aktiviert",
-                  "maintenanceDisabled": "Wartung deaktiviert"
-                },
                 "card": {
                   "hostDetails": "Host-Details",
                   "systemInfo": "Systeminformationen",
@@ -5251,7 +5778,6 @@
                   "noAllocations": "Keine Instanzen belegen diese Ressource."
                 },
                 "badge": {
-                  "updateAvailable": "Update verfügbar",
                   "latestVersionUnknown": "Neueste Version unbekannt"
                 }
               }
@@ -5264,9 +5790,10 @@
                   "graphs": "Diagramme"
                 },
                 "label": {
-                  "cpuThreads": "{model} ({threads} Threads)",
+                  "cpuThreads": "{model} ({threads})",
                   "memory": "Arbeitsspeicher",
                   "usedByAgent": "{size} vom Agent verwendet",
+                  "available": "{size} verfügbar",
                   "disk": "Festplatte",
                   "networkIn": "Ein: {in}",
                   "networkOut": "Aus: {out}"
@@ -5275,9 +5802,7 @@
                   "diskIo": "Festplatten-I/O",
                   "diskRead": "Festplatte lesen",
                   "diskWrite": "Festplatte schreiben",
-                  "networkTraffic": "Netzwerkverkehr",
-                  "inbound": "Eingehend",
-                  "outbound": "Ausgehend"
+                  "networkTraffic": "Netzwerkverkehr"
                 },
                 "toast": {
                   "connectionLost": "Die Verbindung zum Datenbank-Agent-Host wurde unterbrochen."
@@ -5292,10 +5817,8 @@
                 "apply": "Auf {hosts} anwenden"
               },
               "toast": {
-                "applied": "Konfiguration auf {hosts} angewendet."
-              },
-              "error": {
-                "invalidYaml": "Ungültiges YAML: {error}"
+                "applied": "Konfiguration auf {hosts} angewendet.",
+                "appliedPartial": "Konfiguration auf {hosts} angewendet. Nicht aktualisiert: {failed}."
               }
             },
             "upgrade": {
@@ -5316,8 +5839,7 @@
           "title": "Datenbank-Agent-Vorlagen",
           "resourceName": "Datenbank-Agent-Vorlage",
           "dropzone": {
-            "title": "Lege einige Dateien hier ab, um sie als Datenbank-Agent-Vorlagen zu importieren",
-            "subtitle": "Loslassen, um den Import zu starten"
+            "title": "Lege einige Dateien hier ab, um sie als Datenbank-Agent-Vorlagen zu importieren"
           },
           "toast": {
             "imported": "Datenbank-Agent-Vorlage importiert.",
@@ -5343,7 +5865,6 @@
                   "imageUid": "Image-UID",
                   "imageGid": "Image-GID",
                   "memoryDescription": "Das Speicherlimit des Datenbank-Containers.",
-                  "memoryTooltip": "0 setzt kein Limit.",
                   "swap": "Swap",
                   "swapDescription": "Die Menge an Swap, die dieser Datenbank zugewiesen wird.",
                   "swapTooltip": "-1 setzt kein Limit.",
@@ -5378,7 +5899,7 @@
                 "modal": {
                   "applyUpdates": {
                     "title": "Template-Updates anwenden",
-                    "content": "Dies überträgt die aktuelle Konfiguration von **{name}** auf die {count} ausgewählten Instanzen. Die Instanzen werden neu gestartet, um die neue Konfiguration anzuwenden. Gesperrte Instanzen und Instanzen auf Hosts im Wartungsmodus werden übersprungen.",
+                    "content": "Dies überträgt die aktuelle Konfiguration von **{name}** auf {items}. Die Instanzen werden neu gestartet, um die neue Konfiguration anzuwenden. Gesperrte Instanzen und Instanzen auf Hosts im Wartungsmodus werden übersprungen.",
                     "contentAll": "Dies überträgt die aktuelle Konfiguration von **{name}** auf jede veraltete Instanz, einschließlich Instanzen, die durch die aktuelle Suche nicht angezeigt werden. Die Instanzen werden neu gestartet, um die neue Konfiguration anzuwenden. Gesperrte Instanzen und Instanzen auf Hosts im Wartungsmodus werden übersprungen."
                   }
                 }
@@ -5390,8 +5911,7 @@
           "title": "OAuth-Anbieter",
           "resourceName": "OAuth-Anbieter",
           "dropzone": {
-            "title": "Lege einige Dateien hier ab, um sie als OAuth-Anbieter zu importieren",
-            "subtitle": "Loslassen, um den Import zu starten"
+            "title": "Lege einige Dateien hier ab, um sie als OAuth-Anbieter zu importieren"
           },
           "table": {
             "columns": {
@@ -5437,6 +5957,8 @@
                   "identifierPathDescription": "Der Pfad, mit dem die eindeutige Benutzerkennung aus der Antwort der Info-URL extrahiert wird (https://serdejsonpath.live).",
                   "emailPath": "E-Mail-Pfad",
                   "emailPathDescription": "Der Pfad, mit dem die E-Mail aus der Antwort der Info-URL extrahiert wird (https://serdejsonpath.live).",
+                  "emailVerifiedPath": "Pfad für E-Mail-Bestätigung",
+                  "emailVerifiedPathDescription": "Der Pfad zum Claim, mit dem der Anbieter bestätigt, dass die E-Mail verifiziert ist (https://serdejsonpath.live). Neue Accounts mit Claim true starten mit bestätigter E-Mail. Andernfalls erhält der Account eine Platzhalter-E-Mail und der Nutzer bestätigt die angegebene Adresse nach der Anmeldung per E-Mail. Leer lassen, wenn der Anbieter keinen solchen Claim liefert.",
                   "usernamePath": "Benutzername-Pfad",
                   "usernamePathDescription": "Der Pfad, mit dem der Benutzername aus der Antwort der Info-URL extrahiert wird (https://serdejsonpath.live).",
                   "nameFirstPath": "Vorname-Pfad",
@@ -5449,6 +5971,8 @@
                   "avatarOverwrite": "Vorhandene Avatare überschreiben",
                   "avatarOverwriteDescription": "Importiert den Avatar bei jedem Login neu und ersetzt dabei einen vom Benutzer selbst gesetzten. Ist dies aus, wird der Avatar nur für Benutzer importiert, die keinen haben.",
                   "loginOnly": "Nur Login erlauben",
+                  "registrationRequireVerifiedEmail": "Bestätigte E-Mail für Registrierung erfordern",
+                  "registrationRequireVerifiedEmailDescription": "Legt keine neuen Accounts an, solange der Claim aus dem Pfad für E-Mail-Bestätigung nicht true ist. Ohne Pfad für E-Mail-Bestätigung ohne Wirkung.",
                   "loginBypassTwoFactor": "2FA beim Login umgehen",
                   "loginBypassTwoFactorDescription": "Erlaubt Benutzern, die sich mit diesem Anbieter anmelden, ihre Panel-2FA zu umgehen.",
                   "linkViewable": "Verknüpfung für Benutzer sichtbar",
@@ -5491,14 +6015,12 @@
                 "enum": {
                   "mappingType": {
                     "role": "Rolle",
-                    "serverSubuser": "Server-Unterbenutzer"
+                    "serverSubuser": "Server-Unterbenutzer",
+                    "teamMember": "Teammitglied"
                   },
                   "matcherType": {
                     "none": "Keiner (Gilt immer)",
                     "never": "Nie (Gilt für nichts)",
-                    "and": "UND (Alle müssen zutreffen)",
-                    "or": "ODER (Mindestens einer muss zutreffen)",
-                    "not": "NICHT (Darf nicht zutreffen)",
                     "scopes": "Gewährte Scopes",
                     "fieldExists": "Feld existiert",
                     "fieldEquals": "Feld ist gleich",
@@ -5512,18 +6034,9 @@
                   "updated": "OAuth-Anbieter-Zuordnung aktualisiert.",
                   "deleted": "OAuth-Anbieter-Zuordnung gelöscht."
                 },
-                "button": {
-                  "addMatcher": "Matcher hinzufügen"
-                },
-                "matcher": {
-                  "allMustMatch": "Alle Matcher müssen zutreffen:",
-                  "anyMustMatch": "Mindestens ein Matcher muss zutreffen:",
-                  "mustNotMatch": "Matcher darf nicht zutreffen:"
-                },
                 "form": {
                   "matcher": "Matcher",
                   "matcherDescription": "Bestimmt, ob diese Zuordnung auf einen Benutzer angewendet wird, der sich mit diesem Anbieter anmeldet.",
-                  "matcherType": "Matcher-Typ",
                   "scopes": "Scopes",
                   "scopesDescription": "OAuth-Scopes, die alle gewährt worden sein müssen, damit dieser Matcher zutrifft.",
                   "source": "Quelle",
@@ -5536,9 +6049,10 @@
                   "startsWith": "Beginnt mit",
                   "endsWith": "Endet mit",
                   "revokeUnmatched": "Bei Nichtübereinstimmung entziehen",
-                  "revokeUnmatchedDescription": "Entfernt die zugewiesene Rolle oder den Server-Unterbenutzer wieder, wenn der Matcher bei einer späteren Anmeldung nicht mehr zutrifft.",
+                  "revokeUnmatchedDescription": "Entfernt die zugewiesene Rolle, den Server-Unterbenutzer oder die Teammitgliedschaft wieder, wenn der Matcher bei einer späteren Anmeldung nicht mehr zutrifft.",
                   "mappingType": "Zuordnungstyp",
                   "role": "Rolle",
+                  "team": "Team",
                   "permissions": "Berechtigungen"
                 },
                 "modal": {
@@ -5584,6 +6098,58 @@
                   }
                 }
               }
+            }
+          }
+        },
+        "adminApiKeys": {
+          "title": "Admin-API-Schlüssel",
+          "button": {
+            "viewActivity": "Aktivität anzeigen"
+          },
+          "alert": {
+            "unrestrictedAdmin": "Dieser API-Schlüssel handelt überall dort, wo das Panel API-Schlüssel normalerweise ablehnt, wie ein **vollständiger, per Sitzung angemeldeter Administrator**. Jeder mit diesem Schlüssel kann Adminrechte vergeben und entziehen, andere Administratoren erstellen, bearbeiten und imitieren, Passwort und E-Mail jedes Kontos ändern, beliebige Identitäten mit beliebigen Konten verknüpfen, ändern, wie OAuth-Anbieter Benutzer identifizieren, und die Einstellungen für E-Mail-Versand, Speicher, Panel-URLs, Zwei-Faktor, Passwort-Login und WebAuthn ändern. Das reicht aus, um dieses Panel vollständig zu übernehmen. Anders als ein persönlicher API-Schlüssel funktioniert er weiter, wenn der Administrator, der ihn erstellt hat, seine Adminrechte verliert oder gelöscht wird. Die für ihn gewählten Berechtigungen gelten weiterhin, gewähre also nur die nötigen, und aktiviere dies nur für Automatisierungen, die du vollständig kontrollierst."
+          },
+          "table": {
+            "columns": {
+              "permissions": "Server- / Admin-Berechtigungen",
+              "creator": "Ersteller"
+            }
+          },
+          "toast": {
+            "enabled": "Admin-API-Schlüssel aktiviert.",
+            "disabled": "Admin-API-Schlüssel deaktiviert."
+          },
+          "modal": {
+            "createAdminApiKey": {
+              "title": "Admin-API-Schlüssel erstellen",
+              "toast": {
+                "created": "Admin-API-Schlüssel erstellt."
+              }
+            },
+            "updateAdminApiKey": {
+              "title": "Admin-API-Schlüssel aktualisieren",
+              "toast": {
+                "updated": "Admin-API-Schlüssel aktualisiert."
+              }
+            },
+            "recreateAdminApiKey": {
+              "title": "Admin-API-Schlüssel neu erstellen",
+              "content": "Das Neuerstellen eines Admin-API-Schlüssels generiert einen neuen Schlüssel und macht den alten ungültig. Bist du sicher, dass du den Admin-API-Schlüssel **{name}** neu erstellen möchtest?",
+              "toast": {
+                "recreated": "Admin-API-Schlüssel neu erstellt."
+              }
+            },
+            "deleteAdminApiKey": {
+              "title": "Löschen des Admin-API-Schlüssels bestätigen",
+              "toast": {
+                "deleted": "Admin-API-Schlüssel gelöscht."
+              }
+            },
+            "adminApiKeyToken": {
+              "titleCreated": "Admin-API-Schlüssel erstellt",
+              "titleRecreated": "Admin-API-Schlüssel neu erstellt",
+              "descriptionCreated": "Der neue Admin-API-Schlüssel wurde erstellt. Kopiere ihn jetzt, da er nicht erneut angezeigt wird.",
+              "descriptionRecreated": "Der Admin-API-Schlüssel wurde neu erstellt. Kopiere den neuen Schlüssel jetzt, da er nicht erneut angezeigt wird."
             }
           }
         },
@@ -5645,6 +6211,7 @@
                     "repository": "Repository",
                     "retryLockSeconds": "Sperr-Wiederholungssekunden",
                     "environmentVariables": "Umgebungsvariablen",
+                    "environmentVariablesMissing": "Gib diese Werte erneut ein, gespeicherte Werte werden für ein anderes Repository nicht übernommen: {keys}",
                     "cronSchedule": "Cron-Zeitplan",
                     "cronScheduleDescription": "Format: Sekunde Minute Stunde Tag Monat Wochentag.",
                     "nodes": "Nodes",
@@ -5668,7 +6235,11 @@
                     "tokenSecret": "Token-Geheimnis",
                     "fingerprint": "TLS-Zertifikat-Fingerabdruck",
                     "fingerprintDescription": "Bindet die Verbindung an dieses Zertifikat. Leer lassen, um das Zertifikat stattdessen gegen den System-Zertifikatsspeicher zu prüfen.",
-                    "backupIdPrefix": "Backup-ID-Präfix"
+                    "backupIdPrefix": "Backup-ID-Präfix",
+                    "encryptionKey": "Verschlüsselungsschlüssel",
+                    "encryptionKeyDescription": "Proxmox Backup Server-Schlüsseldatei (JSON). Backups werden vor dem Upload auf dem Node verschlüsselt. Bewahre eine Kopie sicher auf, verschlüsselte Backups können ohne sie nicht wiederhergestellt werden.",
+                    "encryptionPassword": "Passwort des Verschlüsselungsschlüssels",
+                    "encryptionPasswordDescription": "Nur nötig, wenn die Schlüsseldatei passwortgeschützt ist."
                   }
                 },
                 "kopia": {
@@ -5706,16 +6277,21 @@
                   "successful": "Erfolgreiche Backups {period}",
                   "failed": "Fehlgeschlagene Backups {period}",
                   "deleted": "Gelöschte Backups {period}"
+                },
+                "metric": {
+                  "total": "Gesamt",
+                  "successful": "Erfolgreich",
+                  "failed": "Fehlgeschlagen",
+                  "deleted": "Gelöscht",
+                  "successfulSize": "Größe erfolgreicher Backups",
+                  "deletedSize": "Größe gelöschter Backups"
                 }
               }
             },
             "backups": {
               "title": "Backups",
               "page": {
-                "title": "Backup-Konfiguration Backups",
-                "toast": {
-                  "downloadStarted": "Download gestartet."
-                }
+                "title": "Backup-Konfiguration Backups"
               }
             },
             "locations": {
@@ -5797,10 +6373,7 @@
             "backups": {
               "title": "Backups",
               "page": {
-                "title": "Backups der System-Backup-Richtlinie",
-                "toast": {
-                  "downloadStarted": "Download gestartet."
-                }
+                "title": "Backups der System-Backup-Richtlinie"
               }
             },
             "runs": {
@@ -5855,8 +6428,7 @@
                     "title": "Standort hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Standorts bestätigen",
-                    "content": "Bist du sicher, dass du **{name}** aus **{policy}** entfernen möchtest?"
+                    "title": "Entfernen des Standorts bestätigen"
                   }
                 }
               }
@@ -5874,8 +6446,7 @@
                     "title": "Node hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Nodes bestätigen",
-                    "content": "Bist du sicher, dass du **{name}** aus **{policy}** entfernen möchtest?"
+                    "title": "Entfernen des Nodes bestätigen"
                   }
                 }
               }
@@ -5893,8 +6464,7 @@
                     "title": "Datenbank-Agent-Host hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Datenbank-Agent-Hosts bestätigen",
-                    "content": "Bist du sicher, dass du **{name}** aus **{policy}** entfernen möchtest?"
+                    "title": "Entfernen des Datenbank-Agent-Hosts bestätigen"
                   }
                 }
               }
@@ -5912,8 +6482,7 @@
                     "title": "Server hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Servers bestätigen",
-                    "content": "Bist du sicher, dass du **{name}** aus **{policy}** entfernen möchtest?"
+                    "title": "Entfernen des Servers bestätigen"
                   }
                 }
               }
@@ -5949,14 +6518,10 @@
                 },
                 "modal": {
                   "add": {
-                    "title": "Mount Egg hinzufügen",
-                    "form": {
-                      "egg": "Egg"
-                    }
+                    "title": "Mount Egg hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Mount Eggs bestätigen",
-                    "content": "Bist du sicher, dass du den Mount **{mount}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernen des Mount Eggs bestätigen"
                   }
                 }
               }
@@ -5974,8 +6539,7 @@
                     "title": "Mount Node hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Mount Nodes bestätigen",
-                    "content": "Bist du sicher, dass du den Mount **{mount}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernen des Mount Nodes bestätigen"
                   }
                 }
               }
@@ -6019,14 +6583,10 @@
                 },
                 "modal": {
                   "add": {
-                    "title": "Egg hinzufügen",
-                    "form": {
-                      "egg": "Egg"
-                    }
+                    "title": "Egg hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Geräte-Eggs bestätigen",
-                    "content": "Bist du sicher, dass du das Gerät **{device}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernen des Geräte-Eggs bestätigen"
                   }
                 },
                 "tooltip": {
@@ -6047,8 +6607,7 @@
                     "title": "Node hinzufügen"
                   },
                   "remove": {
-                    "title": "Entfernen des Geräte-Nodes bestätigen",
-                    "content": "Bist du sicher, dass du das Gerät **{device}** von **{name}** entfernen möchtest?"
+                    "title": "Entfernen des Geräte-Nodes bestätigen"
                   }
                 },
                 "tooltip": {
@@ -6103,8 +6662,93 @@
             }
           }
         },
+        "teams": {
+          "title": "Teams",
+          "resourceName": "Team",
+          "lookup": {
+            "button": "Nachschlagen",
+            "mode": {
+              "server": "Server"
+            },
+            "result": {
+              "title": "Team gefunden",
+              "name": "Name",
+              "owner": "Besitzer",
+              "viewTeam": "Team anzeigen"
+            },
+            "notFound": "Dieser Server gehört zu keinem Team."
+          },
+          "tabs": {
+            "general": {
+              "page": {
+                "titleCreate": "Team erstellen",
+                "titleUpdate": "Team aktualisieren",
+                "form": {
+                  "owner": "Besitzer"
+                },
+                "modal": {
+                  "delete": {
+                    "title": "Löschen des Teams bestätigen",
+                    "alert": {
+                      "forceWarning": "Das erzwungene Löschen entfernt das Team zusammen mit seinen Mitgliedern und Presets. Jedes Mitglied verliert sofort den Zugriff auf die Server des Teams."
+                    }
+                  }
+                }
+              }
+            },
+            "presets": {
+              "title": "Presets",
+              "page": {
+                "title": "Team Presets"
+              }
+            },
+            "members": {
+              "title": "Mitglieder",
+              "page": {
+                "title": "Team Mitglieder",
+                "toast": {
+                  "created": "Teammitglied hinzugefügt."
+                },
+                "form": {
+                  "user": "Benutzer"
+                },
+                "modal": {
+                  "create": {
+                    "title": "Teammitglied hinzufügen"
+                  }
+                }
+              }
+            },
+            "servers": {
+              "title": "Server",
+              "page": {
+                "title": "Team Server",
+                "toast": {
+                  "attached": "Server zum Team hinzugefügt."
+                },
+                "modal": {
+                  "attach": {
+                    "title": "Team Server hinzufügen",
+                    "form": {
+                      "serverDescription": "Jedes Mitglied des Teams erhält über sein Preset Zugriff auf diesen Server. Ein Server, der zu einem anderen Team gehört, wird aus diesem herausgelöst."
+                    }
+                  }
+                }
+              }
+            },
+            "activity": {
+              "title": "Aktivität",
+              "page": {
+                "title": "Team Aktivität"
+              }
+            }
+          }
+        },
         "activity": {
-          "title": "Aktivität"
+          "title": "Aktivität",
+          "button": {
+            "clearAdminApiKeyFilter": "Admin-API-Schlüssel-Filter löschen"
+          }
         }
       },
       "server": {
@@ -6127,9 +6771,14 @@
           },
           "toast": {
             "installCancelled": "Server-Installation abgebrochen.",
-            "transferCancelled": "Server-Transfer abgebrochen."
+            "transferCancelled": "Server-Transfer abgebrochen.",
+            "restoreCancelled": "Backup-Wiederherstellung abgebrochen."
           },
           "modal": {
+            "abortBackupRestore": {
+              "title": "Backup-Wiederherstellung abbrechen",
+              "content": "Ein Abbruch stoppt die Wiederherstellung an der aktuellen Stelle, die Serverdateien bleiben **teilweise wiederhergestellt**. Der Server bleibt gesperrt, bis du die fehlgeschlagene Wiederherstellung bestätigst."
+            },
             "sshDetails": {
               "title": "SSH-Details",
               "form": {
@@ -6175,8 +6824,7 @@
             "popout": "Konsole in separatem Fenster öffnen"
           },
           "popout": {
-            "windowTitle": "Konsole",
-            "returnHint": "Diese Konsole läuft in einem eigenen Fenster. Du kannst es jederzeit schließen."
+            "windowTitle": "Konsole"
           },
           "drawer": {
             "commandHistory": {
@@ -6216,10 +6864,10 @@
           "details": {
             "address": "Adresse",
             "port": "Port",
-            "networkIn": "Netzwerk (Eingehend)",
-            "networkOut": "Netzwerk (Ausgehend)",
             "networkDetails": "{total} gesamt · {packets} Pakete/s",
-            "normalizeCpuLoad": "Normalisiere CPU-Last (skaliert auf max. 100%)"
+            "diskDetails": "{total} gesamt · {ops} IOPS",
+            "normalizeCpuLoad": "Normalisiere CPU-Last (skaliert auf max. 100%)",
+            "offline": "Starte den Server, um die aktuelle Auslastung zu sehen."
           },
           "power": {
             "modal": {
@@ -6228,10 +6876,6 @@
                 "content": "Das gewaltsame Stoppen eines Servers kann zu Datenverlust führen."
               }
             }
-          },
-          "stats": {
-            "offline": "Server ist offline",
-            "connecting": "Verbindung wird hergestellt..."
           },
           "history": {
             "title": "Ressourcenverlauf",
@@ -6261,7 +6905,14 @@
               "limit": "Limit"
             },
             "summary": {
-              "peak": "Spitze {value}"
+              "running": "Gelaufen",
+              "latest": "Zuletzt",
+              "total": "Gesamt",
+              "networkTraffic": "Netzwerkverkehr",
+              "received": "Empfangen",
+              "sent": "Gesendet",
+              "read": "Gelesen",
+              "written": "Geschrieben"
             },
             "unavailable": {
               "title": "Ressourcenverlauf nicht verfügbar",
@@ -6297,12 +6948,6 @@
               "title": "Absturzverlauf nicht verfügbar",
               "description": "Die Node, auf der dieser Server läuft, speichert keinen Absturzverlauf, entweder weil er deaktiviert ist oder weil die Node aktualisiert werden muss."
             },
-            "modal": {
-              "delete": {
-                "title": "Absturz löschen",
-                "content": "Möchtest du den Absturz vom **{timestamp}** samt Konsolenausgabe wirklich löschen?"
-              }
-            },
             "toast": {
               "deleted": "Absturz gelöscht."
             }
@@ -6316,10 +6961,26 @@
             "description": "In diesem Verzeichnis ist noch nichts. Lade Dateien hoch oder erstelle neue, um es zu füllen.",
             "descriptionReadOnly": "In diesem Verzeichnis ist noch nichts."
           },
+          "missing": {
+            "title": "Verzeichnis nicht gefunden",
+            "description": "`{directory}` existiert nicht. Es wurde möglicherweise verschoben, umbenannt oder gelöscht."
+          },
+          "backupUnavailable": {
+            "title": "Auf das Backup kann nicht zugegriffen werden",
+            "description": "Die Dateien in diesem Backup können nicht geöffnet werden. Das Archiv fehlt möglicherweise oder ist beschädigt, oder der Speicher, auf dem es liegt, ist gerade nicht erreichbar."
+          },
+          "trashEntryUnavailable": {
+            "title": "Auf das Element im Papierkorb kann nicht zugegriffen werden",
+            "description": "Dieses Element ist nicht mehr im Papierkorb. Es wurde möglicherweise wiederhergestellt, endgültig gelöscht oder ist abgelaufen."
+          },
           "title": "Dateien",
           "editorNotFound": {
             "title": "Nicht gefunden",
             "content": "Editor nicht gefunden."
+          },
+          "fileNotSpecified": {
+            "title": "Nicht gefunden",
+            "content": "Dieser Link verweist nicht auf eine gültige Datei."
           },
           "sqlite": {
             "serverRunning": "Der Server ist nicht offline und hält diese Datenbank möglicherweise geöffnet. Änderungen können mit \"database is locked\" fehlschlagen oder vom Server überschrieben werden. Stoppe ihn, bevor du schreibst."
@@ -6327,6 +6988,13 @@
           "view": {
             "list": "Liste",
             "tree": "Baum"
+          },
+          "markdown": {
+            "edit": "Bearbeiten",
+            "split": "Geteilt",
+            "preview": "Vorschau",
+            "image": "Bild",
+            "loadImages": "Externe Bilder laden"
           },
           "searchPreview": {
             "expand": "Inhaltsvorschau für {file} ausklappen",
@@ -6349,25 +7017,27 @@
             "searchPlaceholder": "Dateien suchen...",
             "noSearchResults": "Keine passenden Dateien",
             "upload": "Hochladen",
-            "uploadFromComputer": "Vom Computer hochladen",
-            "uploadFromUrl": "Von URL hochladen",
             "selectItem": "{name} auswählen",
             "deselectItem": "{name} abwählen",
             "selectFileToOpen": "Wähle eine Datei im Baum aus, um sie zu öffnen.",
             "noEditorAvailable": "Für diesen Dateityp ist kein Editor verfügbar.",
             "editorTabsLabel": "Geöffnete Dateien",
             "closeEditorTab": "{name} schließen",
-            "closeOtherTabs": "Andere schließen",
-            "closeTabsToRight": "Rechts davon schließen",
-            "closeSavedTabs": "Gespeicherte schließen",
-            "closeAllTabs": "Alle schließen",
-            "revealInTree": "Im Dateibaum anzeigen",
             "revealNotFound": "{path} konnte im Dateibaum nicht gefunden werden.",
             "unsavedTab": "{name} hat ungespeicherte Änderungen",
             "resizeEditorPanes": "Größe der Editorbereiche ändern",
             "resizeFileTree": "Größe des Dateibaums ändern",
             "selectPane": "Editorbereich auswählen",
-            "editorPane": "Editorbereich {number}"
+            "editorPane": "Editorbereich {number}",
+            "button": {
+              "uploadFromComputer": "Vom Computer hochladen",
+              "uploadFromUrl": "Von URL hochladen",
+              "closeOtherTabs": "Andere schließen",
+              "closeTabsToRight": "Rechts davon schließen",
+              "closeSavedTabs": "Gespeicherte schließen",
+              "closeAllTabs": "Alle schließen",
+              "revealInTree": "Im Dateibaum anzeigen"
+            }
           },
           "titleEditorViewing": "Betrachte {file}",
           "titleEditorPlaying": "Spiele {file} ab",
@@ -6401,6 +7071,7 @@
             "fingerprint": "Fingerabdruck",
             "permissions": "Berechtigungen",
             "extract": "Entpacken",
+            "applyPatch": "Patch anwenden",
             "archive": "Archivieren",
             "more": "Mehr",
             "moveToTrash": "In den Papierkorb verschieben",
@@ -6409,6 +7080,9 @@
             "emptyTrash": "Papierkorb leeren",
             "backToFiles": "Zurück zu den Dateien",
             "backToTrash": "Zurück zum Papierkorb",
+            "backToBackups": "Zurück zu den Backups",
+            "parentDirectory": "Übergeordnetes Verzeichnis",
+            "goToRoot": "Zum Stammverzeichnis",
             "restoreTo": "Wiederherstellen nach...",
             "remoteCopy": "Remote-Kopie",
             "search": "Suchen",
@@ -6465,6 +7139,11 @@
             "copyHere": "Kopiere {files} hierhin",
             "moveHere": "Verschiebe {files} hierhin"
           },
+          "breadcrumb": {
+            "home": "home",
+            "container": "container",
+            "trash": "papierkorb"
+          },
           "searchBanner": {
             "resultsTitle": "Suchergebnisse ({files} gefunden)",
             "emptyTitle": "Keine Dateien gefunden",
@@ -6502,7 +7181,6 @@
           },
           "dropzone": {
             "title": "Dateien hier ablegen, um sie hochzuladen",
-            "subtitle": "Loslassen, um den Upload zu starten",
             "readOnly": "Dieses Verzeichnis ist schreibgeschützt",
             "noPermission": "Du hast keine Berechtigung, Dateien hochzuladen",
             "blockedSubtitle": "Abgelegte Dateien werden nicht hochgeladen"
@@ -6533,7 +7211,6 @@
             "filesMoved": "{files} verschoben.",
             "moveUndone": "Verschieben von {files} rückgängig gemacht.",
             "moveCouldNotBeUndone": "Verschieben konnte nicht rückgängig gemacht werden.",
-            "downloadStarted": "Download gestartet.",
             "filesDeleted": "Dateien wurden gelöscht.",
             "filesTrashed": "{files} in den Papierkorb verschoben.",
             "filesTrashedPartiallyDeleted": "{files} in den Papierkorb verschoben, {deleted} endgültig gelöscht.",
@@ -6541,6 +7218,7 @@
             "trashCouldNotBeUndone": "Dateien konnten nicht aus dem Papierkorb wiederhergestellt werden.",
             "archiveCreationStarted": "Archiverstellung hat begonnen.",
             "decompressionStarted": "Das Entpacken des Archivs hat begonnen.",
+            "filesPatched": "{files} gepatcht.",
             "fileCopyingStarted": "Dateikopiervorgang hat begonnen.",
             "duplicating": "Datei wird dupliziert...",
             "fileCopyingStartedMany": "Dateikopiervorgang auf {servers} hat begonnen.",
@@ -6562,6 +7240,7 @@
             "permissionsCouldNotBeRestored": "Berechtigungen konnten nicht wiederhergestellt werden.",
             "fileSaved": "Datei wurde gespeichert.",
             "collabSaveTimeout": "Die Datei konnte nicht gespeichert werden, der Daemon hat nicht rechtzeitig geantwortet.",
+            "collabSaveLost": "Die Datei konnte nicht gespeichert werden, weil die Bearbeitungssitzung neu aufgebaut wurde. Deine Version wurde als Entwurf behalten.",
             "fileTooLargeToOpen": "Diese Datei überschreitet das Limit des Dateimanagers von {limit}. Lade sie herunter, um sie lokal anzusehen."
           },
           "tooltip": {
@@ -6593,10 +7272,6 @@
                 "restore": "Diese Revision im Editor wiederherstellen",
                 "viewDiff": "Unterschiede zur aktuellen Datei anzeigen",
                 "compareToPrevious": "Mit vorheriger Revision vergleichen"
-              },
-              "diff": {
-                "original": "Revision",
-                "current": "Aktuell"
               }
             }
           },
@@ -6633,7 +7308,7 @@
               "restoreTo": {
                 "title": "In Verzeichnis wiederherstellen",
                 "destination": "Zielverzeichnis",
-                "restoredAs": "Diese Datei wird wiederhergestellt als "
+                "restoredAs": "Diese Datei wird als {path} wiederhergestellt"
               },
               "restoreConflict": {
                 "title": "Wiederherstellungskonflikte auflösen",
@@ -6661,6 +7336,10 @@
             "collabConflictDiff": {
               "title": "Datei auf Festplatte geändert"
             },
+            "restoreRevision": {
+              "title": "Revision wiederherstellen",
+              "content": "Dies öffnet die ältere Revision im Editor. Ungespeicherte Änderungen, die du an der aktuellen Version vorgenommen hast, werden verworfen."
+            },
             "revertToDisk": {
               "title": "Festplattenversion laden",
               "content": "Dies ersetzt den Editor-Inhalt durch die aktuell auf der Festplatte gespeicherte Datei. Ungespeicherte Änderungen gehen verloren.",
@@ -6673,28 +7352,40 @@
             },
             "extractFile": {
               "title": "Archiv entpacken",
-              "extractedTo": "Der Inhalt von {file} wird entpackt nach "
+              "extractedTo": "Der Inhalt von {file} wird nach {path} entpackt"
+            },
+            "patchFile": {
+              "title": "Patch anwenden",
+              "form": {
+                "format": "Format",
+                "directory": "Verzeichnis",
+                "strip": "Pfadkomponenten entfernen",
+                "stripDescription": "Führende Pfadkomponenten, die aus den Pfaden im Patch entfernt werden, wie bei patch -p.",
+                "file": "Zu patchende Datei",
+                "fileDescription": "Relativ zum Verzeichnis, in dem der Patch angewendet wird."
+              },
+              "appliedIn": "{file} wird auf {path} angewendet"
             },
             "createArchive": {
               "title": "Archiv erstellen",
               "form": {
                 "format": "Format"
               },
-              "createdAs": "Dieses Archiv wird erstellt als "
+              "createdAs": "Dieses Archiv wird als {path} erstellt"
             },
             "createDirectory": {
               "title": "Verzeichnis erstellen",
-              "createdAs": "Dieses Verzeichnis wird erstellt als "
+              "createdAs": "Dieses Verzeichnis wird als {path} erstellt"
             },
             "createSymlink": {
               "title": "Symlink erstellen",
               "targetDescription": "Relativ zu dem Verzeichnis, in dem der Symlink erstellt wird, oder zum Server-Stammverzeichnis, wenn er mit / beginnt.",
-              "createdAs": "Dieser Symlink wird erstellt als ",
-              "pointsTo": "Er wird zeigen auf "
+              "createdAs": "Dieser Symlink wird als {path} erstellt",
+              "pointsTo": "Er zeigt auf {path}"
             },
             "copyFile": {
               "title": "Datei kopieren",
-              "createdAs": "Diese Datei wird erstellt als ",
+              "createdAs": "Diese Datei wird als {path} erstellt",
               "conflict": "Eine Datei mit diesem Namen existiert bereits am Zielort."
             },
             "copyConflict": {
@@ -6716,7 +7407,7 @@
               "browsingOn": "Durchsuche {server}, der gewählte Pfad wird auf jedem Zielserver verwendet.",
               "noCreatePermission": "Du hast keine Berechtigung, Dateien auf {servers} zu erstellen.",
               "unavailableServers": "{servers} können derzeit keine Dateien empfangen, da sie gesperrt sind, installiert werden, ein Backup wiederherstellen oder übertragen werden. Entferne sie, um fortzufahren.",
-              "createdAs": "Diese Dateien werden auf {servers} erstellt unter "
+              "createdAs": "Diese Dateien werden auf {servers} unter {path} erstellt"
             },
             "fileFingerprints": {
               "title": "Datei-Fingerabdruck",
@@ -6828,7 +7519,7 @@
               "title": "Größte Verzeichnisse",
               "empty": "Keine Verzeichnisse gefunden.",
               "files": "Dateien in diesem Ordner",
-              "smallerFolders": "{count} kleinere Ordner",
+              "smallerFolders": "{items} (kleiner)",
               "inaccessible": "Nicht zugänglich",
               "openFolder": "Ordner öffnen",
               "noSubdirectories": "Dieser Ordner belegt {size} und hat keine eigenen großen Unterverzeichnisse."
@@ -6858,7 +7549,7 @@
                 "fileUrl": "Datei-URL",
                 "query": "Abfragen"
               },
-              "createdAs": "Diese Datei wird erstellt als ",
+              "createdAs": "Diese Datei wird als {path} erstellt",
               "pull": "Herunterladen",
               "insufficientDisk": "Diese Datei ist {size} groß, aber nur {free} Speicherplatz ist frei. Der Pull kann unterwegs fehlschlagen."
             },
@@ -6876,7 +7567,6 @@
         },
         "databases": {
           "title": "Datenbanken",
-          "subtitle": "{current} von maximal {max} Datenbanken erstellt.",
           "empty": {
             "title": "Keine Datenbanken",
             "description": "Dieser Server hat keine Datenbank, in der er Daten ablegen kann. Erstelle eine, um Adresse, Benutzer und Passwort für die Verbindung zu erhalten.",
@@ -6884,7 +7574,6 @@
             "descriptionUnavailable": "Dieser Server hat keine Datenbank, in der er Daten ablegen kann. Ihm wurde kein Datenbank-Host zur Verfügung gestellt, daher kann noch keine erstellt werden."
           },
           "tooltip": {
-            "limitReached": "Dieser Server ist auf {max} Datenbanken limitiert.",
             "locked": "Diese Datenbank ist gesperrt. Entsperre sie zuerst."
           },
           "table": {
@@ -7010,6 +7699,7 @@
             },
             "filter": {
               "add": "Filter",
+              "remove": "Filter {filter} entfernen",
               "column": "Spalte",
               "operator": "Operator",
               "value": "Wert",
@@ -7069,7 +7759,6 @@
           },
           "instance": {
             "title": "Verwaltete Datenbanken",
-            "updateAvailable": "Update verfügbar",
             "empty": {
               "title": "Keine verwalteten Datenbanken",
               "description": "Dieser Server betreibt keine eigene Datenbank. Erstelle eine verwaltete Datenbank, um eine mit eigenen Ressourcen, Benutzern und Backups zu erhalten.",
@@ -7081,7 +7770,6 @@
               "createFirstInstance": "Verwaltete Datenbank erstellen"
             },
             "tooltip": {
-              "limitReached": "Dieser Server ist auf {max} verwaltete Datenbanken limitiert.",
               "locked": "Diese verwaltete Datenbank ist gesperrt. Entsperre sie zuerst unter Bearbeiten.",
               "offline": "Die verwaltete Datenbank muss laufen."
             },
@@ -7093,18 +7781,15 @@
                 "logs": "Logs"
               },
               "stats": {
-                "connecting": "Verbindung wird hergestellt...",
                 "offline": "Instanz ist offline"
               },
               "connectionLost": "Verbindung zur Datenbankinstanz verloren."
             },
             "databases": {
               "title": "Datenbanken",
-              "subtitle": "{current} von {max} maximalen Datenbanken erstellt.",
               "tooltip": {
                 "offline": "Die Instanz muss laufen, um Datenbanken zu erstellen.",
-                "noUser": "Dieser Datenbank ist noch kein Benutzer zugeordnet. Erstelle einen Benutzer, um darauf zuzugreifen.",
-                "limitReached": "Diese Instanz ist auf {max} Datenbanken limitiert."
+                "noUser": "Dieser Datenbank ist noch kein Benutzer zugeordnet. Erstelle einen Benutzer, um darauf zuzugreifen."
               },
               "button": {
                 "remoteImport": "Von Remote importieren"
@@ -7119,8 +7804,7 @@
                   }
                 },
                 "deleteDatabase": {
-                  "title": "Datenbanklöschung bestätigen",
-                  "content": "Möchtest du die Datenbank für den Benutzer **{username}** wirklich löschen? Dadurch werden die Datenbank und alle darin enthaltenen Daten dauerhaft gelöscht."
+                  "title": "Datenbanklöschung bestätigen"
                 },
                 "exportDatabase": {
                   "title": "Datenbank exportieren",
@@ -7151,11 +7835,6 @@
                   "content": "Beim Neuerstellen einer Datenbank werden alle Daten in der Datenbank **{name}** dauerhaft gelöscht und eine neue, leere Datenbank mit demselben Namen und Benutzerzugriff erstellt."
                 }
               },
-              "table": {
-                "columns": {
-                  "database": "Datenbank"
-                }
-              },
               "toast": {
                 "created": "Datenbank erstellt.",
                 "deleted": "Datenbank gelöscht.",
@@ -7167,13 +7846,11 @@
             },
             "users": {
               "title": "Benutzer",
-              "subtitle": "{current} von {max} maximalen Benutzern erstellt.",
               "button": {
                 "permissions": "Berechtigungen"
               },
               "tooltip": {
-                "offline": "Die Instanz muss laufen, um Benutzer zu erstellen.",
-                "limitReached": "Diese Instanz ist auf {max} Benutzer limitiert."
+                "offline": "Die Instanz muss laufen, um Benutzer zu erstellen."
               },
               "enum": {
                 "permission": {
@@ -7185,11 +7862,6 @@
               "form": {
                 "databases": "Datenbankzugriff",
                 "noDatabases": "Diese Instanz hat noch keine Datenbanken."
-              },
-              "table": {
-                "columns": {
-                  "databases": "Datenbanken"
-                }
               },
               "modal": {
                 "createUser": {
@@ -7216,7 +7888,8 @@
                 "start": "Verwaltete Datenbank wird gestartet.",
                 "stop": "Verwaltete Datenbank wird gestoppt.",
                 "restart": "Verwaltete Datenbank wird neu gestartet.",
-                "kill": "Verwaltete Datenbank wurde beendet."
+                "kill": "Verwaltete Datenbank wurde beendet.",
+                "startFailed": "Verwaltete Datenbank wurde nicht gestartet."
               },
               "modal": {
                 "forceKillBulk": {
@@ -7241,6 +7914,7 @@
             "toast": {
               "operationCancelled": "Vorgang abgebrochen",
               "allOperationsCancelled": "Alle Vorgänge wurden abgebrochen.",
+              "operationsCancelFailed": "Abbruch bei {failed} von {total} Vorgängen fehlgeschlagen: {error}",
               "operations": {
                 "remoteImport": {
                   "completed": "`{database}` in {time} von `{source}` importiert.",
@@ -7251,7 +7925,7 @@
             },
             "backups": {
               "title": "Backups",
-              "subtitle": "{current} von maximal {max} Backups auf diesem Server erstellt, geteilt mit Server-Backups.",
+              "subtitle": "{current} von {max} auf diesem Server erstellt, geteilt mit Server-Backups.",
               "badge": {
                 "restoring": "Backup wird wiederhergestellt"
               },
@@ -7259,7 +7933,7 @@
                 "restoring": "In diese verwaltete Datenbank wird gerade ein Backup wiederhergestellt. Bitte warten..."
               },
               "tooltip": {
-                "limitReached": "Dieser Server ist auf {max} Backups limitiert, geteilt zwischen Server- und Datenbank-Backups.",
+                "limitReached": "Dieser Server ist auf {items} limitiert, geteilt zwischen Server- und Datenbank-Backups.",
                 "offline": "Die verwaltete Datenbank muss laufen, um ein Backup zu erstellen.",
                 "restoring": "In diese verwaltete Datenbank wird gerade ein Backup wiederhergestellt."
               },
@@ -7397,18 +8071,13 @@
         },
         "schedules": {
           "title": "Zeitpläne",
-          "subtitle": "{current} von maximal {max} Zeitplänen erstellt.",
           "dropzone": {
-            "title": "Dateien hier ablegen, um sie als Zeitpläne zu importieren",
-            "subtitle": "Loslassen, um den Import zu starten"
+            "title": "Dateien hier ablegen, um sie als Zeitpläne zu importieren"
           },
           "empty": {
             "title": "Keine Zeitpläne",
             "description": "Auf diesem Server läuft nichts automatisch. Füge einen Zeitplan hinzu, um Befehle, Backups und mehr zeitgesteuert oder als Reaktion auf ein Ereignis auszuführen.",
             "descriptionReadOnly": "Auf diesem Server läuft nichts automatisch."
-          },
-          "tooltip": {
-            "limitReached": "Dieser Server ist auf {max} Zeitpläne limitiert."
           },
           "table": {
             "columns": {
@@ -7489,12 +8158,10 @@
               "truncatedWarning": "Einige anstehende Ausführungen wurden weggelassen, damit der Kalender reaktionsfähig bleibt."
             },
             "deleteSchedules": {
-              "title": "Löschen der Zeitpläne bestätigen",
-              "content": "Bist du sicher, dass du **{schedules}** von diesem Server löschen möchtest?"
+              "title": "Löschen der Zeitpläne bestätigen"
             },
             "deleteSchedule": {
-              "title": "Löschen des Zeitplans bestätigen",
-              "content": "Bist du sicher, dass du {name} von diesem Server löschen möchtest?"
+              "title": "Löschen des Zeitplans bestätigen"
             },
             "createStep": {
               "title": "Zeitplan-Schritt erstellen"
@@ -7708,9 +8375,6 @@
             }
           },
           "steps": {
-            "tooltip": {
-              "limitReached": "Dieser Zeitplan ist auf {max} Schritte limitiert."
-            },
             "empty": {
               "descriptionReadOnly": "Dieser Zeitplan tut nichts, wenn er ausgeführt wird.",
               "title": "Keine Schritte konfiguriert",
@@ -7731,6 +8395,13 @@
               "files": "Dateien",
               "startup": "Starteinstellungen",
               "advanced": "Erweiterte Logik"
+            },
+            "renderer": {
+              "detail": {
+                "root": "Root: {root}",
+                "file": "Datei: {file}",
+                "files": "Dateien: {files}"
+              }
             },
             "sleep": {
               "title": "Pausieren (Sleep)",
@@ -7978,8 +8649,7 @@
               "renderer": {
                 "compact": "Erstelle {name} in {root}",
                 "detail": {
-                  "directory": "Verzeichnis: {name}",
-                  "root": "Root: {root}"
+                  "directory": "Verzeichnis: {name}"
                 }
               }
             },
@@ -7992,7 +8662,6 @@
               "renderer": {
                 "compact": "Schreibe in {file}",
                 "detail": {
-                  "file": "Datei: {file}",
                   "append": "Anhängen: {value}"
                 }
               }
@@ -8023,8 +8692,6 @@
                 "compact": "Lösche {files}",
                 "compactTrash": "{files} in den Papierkorb verschieben",
                 "detail": {
-                  "root": "Root: {root}",
-                  "files": "Dateien: {files}",
                   "trash": "In den Papierkorb verschieben: {value}"
                 }
               }
@@ -8038,11 +8705,7 @@
                 "to": "nach"
               },
               "renderer": {
-                "compact": "Benenne {files} um",
-                "detail": {
-                  "root": "Root: {root}",
-                  "files": "Dateien: {files}"
-                }
+                "compact": "Benenne {files} um"
               }
             },
             "compressFiles": {
@@ -8055,9 +8718,7 @@
                 "compact": "Komprimiere {files} in {root} nach {name}",
                 "detail": {
                   "output": "Ausgabe: {name}",
-                  "root": "Root: {root}",
-                  "format": "Format: {format}",
-                  "files": "Dateien: {files}"
+                  "format": "Format: {format}"
                 }
               }
             },
@@ -8068,10 +8729,20 @@
                 "file": "Datei"
               },
               "renderer": {
-                "compact": "Entpacke {file} nach {root}",
+                "compact": "Entpacke {file} nach {root}"
+              }
+            },
+            "patchFiles": {
+              "title": "Dateien patchen",
+              "description": "Wendet einen Git-Diff- oder bsdiff-Patch auf Dateien in einem Ordner an.",
+              "form": {
+                "patch": "Patch-Datei"
+              },
+              "renderer": {
+                "compact": "Wende {patch} in {root} an",
                 "detail": {
-                  "file": "Datei: {file}",
-                  "root": "Root: {root}"
+                  "patch": "Patch: {patch}",
+                  "format": "Format: {format}"
                 }
               }
             },
@@ -8086,7 +8757,6 @@
                 "compact": "Lade {url} nach {root}",
                 "detail": {
                   "url": "URL: {url}",
-                  "root": "Root: {root}",
                   "fileName": "Dateiname: {fileName}",
                   "useHeader": "Dateinamen aus Antwort verwenden: {value}"
                 }
@@ -8154,7 +8824,6 @@
         },
         "subusers": {
           "title": "Subuser",
-          "subtitle": "{current} von maximal {max} Subusern erstellt.",
           "empty": {
             "title": "Keine Subuser",
             "description": "Niemand sonst hat Zugriff auf diesen Server. Füge einen Subuser hinzu, um ihn zu teilen, mit genau den Berechtigungen, die du auswählst.",
@@ -8163,8 +8832,9 @@
           "button": {
             "createFirstSubuser": "Subuser erstellen"
           },
-          "tooltip": {
-            "limitReached": "Dieser Server ist auf {max} Subuser limitiert."
+          "team": {
+            "title": "Teammitglieder",
+            "subtitle": "Diese Benutzer erreichen diesen Server über sein Team. Ein eigener Subuser-Eintrag ersetzt hier, was das Team ihnen gewährt."
           },
           "table": {
             "columns": {
@@ -8198,12 +8868,10 @@
               }
             },
             "removeSubusers": {
-              "title": "Entfernen der Subuser bestätigen",
-              "content": "Bist du sicher, dass du **{subusers}** von diesem Server entfernen möchtest?"
+              "title": "Entfernen der Subuser bestätigen"
             },
             "removeSubuser": {
               "title": "Entfernen des Subusers bestätigen",
-              "content": "Bist du sicher, dass du **{username}** von diesem Server entfernen möchtest?",
               "toast": {
                 "removed": "Subuser entfernt."
               }
@@ -8212,18 +8880,16 @@
         },
         "backups": {
           "title": "Backups",
-          "subtitle": "{current} von maximal {max} Backups erstellt.",
-          "subtitleWithDatabase": "{current} von maximal {max} Backups erstellt ({server} Server, {database} Datenbank).",
+          "subtitleWithDatabase": "{current} von {max} erstellt ({server} Server, {database} Datenbank).",
           "empty": {
             "title": "Keine Backups",
             "description": "Es gibt nichts, worauf dieser Server zurückgesetzt werden kann, wenn etwas schiefgeht. Erstelle ein Backup, um eine Kopie zu behalten, zu der du zurückkehren kannst.",
             "descriptionReadOnly": "Es gibt nichts, worauf dieser Server zurückgesetzt werden kann, wenn etwas schiefgeht."
           },
           "tooltip": {
-            "limitReached": "Dieser Server ist auf {max} Backups limitiert.",
-            "evicts": "Dieser Server hat sein Limit von {max} Backups erreicht. Beim Erstellen eines neuen wird {name} gelöscht, um Platz zu schaffen.",
-            "groupLimitReached": "Dieser Server ist auf {max} Backup-Gruppen beschränkt."
+            "evicts": "Dieser Server hat sein Limit erreicht ({items}). Beim Erstellen eines neuen wird {name} gelöscht, um Platz zu schaffen."
           },
+          "forcedIgnoredFiles": "Wird immer von Backups dieses Servers ausgeschlossen:",
           "table": {
             "columns": {
               "kind": "Art",
@@ -8232,11 +8898,12 @@
             }
           },
           "badge": {
-            "deleting": "Wird gelöscht…",
+            "deleting": "Wird gelöscht...",
             "deleteFailed": "Löschen fehlgeschlagen",
             "sourceDeleted": "{name} (gelöscht)"
           },
           "button": {
+            "abort": "Abbrechen",
             "browse": "Durchsuchen",
             "exportToFiles": "In Dateien exportieren",
             "createBackup": "Backup erstellen",
@@ -8244,10 +8911,10 @@
             "moveToGroup": "In Gruppe verschieben",
             "removeFromGroup": "Aus Gruppe entfernen",
             "lock": "Sperren",
-            "unlock": "Entsperren"
+            "unlock": "Entsperren",
+            "viewMetadata": "Metadaten anzeigen"
           },
           "toast": {
-            "downloadStarted": "Download gestartet.",
             "restoringBackup": "Backup wird wiederhergestellt...",
             "exportStarted": "Backup-Export gestartet.",
             "locked": "Backup gesperrt.",
@@ -8278,16 +8945,21 @@
             "exportBackup": {
               "title": "Backup in Dateien exportieren"
             },
+            "abortBackup": {
+              "title": "Backup abbrechen",
+              "content": "Erstellung von **{name}** abbrechen? Das Backup wird als fehlgeschlagen markiert.",
+              "toast": {
+                "aborted": "Backup abgebrochen."
+              }
+            },
             "deleteBackups": {
               "title": "Löschen der Backups bestätigen",
-              "content": "Bist du sicher, dass du **{backups}** von diesem Server löschen möchtest?",
               "alert": {
                 "skipped": "Übersprungen: {backups}. Gesperrte Backups, nicht abgeschlossene Backups und Backups, die bereits gelöscht werden, können nicht gelöscht werden."
               }
             },
             "deleteBackup": {
               "title": "Löschen des Backups bestätigen",
-              "content": "Bist du sicher, dass du **{name}** von diesem Server löschen möchtest?",
               "toast": {
                 "started": "Backup-Löschung gestartet.",
                 "deleted": "Backup gelöscht."
@@ -8322,7 +8994,8 @@
               "title": "Löschen der Backup-Gruppe bestätigen",
               "content": "Bist du sicher, dass du **{name}** löschen möchtest? {backups} in dieser Gruppe verlieren ihre Gruppe und folgen der normalen Rotation.",
               "lockBackups": "Backups sperren",
-              "lockBackupsDescription": "Sperrt alle Backups in dieser Gruppe vor dem Löschen, damit sie nicht automatisch rotiert werden."
+              "lockBackupsDescription": "Sperrt alle Backups in dieser Gruppe vor dem Löschen, damit sie nicht automatisch rotiert werden.",
+              "nameMismatch": "Name stimmt nicht überein"
             }
           },
           "toast": {
@@ -8337,7 +9010,6 @@
         },
         "network": {
           "title": "Netzwerk",
-          "subtitle": "{current} von maximal {max} Allocations zugewiesen.",
           "allocations": {
             "title": "Allocations"
           },
@@ -8347,7 +9019,6 @@
             "descriptionAdminOnly": "Dieser Server hat keine Allocations. Allocations auf diesem Server werden von einem Administrator zugewiesen, frage also dort nach, wenn du eine benötigst."
           },
           "tooltip": {
-            "limitReached": "Dieser Server ist auf {max} Allocations limitiert.",
             "selfAssignDisabled": "Allocations auf diesem Server werden von einem Administrator zugewiesen.",
             "primaryLocked": "Dieser Server benötigt eine primäre Allocation. Lege zuerst eine andere Allocation als primär fest."
           },
@@ -8367,14 +9038,12 @@
           "modal": {
             "removeAllocations": {
               "title": "Entfernen der Allocations bestätigen",
-              "content": "Bist du sicher, dass du **{allocations}** von diesem Server entfernen möchtest?",
               "alert": {
                 "skipped": "Übersprungen: {allocations}. Die primäre Allocation kann nicht entfernt werden."
               }
             },
             "removeAllocation": {
-              "title": "Entfernen der Allocation bestätigen",
-              "content": "Bist du sicher, dass du **{allocation}** von diesem Server entfernen möchtest?"
+              "title": "Entfernen der Allocation bestätigen"
             }
           }
         },
@@ -8382,8 +9051,7 @@
           "title": "Firewall",
           "subtitle": "Regeln werden von oben nach unten geprüft, die erste zutreffende Regel entscheidet.",
           "dropzone": {
-            "title": "Dateien hier ablegen, um sie als Firewall-Regeln zu importieren",
-            "subtitle": "Loslassen, um den Import zu starten"
+            "title": "Dateien hier ablegen, um sie als Firewall-Regeln zu importieren"
           },
           "empty": {
             "title": "Keine Firewall-Regeln",
@@ -8394,9 +9062,6 @@
             "createFirstRule": "Regel erstellen",
             "addRule": "Regel hinzufügen",
             "addDenyAll": "Alles andere verweigern"
-          },
-          "tooltip": {
-            "limitReached": "Dieser Server ist auf {max} Firewall-Regeln limitiert."
           },
           "rule": {
             "anySource": "beliebiger Quelle",
@@ -8431,10 +9096,13 @@
             "anyProtocol": "TCP & UDP",
             "sources": "Quellen",
             "sourcesDescription": "IP-Adressen oder Netzwerke wie 10.0.0.0/8. Bei einem Netzwerk müssen die Host-Bits null sein. Leer lassen, um jede Quelle zu treffen.",
+            "sourcesPlaceholder": "z. B. 203.0.113.4 oder 10.0.0.0/8",
             "sourceFile": "Quelldatei",
             "sourceFileDescription": "Pfad einer Datei im Serververzeichnis mit einer IP-Adresse oder einem Netzwerk pro Zeile, Zeilen die mit # beginnen werden ignoriert. Ihre Einträge werden zu den Quellen oben hinzugefügt, Änderungen an der Datei übernimmt der Node von selbst.",
+            "sourceFilePlaceholder": "z. B. firewall/allowed.txt",
             "ports": "Ports",
             "portsDescription": "Allocation-Ports, für die diese Regel gilt, als einzelne Ports oder Bereiche wie 25565-25570. Leer lassen, um alle Allocations des Servers zu treffen.",
+            "portsPlaceholder": "z. B. 25565 oder 25565-25570",
             "preview": "Vorschau",
             "sourcesCount": "{count} von {max} verwendet",
             "invalidSource": "{source} ist keine gültige IP-Adresse und kein gültiges Netzwerk.",
@@ -8489,9 +9157,7 @@
             "leave": "Privates Netzwerk verlassen",
             "connect": "Server verbinden",
             "addPort": "Port hinzufügen",
-            "editPorts": "Angebotene Ports"
-          },
-          "action": {
+            "offeredPorts": "Angebotene Ports",
             "rename": "Hostname ändern",
             "editPorts": "Angebotene Ports bearbeiten",
             "removeOutgoing": "Diesen Server nicht mehr erreichen",
@@ -8526,8 +9192,7 @@
             }
           },
           "tooltip": {
-            "nodeNotOnNetwork": "Die Node, auf der dieser Server läuft, ist nicht im privaten Netzwerk.",
-            "connectionLimitReached": "Dieser Server ist auf {max} ausgehende Verbindungen limitiert."
+            "nodeNotOnNetwork": "Die Node, auf der dieser Server läuft, ist nicht im privaten Netzwerk."
           },
           "alert": {
             "nodeNotOnNetwork": "Die Node, auf der dieser Server läuft, ist **nicht im privaten Netzwerk**, daher kann er nicht beitreten. Bitte einen Administrator, es für die Node zu aktivieren.",
@@ -8538,9 +9203,7 @@
             "name": "Hostname",
             "nameDescription": "Kleinbuchstaben, Ziffern und Bindestriche, bis zu 63 Zeichen, und im gesamten Netzwerk eindeutig.",
             "namePlaceholder": "Leer lassen, um ihn vom Servernamen abzuleiten",
-            "port": "Port",
             "protocols": "Protokolle",
-            "server": "Server",
             "serverDescription": "Es werden nur Server aufgelistet, die bereits im privaten Netzwerk sind."
           },
           "toast": {
@@ -8756,7 +9419,7 @@
               "noBackups": "Dieser Server hat noch keine Backups.",
               "backupFirst": "Zuerst ein Backup erstellen",
               "backupFirstDescription": "Die Neuinstallation startet, sobald das Backup abgeschlossen ist.",
-              "waitingForBackup": "Warte auf den Abschluss des Backups…",
+              "waitingForBackup": "Warte auf den Abschluss des Backups...",
               "backupFailed": "Das Backup ist fehlgeschlagen, daher wurde der Server nicht neu installiert.",
               "truncateWarning": "Alle Dateien dieses Servers werden gelöscht, bevor das Installationsskript ausgeführt wird. Dies kann nicht rückgängig gemacht werden.",
               "toast": {

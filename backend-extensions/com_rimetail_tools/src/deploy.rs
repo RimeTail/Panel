@@ -322,12 +322,7 @@ async fn download(
 }
 
 async fn reload(state: &State, server: &Server) -> Result<(), anyhow::Error> {
-    let client = server
-        .node
-        .fetch_cached(&state.database)
-        .await?
-        .api_client(&state.database)
-        .await?;
+    let client = server.node.api_client(&state.database).await?;
     let is_running = !matches!(
         client.get_servers_server(server.uuid).await?.state,
         ServerState::Offline

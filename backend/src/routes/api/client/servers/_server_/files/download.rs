@@ -28,6 +28,7 @@ mod get {
         directory: bool,
         #[serde(default)]
         archive_format: wings_api::StreamableArchiveFormat,
+        file_name: Option<compact_str::CompactString>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -65,6 +66,11 @@ mod get {
             description = "The format of the archive to download",
             example = "tar_gz",
         ),
+        (
+            "file_name" = Option<String>, Query,
+            description = "The file name to download as, defaults to the file, directory or a generated archive name",
+            example = "world",
+        ),
     ))]
     #[allow(clippy::too_many_arguments)]
     pub async fn route(
@@ -94,8 +100,6 @@ mod get {
             }
         }
 
-        let node = server.node.fetch_cached(&state.database).await?;
-
         let url = if params.files.len() == 1 {
             #[derive(Serialize)]
             struct FileDownloadJwt<'a> {
@@ -106,10 +110,12 @@ mod get {
                 ignored_files: &'a [compact_str::CompactString],
                 server_uuid: uuid::Uuid,
                 unique_id: uuid::Uuid,
+                file_name: Option<&'a str>,
                 credential: Option<uuid::Uuid>,
             }
 
-            let token = node
+            let token = server
+                .node
                 .create_jwt(
                     &state.database,
                     &state.jwt,
@@ -128,12 +134,14 @@ mod get {
                         ignored_files: server.subuser_ignored_files.as_deref().unwrap_or(&[]),
                         server_uuid: server.uuid,
                         unique_id: uuid::Uuid::new_v4(),
+                        file_name: params.file_name.as_deref(),
                         credential: auth.api_key_uuid(),
                     },
                 )
                 .await?;
 
-            let mut url = node
+            let mut url = server
+                .node
                 .public_url(
                     &state,
                     request_host.as_deref(),
@@ -162,10 +170,12 @@ mod get {
                 ignored_files: &'a [compact_str::CompactString],
                 server_uuid: uuid::Uuid,
                 unique_id: uuid::Uuid,
+                file_name: Option<&'a str>,
                 credential: Option<uuid::Uuid>,
             }
 
-            let token = node
+            let token = server
+                .node
                 .create_jwt(
                     &state.database,
                     &state.jwt,
@@ -185,12 +195,14 @@ mod get {
                         ignored_files: server.subuser_ignored_files.as_deref().unwrap_or(&[]),
                         server_uuid: server.uuid,
                         unique_id: uuid::Uuid::new_v4(),
+                        file_name: params.file_name.as_deref(),
                         credential: auth.api_key_uuid(),
                     },
                 )
                 .await?;
 
-            let mut url = node
+            let mut url = server
+                .node
                 .public_url(&state, request_host.as_deref(), "/download/files")
                 .await?;
             url.set_query(Some(&format!(

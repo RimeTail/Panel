@@ -62,8 +62,6 @@ mod get {
 
         let contents = match server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .get_servers_server_files_revisions_revision(
@@ -98,7 +96,15 @@ mod get {
 
         ApiResponse::new_stream(contents)
             .with_header("Content-Type", "application/octet-stream")
-            .with_header("Content-Disposition", "attachment")
+            .with_header(
+                "Content-Disposition",
+                shared::utils::encode_content_disposition(
+                    &std::path::Path::new(&*params.file)
+                        .file_name()
+                        .map(|name| name.to_string_lossy())
+                        .unwrap_or_default(),
+                ),
+            )
             .with_header("Content-Security-Policy", "sandbox")
             .with_header("X-Content-Type-Options", "nosniff")
             .with_header("X-Frame-Options", "SAMEORIGIN")

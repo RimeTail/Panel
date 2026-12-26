@@ -19,7 +19,7 @@ pub struct Database {
     write: sqlx::PgPool,
     read: Option<sqlx::PgPool>,
 
-    encryption_key: Arc<str>,
+    encryption_key: Arc<crate::crypt::EncryptionKey>,
     password_algorithm: crate::crypt::PasswordAlgorithm,
     decryption_cache: Option<moka::future::Cache<[u8; 32], Arc<Vec<u8>>>>,
     batch_actions: Arc<Mutex<HashMap<(&'static str, uuid::Uuid), BatchFuture>>>,
@@ -40,20 +40,38 @@ impl Database {
     pub async fn new(env: &crate::env::Env, cache: Arc<crate::cache::Cache>) -> Self {
         let start = std::time::Instant::now();
 
+        let write_pool_size = env.database_write_pool_size.map(std::num::NonZeroU32::get);
+        let read_pool_size = env
+            .database_read_pool_size
+            .map_or(50, std::num::NonZeroU32::get);
+
         let instance = Self {
             cache,
 
             write: match &env.database_url_primary {
-                Some(url) => connect_pool("primary database", url, 20).await,
-                None => connect_pool("database", &env.database_url, 50).await,
+                Some(url) => {
+                    connect_pool("primary database", url, write_pool_size.unwrap_or(20)).await
+                }
+                None => {
+                    connect_pool("database", &env.database_url, write_pool_size.unwrap_or(50)).await
+                }
             },
             read: if env.database_url_primary.is_some() {
-                Some(connect_pool("read database", &env.database_url, 50).await)
+                Some(connect_pool("read database", &env.database_url, read_pool_size).await)
             } else {
                 None
             },
 
-            encryption_key: env.app_encryption_key.clone().into(),
+            encryption_key: {
+                let secret = env.app_encryption_key.clone();
+
+                Arc::new(
+                    tokio::task::spawn_blocking(move || crate::crypt::EncryptionKey::new(&secret))
+                        .await
+                        .expect("encryption key derivation panicked")
+                        .expect("failed to derive the encryption key"),
+                )
+            },
             password_algorithm: env.app_password_algorithm,
             decryption_cache: env.app_use_decryption_cache.then(|| {
                 moka::future::Cache::builder()
@@ -141,6 +159,11 @@ impl Database {
     }
 
     #[inline]
+    pub fn encryption_key(&self) -> &crate::crypt::EncryptionKey {
+        &self.encryption_key
+    }
+
+    #[inline]
     pub fn password_algorithm(&self) -> crate::crypt::PasswordAlgorithm {
         self.password_algorithm
     }
@@ -159,25 +182,16 @@ impl Database {
         &self,
         data: impl AsRef<[u8]> + Send + 'static,
     ) -> Result<Vec<u8>, anyhow::Error> {
-        let encryption_key = self.encryption_key.clone();
-
-        tokio::task::spawn_blocking(move || {
-            simple_crypt::encrypt(data.as_ref(), encryption_key.as_bytes())
-        })
-        .await?
+        self.encryption_key.encrypt(data.as_ref())
     }
 
     pub async fn encrypt_with_input<P: AsRef<[u8]> + Send + 'static>(
         &self,
         data: P,
     ) -> Result<(P, Vec<u8>), anyhow::Error> {
-        let encryption_key = self.encryption_key.clone();
-
-        tokio::task::spawn_blocking(move || {
-            simple_crypt::encrypt(data.as_ref(), encryption_key.as_bytes())
-                .map(|bytes| (data, bytes))
-        })
-        .await?
+        self.encryption_key
+            .encrypt(data.as_ref())
+            .map(|bytes| (data, bytes))
     }
 
     pub async fn encrypt_base64(
@@ -190,7 +204,7 @@ impl Database {
 
     #[inline]
     pub fn blocking_encrypt(&self, data: impl AsRef<[u8]>) -> Result<Vec<u8>, anyhow::Error> {
-        simple_crypt::encrypt(data.as_ref(), self.encryption_key.as_bytes())
+        self.encryption_key.encrypt(data.as_ref())
     }
 
     #[inline]
@@ -215,6 +229,10 @@ impl Database {
         &self,
         data: impl AsRef<[u8]> + Send + 'static,
     ) -> Result<Vec<u8>, anyhow::Error> {
+        if !crate::crypt::EncryptionKey::is_legacy_ciphertext(data.as_ref()) {
+            return self.encryption_key.decrypt(data.as_ref());
+        }
+
         let Some(decryption_cache) = &self.decryption_cache else {
             return self.decrypt_uncached(data.as_ref().to_vec()).await;
         };
@@ -235,8 +253,7 @@ impl Database {
     async fn decrypt_uncached(&self, data: Vec<u8>) -> Result<Vec<u8>, anyhow::Error> {
         let encryption_key = self.encryption_key.clone();
 
-        tokio::task::spawn_blocking(move || simple_crypt::decrypt(&data, encryption_key.as_bytes()))
-            .await?
+        tokio::task::spawn_blocking(move || encryption_key.decrypt(&data)).await?
     }
 
     pub async fn decrypt_base64(
@@ -280,13 +297,14 @@ impl Database {
         &self,
         data: impl AsRef<[u8]>,
     ) -> Result<compact_str::CompactString, anyhow::Error> {
-        simple_crypt::decrypt(data.as_ref(), self.encryption_key.as_bytes())
+        self.encryption_key
+            .decrypt(data.as_ref())
             .map(|s| compact_str::CompactString::from_utf8_lossy(&s))
     }
 
     #[inline]
     pub fn blocking_decrypt_raw(&self, data: impl AsRef<[u8]>) -> Result<Vec<u8>, anyhow::Error> {
-        simple_crypt::decrypt(data.as_ref(), self.encryption_key.as_bytes())
+        self.encryption_key.decrypt(data.as_ref())
     }
 
     #[inline]

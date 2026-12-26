@@ -12,6 +12,8 @@ use std::{
 };
 use utoipa::ToSchema;
 
+const DB_AGENT_DELETE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
 #[derive(ToSchema, Serialize, Deserialize, Type, PartialEq, Eq, Hash, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
 #[sqlx(
@@ -71,6 +73,7 @@ pub struct ResolvedInstanceSpec {
 
 impl BaseModel for ServerDatabaseInstance {
     const NAME: &'static str = "server_database_agent";
+    const TABLE: &'static str = "server_database_instances";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -637,12 +640,12 @@ impl ServerDatabaseInstance {
 #[async_trait::async_trait]
 impl IntoAdminApiObject for ServerDatabaseInstance {
     type AdminApiObject = AdminApiServerDatabaseInstance;
-    type ExtraArgs<'a> = &'a crate::storage::StorageUrlRetriever<'a>;
+    type ExtraArgs<'a> = ();
 
     async fn into_admin_api_object<'a>(
         self,
         state: &crate::State,
-        storage_url_retriever: Self::ExtraArgs<'a>,
+        _args: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let api_object = AdminApiServerDatabaseInstance::init_hooks(&self, state).await?;
         let resolved = self.resolve_admin(state).await?;
@@ -654,8 +657,7 @@ impl IntoAdminApiObject for ServerDatabaseInstance {
                     .server
                     .fetch_cached(&state.database)
                     .await?
-                    .into_admin_api_object(state, storage_url_retriever)
-                    .await?,
+                    .into_admin_summary_api_object(),
                 r#type: self.r#type,
                 host: resolved.host,
                 port: Some(resolved.port),
@@ -1084,11 +1086,15 @@ impl DeletableModel for ServerDatabaseInstance {
         options: Self::DeleteOptions,
     ) -> Result<(), anyhow::Error> {
         let run_delete = async {
-            self.database_agent_host
-                .api_client(&state.database)
-                .await?
-                .delete_instances_instance(self.uuid)
-                .await?;
+            let api_client = self.database_agent_host.api_client(&state.database).await?;
+            tokio::time::timeout(
+                DB_AGENT_DELETE_TIMEOUT,
+                api_client.delete_instances_instance(self.uuid),
+            )
+            .await
+            .map_err(|_| {
+                anyhow::anyhow!("timed out deleting the database instance on the agent")
+            })??;
 
             Ok::<_, anyhow::Error>(())
         };
@@ -1241,7 +1247,7 @@ pub struct AdminApiServerServerDatabaseInstance {
 #[schema(title = "AdminServerDatabaseInstance")]
 pub struct AdminApiServerDatabaseInstance {
     pub uuid: uuid::Uuid,
-    pub server: super::server::AdminApiServer,
+    pub server: super::server::AdminApiServerSummary,
     pub database_agent_template:
         Option<super::database_agent_template::AdminApiDatabaseAgentTemplate>,
     pub template_version: Option<i32>,

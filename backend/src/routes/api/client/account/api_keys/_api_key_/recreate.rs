@@ -10,6 +10,7 @@ mod post {
             user::{GetAuthMethod, GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
             user_api_key::UserApiKey,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -42,6 +43,12 @@ mod post {
         permissions.has_user_permission("api-keys.recreate")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         if auth.api_key_uuid() == Some(api_key) {
             return ApiResponse::error("unable to recreate the api key currently in use")
                 .with_status(StatusCode::BAD_REQUEST)
@@ -69,6 +76,18 @@ mod post {
             .with_status(StatusCode::BAD_REQUEST)
             .ok();
         }
+
+        if api_key.unrestricted_admin && !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can recreate an api key with unrestricted admin access",
+            )
+            .with_status(StatusCode::FORBIDDEN)
+            .ok();
+        }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
+            .await?;
 
         let key = api_key.recreate(&state.database).await?;
 

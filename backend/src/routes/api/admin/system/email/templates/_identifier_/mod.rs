@@ -1,6 +1,7 @@
 use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
+mod preview;
 mod variables;
 
 mod get {
@@ -17,12 +18,14 @@ mod get {
     #[derive(ToSchema, Serialize)]
     struct ResponseTemplate<'a> {
         available_variables: &'a [&'static str],
+        carries_credentials: bool,
         default_enabled: bool,
         enabled: bool,
         default_subject: &'static str,
         subject: Option<String>,
         default_content: &'static str,
         content: Option<String>,
+        previewable: bool,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -58,6 +61,7 @@ mod get {
         ApiResponse::new_serialized(Response {
             email_template: ResponseTemplate {
                 available_variables: &template.available_variables,
+                carries_credentials: template.carries_credentials(),
                 default_enabled: template.default_enabled,
                 enabled: fetched_template.enabled,
                 default_subject: template.default_subject,
@@ -70,6 +74,11 @@ mod get {
                     Cow::Owned(content) => Some(content),
                     Cow::Borrowed(_) => None,
                 },
+                previewable: state
+                    .mail
+                    .templates
+                    .get_preview_context(&identifier)
+                    .is_some(),
             },
         })
         .ok()
@@ -123,6 +132,14 @@ mod put {
                 .ok();
         };
 
+        if template.carries_credentials() && !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can change email templates that contain sign-in links or codes",
+            )
+            .with_status(StatusCode::FORBIDDEN)
+            .ok();
+        }
+
         template.update(&state, data).await?;
 
         activity_logger
@@ -142,6 +159,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .routes(routes!(get::route))
         .routes(routes!(put::route))
+        .nest("/preview", preview::router(state))
         .nest("/variables", variables::router(state))
         .with_state(state.clone())
 }

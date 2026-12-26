@@ -7,18 +7,16 @@ import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import exportBackup from '@/api/server/backups/exportBackup.ts';
 import queryBackup from '@/api/server/backups/queryBackup.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import DirectoryBrowser from '@/elements/files/DirectoryBrowser.tsx';
 import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Code from '@/elements/typography/Code.tsx';
-import { archiveFormatLabelMapping, streamingArchiveFormatLabelMapping } from '@/lib/enums.ts';
+import { streamingArchiveFormatLabelMapping } from '@/lib/enums.ts';
 import { streamingArchiveFormat } from '@/lib/schemas/generic.ts';
 import { serverBackupSchema } from '@/lib/schemas/server/backups.ts';
-import { archiveFormat } from '@/lib/schemas/server/files.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -30,13 +28,13 @@ type Props = ModalProps & {
 };
 
 export default function BackupExportModal({ backup, ...props }: Props) {
-  const { t } = useTranslations();
+  const { t, tReact } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const navigate = useNavigate();
   const canCreate = useServerCan('files.create');
 
-  const [forcedFormat, setForcedFormat] = useState<z.infer<typeof archiveFormat> | null>(null);
+  const [forcedFormat, setForcedFormat] = useState<z.infer<typeof streamingArchiveFormat> | null>(null);
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<{
     directory: string;
@@ -59,7 +57,7 @@ export default function BackupExportModal({ backup, ...props }: Props) {
     onSubmit: async (values) => {
       await exportBackup(server.uuid, backup.uuid, {
         path: join(values.directory, `${values.name}${extension}`),
-        archiveFormat: values.format,
+        archiveFormat: forcedFormat ?? values.format,
         foreground: false,
       });
       addToast(t('pages.server.backups.toast.exportStarted', {}), 'success');
@@ -84,12 +82,11 @@ export default function BackupExportModal({ backup, ...props }: Props) {
     form.resetDirty(values);
 
     queryBackup(server.uuid, backup.uuid)
-      .then((query) => setForcedFormat(query.archiveFormat))
+      .then((query) => setForcedFormat(streamingArchiveFormat.safeParse(query.archiveFormat).data ?? null))
       .catch((msg) => addToast(httpErrorToHuman(msg), 'error'));
   }, [props.opened, backup.uuid, server.uuid]);
 
-  const format = form.values.format;
-  const extension = forcedFormat ? archiveFormatLabelMapping[forcedFormat] : streamingArchiveFormatLabelMapping[format];
+  const extension = streamingArchiveFormatLabelMapping[forcedFormat ?? form.values.format];
 
   return (
     <FormModal
@@ -124,7 +121,7 @@ export default function BackupExportModal({ backup, ...props }: Props) {
               label={t('pages.server.files.modal.createArchive.form.format', {})}
               className='col-span-1'
               value={forcedFormat}
-              data={[{ label: archiveFormatLabelMapping[forcedFormat], value: forcedFormat }]}
+              data={[{ label: streamingArchiveFormatLabelMapping[forcedFormat], value: forcedFormat }]}
             />
           ) : (
             <Select
@@ -142,23 +139,24 @@ export default function BackupExportModal({ backup, ...props }: Props) {
       </Stack>
 
       <p className='mt-2 text-sm md:text-base break-all'>
-        <span>{t('pages.server.files.modal.createArchive.createdAs', {})}</span>
-        <Code>
-          /home/container/
-          <span className='text-(--mantine-color-cyan-text)'>
-            {join(form.values.directory, `${form.values.name}${extension}`).replace(/^(\.\.\/|\/)+/, '')}
-          </span>
-        </Code>
+        {tReact('pages.server.files.modal.createArchive.createdAs', {
+          path: (
+            <Code>
+              /home/container/
+              <span className='text-(--mantine-color-cyan-text)'>
+                {join(form.values.directory, `${form.values.name}${extension}`).replace(/^(\.\.\/|\/)+/, '')}
+              </span>
+            </Code>
+          ),
+        })}
       </p>
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!form.isValid()}>
-          {t('common.button.export', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.export', {})}
+        loading={loading}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

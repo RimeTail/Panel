@@ -88,6 +88,7 @@ mod post {
             server_backup::{BackupDisk, ServerBackup, ServerBackupEvent, ServerBackupKind},
         },
         response::{ApiResponse, ApiResponseResult},
+        secret::StoredSecrets,
     };
     use utoipa::ToSchema;
 
@@ -129,7 +130,7 @@ mod post {
         backup: GetBackup,
         axum::Json(mut data): axum::Json<Payload>,
     ) -> ApiResponseResult {
-        if backup.disk == BackupDisk::S3 {
+        if backup.disk == BackupDisk::S3 && (data.successful || backup.upload_id.is_some()) {
             let upload_id = match &backup.upload_id {
                 Some(id) => id,
                 None => {
@@ -152,7 +153,7 @@ mod post {
                 }
             };
 
-            let mut s3_configuration = match backup_configuration.backup_configs.s3.take() {
+            let s3_configuration = match backup_configuration.backup_configs.s3.take() {
                 Some(config) => config,
                 None => {
                     return ApiResponse::error("S3 configuration not found")
@@ -160,7 +161,7 @@ mod post {
                         .ok();
                 }
             };
-            s3_configuration.decrypt(&state.database).await?;
+            let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
             let server = match Server::by_uuid_optional(
                 &state.database,

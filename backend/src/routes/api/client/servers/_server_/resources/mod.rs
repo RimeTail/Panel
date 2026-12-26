@@ -7,7 +7,7 @@ mod get {
     use axum::http::StatusCode;
     use serde::Serialize;
     use shared::{
-        GetState,
+        ApiError, GetState,
         models::server::GetServer,
         response::{ApiResponse, ApiResponseResult},
     };
@@ -20,6 +20,8 @@ mod get {
 
     #[utoipa::path(get, path = "/", responses(
         (status = OK, body = inline(Response)),
+        (status = BAD_GATEWAY, body = ApiError),
+        (status = GATEWAY_TIMEOUT, body = ApiError),
     ), params(
         (
             "server" = uuid::Uuid,
@@ -28,12 +30,7 @@ mod get {
         ),
     ))]
     pub async fn route(state: GetState, server: GetServer) -> ApiResponseResult {
-        let resource_usages = server
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .fetch_server_resources(&state.database)
-            .await?;
+        let resource_usages = server.node.fetch_server_resources(&state.database).await?;
 
         let Some(resources) = resource_usages.get(&server.uuid) else {
             return ApiResponse::error("no resource usage data found for server")

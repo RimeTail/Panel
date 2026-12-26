@@ -1,4 +1,7 @@
-use crate::response::ApiResponse;
+use crate::{
+    models::user_session::{UserSession, UserSessionReauthenticationLevel},
+    response::ApiResponse,
+};
 use axum::http::StatusCode;
 use std::{
     ops::{Deref, DerefMut},
@@ -53,6 +56,7 @@ pub enum CredentialScope {
         user: Arc<Vec<compact_str::CompactString>>,
         admin: Arc<Vec<compact_str::CompactString>>,
         server: Arc<Vec<compact_str::CompactString>>,
+        unrestricted_admin: bool,
     },
 }
 
@@ -64,6 +68,7 @@ impl From<&AuthMethod> for CredentialScope {
                 user: Arc::clone(&api_key.user_permissions),
                 admin: Arc::clone(&api_key.admin_permissions),
                 server: Arc::clone(&api_key.server_permissions),
+                unrestricted_admin: api_key.unrestricted_admin,
             },
         }
     }
@@ -110,6 +115,17 @@ impl CredentialScope {
         matches!(self, Self::Session)
     }
 
+    /// Sessions, and api keys an unrestricted administrator explicitly marked as such.
+    #[inline]
+    pub fn is_unrestricted(&self) -> bool {
+        match self {
+            Self::Session => true,
+            Self::ApiKey {
+                unrestricted_admin, ..
+            } => *unrestricted_admin,
+        }
+    }
+
     /// Whether this credential is scoped to every given permission, so it cannot hand out more
     /// than it holds itself (e.g. when an api key creates another api key).
     pub fn covers(
@@ -133,7 +149,9 @@ pub struct PermissionManager {
     server_owner: bool,
     server_subuser_permissions: Arc<Vec<compact_str::CompactString>>,
     scope: CredentialScope,
+    session_uuid: Option<uuid::Uuid>,
     impersonated: bool,
+    admin_api_key_uuid: Option<uuid::Uuid>,
 }
 
 impl PermissionManager {
@@ -152,7 +170,47 @@ impl PermissionManager {
             server_owner: false,
             server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
             scope,
+            session_uuid: None,
             impersonated: false,
+            admin_api_key_uuid: None,
+        }
+    }
+
+    pub fn from_auth_method(user: &super::User, auth_method: &AuthMethod) -> Self {
+        let permissions = Self::new(user, CredentialScope::from(auth_method));
+
+        match auth_method {
+            AuthMethod::Session(session) => permissions.for_session(session.uuid),
+            AuthMethod::ApiKey(_) => permissions,
+        }
+    }
+
+    /// Admin api keys belong to no user, so the key's own permissions are its grants and its
+    /// scope at once, and an unrestricted key acts like an unrestricted key of a full administrator.
+    pub fn for_admin_api_key(api_key: &crate::models::admin_api_key::AdminApiKey) -> Self {
+        Self {
+            user_uuid: uuid::Uuid::nil(),
+            user_admin: api_key.unrestricted_admin,
+            role_admin_permissions: Arc::clone(&api_key.admin_permissions),
+            role_server_permissions: Arc::clone(&api_key.server_permissions),
+            server_owner: false,
+            server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
+            scope: CredentialScope::ApiKey {
+                user: Arc::clone(&NO_PERMISSIONS),
+                admin: Arc::clone(&api_key.admin_permissions),
+                server: Arc::clone(&api_key.server_permissions),
+                unrestricted_admin: api_key.unrestricted_admin,
+            },
+            session_uuid: None,
+            impersonated: false,
+            admin_api_key_uuid: Some(api_key.uuid),
+        }
+    }
+
+    pub fn for_session(self, session_uuid: uuid::Uuid) -> Self {
+        Self {
+            session_uuid: Some(session_uuid),
+            ..self
         }
     }
 
@@ -176,9 +234,15 @@ impl PermissionManager {
         }
     }
 
+    /// The nil uuid when authenticated through an admin api key.
     #[inline]
     pub fn user_uuid(&self) -> uuid::Uuid {
         self.user_uuid
+    }
+
+    #[inline]
+    pub fn admin_api_key_uuid(&self) -> Option<uuid::Uuid> {
+        self.admin_api_key_uuid
     }
 
     #[inline]
@@ -240,6 +304,139 @@ impl PermissionManager {
         )
     }
 
+    fn reauthentication_required(level: UserSessionReauthenticationLevel) -> ApiResponse {
+        ApiResponse::error("reauthentication required")
+            .with_status(StatusCode::FORBIDDEN)
+            .with_header(
+                "Calagopus-Reauthentication",
+                match level {
+                    UserSessionReauthenticationLevel::Any => "any",
+                    UserSessionReauthenticationLevel::Full => "full",
+                },
+            )
+    }
+
+    fn reauthentication_session(
+        &self,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<Option<uuid::Uuid>, ApiResponse> {
+        self.deny_while_impersonating()?;
+
+        match self.session_uuid {
+            Some(session_uuid) => Ok(Some(session_uuid)),
+            None if !self.scope.is_session() && level == UserSessionReauthenticationLevel::Any => {
+                Ok(None)
+            }
+            None => Err(
+                ApiResponse::error("this action can only be performed from a session")
+                    .with_status(StatusCode::FORBIDDEN),
+            ),
+        }
+    }
+
+    async fn reauthentication_window(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<Option<(uuid::Uuid, u64)>, ApiResponse> {
+        let Some(session_uuid) = self.reauthentication_session(level)? else {
+            return Ok(None);
+        };
+
+        let window_seconds = state
+            .settings
+            .get_as(|s| s.app.reauthentication_window_seconds)
+            .await?;
+
+        Ok(Some((session_uuid, window_seconds)))
+    }
+
+    pub async fn require_reauthentication(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<(), ApiResponse> {
+        let Some((session_uuid, window_seconds)) =
+            self.reauthentication_window(state, level).await?
+        else {
+            return Ok(());
+        };
+
+        if UserSession::reauthentication_level(&state.database, session_uuid, window_seconds)
+            .await?
+            .is_some_and(|current| current >= level)
+        {
+            return Ok(());
+        }
+
+        Err(Self::reauthentication_required(level))
+    }
+
+    pub async fn consume_reauthentication(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+    ) -> Result<(), ApiResponse> {
+        let Some((session_uuid, window_seconds)) =
+            self.reauthentication_window(state, level).await?
+        else {
+            return Ok(());
+        };
+
+        if UserSession::consume_reauthentication(
+            &state.database,
+            session_uuid,
+            level,
+            window_seconds,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+
+        Err(Self::reauthentication_required(level))
+    }
+
+    pub async fn consume_reauthentication_with_transaction(
+        &self,
+        state: &crate::State,
+        level: UserSessionReauthenticationLevel,
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    ) -> Result<(), ApiResponse> {
+        let Some((session_uuid, window_seconds)) =
+            self.reauthentication_window(state, level).await?
+        else {
+            return Ok(());
+        };
+
+        if UserSession::consume_reauthentication_with_transaction(
+            transaction,
+            session_uuid,
+            level,
+            window_seconds,
+        )
+        .await?
+        {
+            return Ok(());
+        }
+
+        Err(Self::reauthentication_required(level))
+    }
+
+    /// Admin api keys outlive the account that created them, so they may only be managed from a
+    /// session or an unrestricted api key of an account, never through an admin api key, which
+    /// could otherwise mint its own replacement before being revoked.
+    pub fn can_manage_admin_api_keys(&self) -> Result<(), ApiResponse> {
+        if self.admin_api_key_uuid.is_some() || !self.scope.is_unrestricted() {
+            return Err(ApiResponse::error(
+                "admin api keys can only be managed from a session or an unrestricted api key",
+            )
+            .with_status(StatusCode::FORBIDDEN));
+        }
+
+        self.deny_while_impersonating()
+    }
+
     /// Administrators may only be impersonated by an administrator signed in with a session;
     /// anyone else may only be impersonated by a caller who could grant their whole role.
     pub fn can_impersonate(&self, user: &super::User) -> bool {
@@ -255,9 +452,10 @@ impl PermissionManager {
     /// Actions that could turn the caller into a full administrator (granting admin status,
     /// writing to or impersonating administrators, linking identities, changing how an oauth
     /// provider identifies users) need an administrator signed in with a session, because an api
-    /// key scoped to a single admin permission would otherwise be enough.
+    /// key scoped to a single admin permission would otherwise be enough, unless that key was
+    /// explicitly marked as unrestricted.
     pub fn is_unrestricted_admin(&self) -> bool {
-        self.user_admin && self.scope.is_session()
+        self.user_admin && self.scope.is_unrestricted()
     }
 
     /// A linked identity signs in as the account from then on. Besides unrestricted administrators,
@@ -269,7 +467,7 @@ impl PermissionManager {
         }
 
         if self.scope.is_session() {
-            return self.user_uuid == user.uuid;
+            return !self.impersonated && self.user_uuid == user.uuid;
         }
 
         api_linkable
@@ -327,7 +525,9 @@ mod tests {
             server_owner: false,
             server_subuser_permissions: Arc::clone(&NO_PERMISSIONS),
             scope,
+            session_uuid: None,
             impersonated: false,
+            admin_api_key_uuid: None,
         }
     }
 
@@ -336,6 +536,16 @@ mod tests {
             user: permissions(user),
             admin: permissions(admin),
             server: permissions(server),
+            unrestricted_admin: false,
+        }
+    }
+
+    fn unrestricted_api_key(user: &[&str], admin: &[&str], server: &[&str]) -> CredentialScope {
+        CredentialScope::ApiKey {
+            user: permissions(user),
+            admin: permissions(admin),
+            server: permissions(server),
+            unrestricted_admin: true,
         }
     }
 
@@ -555,7 +765,7 @@ mod tests {
 
     // PermissionManager::is_unrestricted_admin
     #[test]
-    fn only_an_admin_session_is_unrestricted() {
+    fn only_an_admin_session_or_flagged_admin_key_is_unrestricted() {
         let mut session = manager(CredentialScope::Session);
         session.user_admin = true;
         let mut key = manager(api_key(
@@ -564,12 +774,26 @@ mod tests {
             &["files.read"],
         ));
         key.user_admin = true;
+        let mut flagged = manager(unrestricted_api_key(&[], &[], &[]));
+        flagged.user_admin = true;
+        let flagged_non_admin = manager(unrestricted_api_key(&[], &[], &[]));
         let mut role = manager(CredentialScope::Session);
         role.role_admin_permissions = permissions(&["roles.read", "servers.read", "users.update"]);
 
         assert!(session.is_unrestricted_admin());
+        assert!(flagged.is_unrestricted_admin());
         assert!(!key.is_unrestricted_admin());
+        assert!(!flagged_non_admin.is_unrestricted_admin());
         assert!(!role.is_unrestricted_admin());
+    }
+
+    #[test]
+    fn an_unrestricted_admin_key_keeps_its_scope() {
+        let mut manager = manager(unrestricted_api_key(&[], &["users.update"], &[]));
+        manager.user_admin = true;
+
+        assert!(manager.has_admin_permission("users.update").is_ok());
+        assert!(manager.has_admin_permission("roles.read").is_err());
     }
 
     // PermissionManager::deny_while_impersonating
@@ -626,15 +850,18 @@ mod tests {
     }
 
     #[test]
-    fn only_an_admin_session_may_modify_an_admin() {
+    fn only_an_unrestricted_admin_may_modify_an_admin() {
         let mut session = manager(CredentialScope::Session);
         session.user_admin = true;
+        let mut flagged = manager(unrestricted_api_key(&[], &["users.update"], &[]));
+        flagged.user_admin = true;
         let mut key = manager(api_key(&["account.infos"], &["users.update"], &[]));
         key.user_admin = true;
         let mut role = manager(CredentialScope::Session);
         role.role_admin_permissions = permissions(&["users.update"]);
 
         assert!(session.can_modify_user(&user(true, None)).is_ok());
+        assert!(flagged.can_modify_user(&user(true, None)).is_ok());
         assert_eq!(
             key.can_modify_user(&user(true, None)).unwrap_err().status,
             StatusCode::FORBIDDEN
@@ -772,5 +999,217 @@ mod tests {
 
         assert!(!flagless.can_link_identity(&target, false));
         assert!(!unscoped.can_link_identity(&target, true));
+    }
+
+    fn admin_api_key(
+        admin: &[&str],
+        server: &[&str],
+        unrestricted_admin: bool,
+    ) -> crate::models::admin_api_key::AdminApiKey {
+        serde_json::from_value(serde_json::json!({
+            "uuid": uuid::Uuid::new_v4(),
+            "creator": null,
+            "name": "key",
+            "key_start": "c7sa_0123456789a",
+            "allowed_ips": [],
+            "enabled": true,
+            "admin_permissions": admin,
+            "server_permissions": server,
+            "unrestricted_admin": unrestricted_admin,
+            "last_used": null,
+            "expires": null,
+            "created": chrono::NaiveDateTime::default(),
+            "extension_data": [],
+        }))
+        .unwrap()
+    }
+
+    // PermissionManager::for_admin_api_key
+    #[test]
+    fn an_admin_key_holds_only_its_listed_admin_permissions() {
+        for unrestricted in [false, true] {
+            let manager = PermissionManager::for_admin_api_key(&admin_api_key(
+                &["users.update"],
+                &["files.read"],
+                unrestricted,
+            ));
+
+            assert!(manager.has_admin_permission("users.update").is_ok());
+            assert!(manager.has_admin_permission("roles.read").is_err());
+        }
+    }
+
+    #[test]
+    fn an_admin_key_holds_no_user_permissions() {
+        for unrestricted in [false, true] {
+            let manager = PermissionManager::for_admin_api_key(&admin_api_key(
+                &["users.update"],
+                &["files.read"],
+                unrestricted,
+            ));
+
+            assert!(manager.has_user_permission("account.infos").is_err());
+            assert!(manager.has_user_permission("api-keys.create").is_err());
+        }
+    }
+
+    #[test]
+    fn an_admin_key_can_only_grant_what_it_lists() {
+        let manager = PermissionManager::for_admin_api_key(&admin_api_key(
+            &["roles.read"],
+            &["files.read"],
+            true,
+        ));
+
+        assert!(manager.can_grant(&["roles.read".into()], &["files.read".into()]));
+        assert!(!manager.can_grant(&["users.update".into()], &[]));
+        assert!(!manager.can_grant(&[], &["files.delete".into()]));
+    }
+
+    #[test]
+    fn only_a_flagged_admin_key_may_touch_admins() {
+        let restricted =
+            PermissionManager::for_admin_api_key(&admin_api_key(&["users.update"], &[], false));
+        let unrestricted =
+            PermissionManager::for_admin_api_key(&admin_api_key(&["users.update"], &[], true));
+
+        assert!(!restricted.is_unrestricted_admin());
+        assert!(unrestricted.is_unrestricted_admin());
+        assert_eq!(
+            restricted
+                .can_modify_user(&user(true, None))
+                .unwrap_err()
+                .status,
+            StatusCode::FORBIDDEN
+        );
+        assert!(unrestricted.can_modify_user(&user(true, None)).is_ok());
+        assert!(!restricted.can_impersonate(&user(true, None)));
+        assert!(unrestricted.can_impersonate(&user(true, None)));
+    }
+
+    #[test]
+    fn an_admin_key_is_identified_by_its_own_uuid() {
+        let key = admin_api_key(&[], &[], false);
+        let manager = PermissionManager::for_admin_api_key(&key);
+
+        assert_eq!(manager.user_uuid(), uuid::Uuid::nil());
+        assert_eq!(manager.admin_api_key_uuid(), Some(key.uuid));
+        assert_eq!(
+            PermissionManager::new(&user(true, None), CredentialScope::Session)
+                .admin_api_key_uuid(),
+            None
+        );
+    }
+
+    // PermissionManager::can_manage_admin_api_keys
+    #[test]
+    fn admin_keys_cannot_manage_admin_keys() {
+        for unrestricted in [false, true] {
+            assert_eq!(
+                PermissionManager::for_admin_api_key(&admin_api_key(
+                    &["admin-api-keys.create"],
+                    &[],
+                    unrestricted,
+                ))
+                .can_manage_admin_api_keys()
+                .unwrap_err()
+                .status,
+                StatusCode::FORBIDDEN
+            );
+        }
+    }
+
+    #[test]
+    fn only_a_session_or_unrestricted_account_key_manages_admin_keys() {
+        let mut session = manager(CredentialScope::Session);
+        session.user_admin = true;
+        let mut flagged = manager(unrestricted_api_key(&[], &[], &[]));
+        flagged.user_admin = true;
+        let mut key = manager(api_key(&[], &[], &[]));
+        key.user_admin = true;
+        let mut impersonating = manager(CredentialScope::Session);
+        impersonating.user_admin = true;
+        let impersonating = impersonating.for_impersonation();
+
+        assert!(session.can_manage_admin_api_keys().is_ok());
+        assert!(flagged.can_manage_admin_api_keys().is_ok());
+        assert_eq!(
+            key.can_manage_admin_api_keys().unwrap_err().status,
+            StatusCode::FORBIDDEN
+        );
+        assert_eq!(
+            impersonating
+                .can_manage_admin_api_keys()
+                .unwrap_err()
+                .status,
+            StatusCode::CONFLICT
+        );
+    }
+
+    // PermissionManager::reauthentication_session
+    #[test]
+    fn reauthentication_is_denied_while_impersonating() {
+        let manager = manager(CredentialScope::Session)
+            .for_session(uuid::Uuid::new_v4())
+            .for_impersonation();
+
+        for level in [
+            UserSessionReauthenticationLevel::Any,
+            UserSessionReauthenticationLevel::Full,
+        ] {
+            assert_eq!(
+                manager.reauthentication_session(level).unwrap_err().status,
+                StatusCode::CONFLICT
+            );
+        }
+    }
+
+    #[test]
+    fn reauthentication_checks_the_session() {
+        let session_uuid = uuid::Uuid::new_v4();
+        let manager = manager(CredentialScope::Session).for_session(session_uuid);
+
+        for level in [
+            UserSessionReauthenticationLevel::Any,
+            UserSessionReauthenticationLevel::Full,
+        ] {
+            assert_eq!(
+                manager.reauthentication_session(level).unwrap(),
+                Some(session_uuid)
+            );
+        }
+    }
+
+    #[test]
+    fn an_api_key_passes_single_factor_reauthentication() {
+        assert_eq!(
+            manager(api_key(&["account.infos"], &[], &[]))
+                .reauthentication_session(UserSessionReauthenticationLevel::Any)
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn an_api_key_is_denied_full_reauthentication() {
+        assert_eq!(
+            manager(api_key(&["account.infos"], &[], &[]))
+                .reauthentication_session(UserSessionReauthenticationLevel::Full)
+                .unwrap_err()
+                .status,
+            StatusCode::FORBIDDEN
+        );
+    }
+
+    #[test]
+    fn a_session_scope_without_a_session_is_denied_reauthentication() {
+        let manager = manager(CredentialScope::Session);
+
+        for level in [
+            UserSessionReauthenticationLevel::Any,
+            UserSessionReauthenticationLevel::Full,
+        ] {
+            assert!(manager.reauthentication_session(level).is_err());
+        }
     }
 }

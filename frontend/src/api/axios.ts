@@ -4,13 +4,23 @@ import axios, {
   AxiosInstance,
   AxiosRequestConfig,
   AxiosResponseHeaders,
+  CanceledError,
   InternalAxiosRequestConfig,
   RawAxiosResponseHeaders,
 } from 'axios';
 import { API_REQUEST_CANCELLED_CODE, ApiRequestEvent, ApiResponseEvent, globalTranslationHandle } from 'shared';
+import { hasReauthenticationPrompt, requestReauthentication } from '@/lib/auth/reauthentication.ts';
+import { hasParentSegment } from '@/lib/network/url.ts';
 import { safeSessionStorageGet, safeSessionStorageRemove, safeSessionStorageSet } from '@/lib/safeStorage.ts';
+import { reauthenticationLevel } from '@/lib/schemas/user.ts';
 import { getTranslations } from '@/providers/contexts/translationContext.ts';
 import { getGlobalStore } from '@/stores/global.ts';
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    reauthenticated?: boolean;
+  }
+}
 
 function captureServerName(headers: RawAxiosResponseHeaders | AxiosResponseHeaders | undefined) {
   const serverName = headers?.['x-server-name'];
@@ -67,6 +77,29 @@ function cancelledByExtension(config: InternalAxiosRequestConfig) {
   return new AxiosError(message, API_REQUEST_CANCELLED_CODE, config);
 }
 
+function cancelledReauthentication(config: InternalAxiosRequestConfig) {
+  const message = globalTranslationHandle
+    ? getTranslations().t('common.toast.reauthenticationCancelled', {})
+    : 'The identity confirmation was cancelled.';
+
+  return new CanceledError(message, config);
+}
+
+function refusedParentSegment(config: InternalAxiosRequestConfig) {
+  const message = globalTranslationHandle
+    ? getTranslations().t('common.toast.requestPathInvalid', {})
+    : 'This request was blocked because its path is invalid.';
+
+  return new AxiosError(message, AxiosError.ERR_INVALID_URL, config);
+}
+
+// request interceptors run last to first, so this checks the url extensions may have changed
+axiosInstance.interceptors.request.use((config) => {
+  if (config.url && hasParentSegment(config.url)) throw refusedParentSegment(config);
+
+  return config;
+});
+
 axiosInstance.interceptors.request.use((config) => {
   // settings are fetched before the extension context exists, they decide which extensions load
   const handlers = window.extensionContext?.extensionRegistry.events.api.requestHandlers;
@@ -105,6 +138,21 @@ axiosInstance.interceptors.response.use(
       }
     }
 
+    const requiredLevel = reauthenticationLevel.safeParse(error.response?.headers?.['calagopus-reauthentication']).data;
+    if (
+      error.response?.status === 403 &&
+      error.config &&
+      !error.config.reauthenticated &&
+      requiredLevel &&
+      hasReauthenticationPrompt()
+    ) {
+      if (await requestReauthentication(requiredLevel)) {
+        return axiosInstance({ ...error.config, reauthenticated: true });
+      }
+
+      return Promise.reject(cancelledReauthentication(error.config));
+    }
+
     if (
       error.response?.status === 401 &&
       error.config?.url?.startsWith('/api/') &&
@@ -140,6 +188,12 @@ export function setImpersonatedUser(uuid: string | null) {
 }
 
 setImpersonatedUser(getImpersonatedUser());
+
+export function isCancelledError(error: unknown): boolean {
+  return error instanceof AxiosError
+    ? error.code === 'ERR_CANCELED' || error.code === 'CanceledError'
+    : error instanceof Error && (error as Error & { code?: string }).code === 'ERR_CANCELED';
+}
 
 /**
  * Converts an error into a human readable response. Mostly just a generic helper to

@@ -1,12 +1,17 @@
 use chrono::{DateTime, Utc};
 use compact_str::CompactString;
 use indexmap::IndexMap;
-use shared::models::{
-    nest_egg::{
-        NestEggConfigScript, NestEggConfigStartup, NestEggConfigStop, ProcessConfigurationFile,
+use shared::{
+    models::{
+        backup_configuration::BackupConfigsS3,
+        nest_egg::{
+            NestEggConfigScript, NestEggConfigStartup, NestEggConfigStop, ProcessConfigurationFile,
+        },
+        server::ServerStatus,
+        server_backup::BackupDisk,
     },
-    server::ServerStatus,
-    server_backup::BackupDisk,
+    secret::Plain,
+    settings::TlsMode,
 };
 use std::collections::HashMap;
 
@@ -48,7 +53,7 @@ pub struct SourceMail {
     pub port: u16,
     pub username: Option<CompactString>,
     pub password: Option<CompactString>,
-    pub start_tls: bool,
+    pub tls_mode: TlsMode,
     pub from_address: CompactString,
     pub from_name: Option<CompactString>,
 }
@@ -63,7 +68,7 @@ pub struct SourceBackupConfig {
     pub id: i64,
     pub name: String,
     pub disk: BackupDisk,
-    pub s3: Option<shared::models::backup_configuration::BackupConfigsS3>,
+    pub s3: Option<BackupConfigsS3<Plain>>,
 }
 
 pub struct SourceUser {
@@ -359,7 +364,7 @@ pub struct PlanBackupConfig {
     pub uuid: uuid::Uuid,
     pub name: String,
     pub disk: BackupDisk,
-    pub s3: Option<shared::models::backup_configuration::BackupConfigsS3>,
+    pub s3: Option<BackupConfigsS3<Plain>>,
 }
 
 pub struct PlanUser {

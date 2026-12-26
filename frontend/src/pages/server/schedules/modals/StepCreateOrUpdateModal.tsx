@@ -1,18 +1,16 @@
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { ModalProps } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import getDatabaseInstances from '@/api/server/databases/instances/getDatabaseInstances.ts';
 import createScheduleStep from '@/api/server/schedules/steps/createScheduleStep.ts';
 import updateScheduleStep from '@/api/server/schedules/steps/updateScheduleStep.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import Select from '@/elements/input/Select.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import {
   ScheduleStepGroup,
@@ -52,6 +50,7 @@ import StepIf from '../steps/StepIf.tsx';
 import StepMatchRegex from '../steps/StepMatchRegex.tsx';
 import StepMoveBackup from '../steps/StepMoveBackup.tsx';
 import StepMoveDatabaseBackup from '../steps/StepMoveDatabaseBackup.tsx';
+import StepPatchFiles from '../steps/StepPatchFiles.tsx';
 import StepPullFile from '../steps/StepPullFile.tsx';
 import StepRenameFiles from '../steps/StepRenameFiles.tsx';
 import StepRestoreBackup from '../steps/StepRestoreBackup.tsx';
@@ -98,6 +97,18 @@ export default function StepCreateOrUpdateModal({
     },
     schema: serverScheduleStepUpdateSchema,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () =>
+      propStep
+        ? {
+            order: propStep.order,
+            action:
+              (propStep.action.type === 'create_backup' || propStep.action.type === 'create_database_backup') &&
+              !propStep.action.name
+                ? { ...propStep.action, name: null }
+                : propStep.action,
+          }
+        : { order: nextStepOrder ?? 1, action: scheduleStepDefaultMapping.send_command },
     onSubmit: async (values) => {
       if (propStep) {
         await updateScheduleStep(server.uuid, schedule.uuid, propStep.uuid, values);
@@ -118,22 +129,6 @@ export default function StepCreateOrUpdateModal({
       }
     },
   });
-
-  useEffect(() => {
-    if (propStep && props.opened) {
-      const values = {
-        order: propStep.order,
-        action:
-          (propStep.action.type === 'create_backup' || propStep.action.type === 'create_database_backup') &&
-          !propStep.action.name
-            ? { ...propStep.action, name: null }
-            : propStep.action,
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   const canReadInstances = useServerCan('database-instances.read');
   const { data: instancePage } = useQuery({
@@ -265,6 +260,8 @@ export default function StepCreateOrUpdateModal({
           <StepCompressFiles form={form} />
         ) : form.values.action.type === 'decompress_file' ? (
           <StepDecompressFile form={form} />
+        ) : form.values.action.type === 'patch_files' ? (
+          <StepPatchFiles form={form} />
         ) : form.values.action.type === 'pull_file' ? (
           <StepPullFile form={form} />
         ) : form.values.action.type === 'update_startup_variable' ? (
@@ -291,14 +288,13 @@ export default function StepCreateOrUpdateModal({
           </Alert>
         )}
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {propStep ? t('common.button.update', {}) : t('common.button.create', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.cancel', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={propStep ? t('common.button.update', {}) : t('common.button.create', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+          closeLabel={t('common.button.cancel', {})}
+        />
       </Stack>
     </FormModal>
   );

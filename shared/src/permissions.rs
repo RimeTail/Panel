@@ -122,6 +122,28 @@ pub(crate) static BASE_USER_PERMISSIONS: LazyLock<IndexMap<&'static str, Permiss
                 },
             ),
             (
+                "teams",
+                PermissionGroup {
+                    description: "Permissions that control the ability to manage teams the account owns or is a member of. What can be changed inside a team still depends on the preset and management held in it.",
+                    permissions: IndexMap::from([
+                        ("create", "Allows creating new teams."),
+                        (
+                            "read",
+                            "Allows viewing teams, their presets, members, servers and activity.",
+                        ),
+                        (
+                            "update",
+                            "Allows modifying teams, their presets, members and servers.",
+                        ),
+                        ("delete", "Allows deleting teams."),
+                        (
+                            "membership",
+                            "Allows accepting or declining team invites and leaving teams.",
+                        ),
+                    ]),
+                },
+            ),
+            (
                 "api-keys",
                 PermissionGroup {
                     description: "Permissions that control the ability to manage API keys on an account. API keys can never edit themselves or assign permissions they do not have.",
@@ -271,7 +293,7 @@ pub(crate) static BASE_ADMIN_PERMISSIONS: LazyLock<IndexMap<&'static str, Permis
                         ("read", "Allows viewing panel extensions."),
                         (
                             "manage",
-                            "Allows installing, updating, and removing panel extensions, usually also used to manage extension settings.",
+                            "Allows managing extension settings. Installing, updating, rebuilding, and removing panel extensions additionally requires an unrestricted administrator.",
                         ),
                     ]),
                 },
@@ -334,6 +356,22 @@ pub(crate) static BASE_ADMIN_PERMISSIONS: LazyLock<IndexMap<&'static str, Permis
                         ("read", "Allows viewing roles."),
                         ("update", "Allows modifying roles."),
                         ("delete", "Allows deleting roles."),
+                    ]),
+                },
+            ),
+            (
+                "teams",
+                PermissionGroup {
+                    description: "Permissions that control the ability to manage the teams of users for the panel.",
+                    permissions: IndexMap::from([
+                        ("create", "Allows creating new teams."),
+                        ("read", "Allows viewing teams and their presets."),
+                        (
+                            "update",
+                            "Allows modifying teams, adding and removing their members and attaching and detaching their servers.",
+                        ),
+                        ("delete", "Allows deleting teams."),
+                        ("activity", "Allows viewing a team's activity log."),
                     ]),
                 },
             ),
@@ -583,6 +621,19 @@ pub(crate) static BASE_ADMIN_PERMISSIONS: LazyLock<IndexMap<&'static str, Permis
                         ("read", "Allows viewing OAuth providers."),
                         ("update", "Allows modifying OAuth providers."),
                         ("delete", "Allows deleting OAuth providers."),
+                    ]),
+                },
+            ),
+            (
+                "admin-api-keys",
+                PermissionGroup {
+                    description: "Permissions that control the ability to manage admin API keys, which are not bound to a user.",
+                    permissions: IndexMap::from([
+                        ("create", "Allows creating new admin API keys."),
+                        ("read", "Allows viewing admin API keys."),
+                        ("update", "Allows modifying admin API keys."),
+                        ("delete", "Allows deleting admin API keys."),
+                        ("recreate", "Allows recreating the key of admin API keys."),
                     ]),
                 },
             ),

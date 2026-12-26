@@ -17,6 +17,11 @@ export class RouteRegistry implements Registry {
     this.adminRoutes.push(...other.adminRoutes);
     this.serverRoutes.push(...other.serverRoutes);
     this.serverRouteCategories.push(...other.serverRouteCategories);
+    this.globalRouteInterceptors.push(...other.globalRouteInterceptors);
+    this.authenticationRouteInterceptors.push(...other.authenticationRouteInterceptors);
+    this.accountRouteInterceptors.push(...other.accountRouteInterceptors);
+    this.adminRouteInterceptors.push(...other.adminRouteInterceptors);
+    this.serverRouteInterceptors.push(...other.serverRouteInterceptors);
 
     return this;
   }

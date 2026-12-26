@@ -1,6 +1,7 @@
 import { faCloudDownload, faDatabase, faMemory, faMicrochip, faUserLarge } from '@fortawesome/free-solid-svg-icons';
 import { faChartBar } from '@fortawesome/free-solid-svg-icons/faChartBar';
-import { useMemo, useState } from 'react';
+import { Stat } from '@mantine/core';
+import { ReactNode, useMemo, useState } from 'react';
 import { z } from 'zod';
 import ChartBlock from '@/elements/charts/ChartBlock.tsx';
 import ChartLegend from '@/elements/charts/ChartLegend.tsx';
@@ -11,10 +12,9 @@ import TitleCard from '@/elements/data-display/TitleCard.tsx';
 import SemiCircleProgress from '@/elements/feedback/SemiCircleProgress.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import Text from '@/elements/typography/Text.tsx';
-import Title from '@/elements/typography/Title.tsx';
 import { formatBytes, formatBytesRate, formatPercent, useStreamChart } from '@/lib/chart.ts';
 import { bytesToString, mbToBytes } from '@/lib/format/size.ts';
-import { usagePercentColor } from '@/lib/format/usage.ts';
+import { usagePercent, usagePercentColor } from '@/lib/format/usage.ts';
 import { adminSystemStatisticsSchema } from '@/lib/schemas/admin/system.ts';
 import { useWebsocket } from '@/plugins/websocket/useWebsocket.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -37,8 +37,33 @@ export interface SystemStatisticsLabels {
   connectionLost: string;
   cpuThreads: (model: string, threads: number) => string;
   memoryUsedByProcess: (size: string) => string;
+  available: (size: string) => string;
   networkIn: (size: string) => string;
   networkOut: (size: string) => string;
+}
+
+function ResourceStat({
+  label,
+  value,
+  suffix,
+  children,
+}: {
+  label: string;
+  value?: ReactNode;
+  suffix?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <Stat
+      size='xs'
+      className='flex-1'
+      classNames={{ body: 'flex-1 items-center text-center md:items-end md:text-right' }}
+    >
+      <Stat.Label>{label}</Stat.Label>
+      {value !== undefined && <Stat.Value suffix={suffix}>{value}</Stat.Value>}
+      {children}
+    </Stat>
+  );
 }
 
 export default function SystemStatistics({ wsPath, labels }: { wsPath: string; labels: SystemStatisticsLabels }) {
@@ -91,7 +116,11 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
   }
 
   const memoryPercent = (stats.memory.used / stats.memory.total) * 100;
-  const diskPercent = (stats.disk.used / stats.disk.total) * 100;
+  const diskPercent =
+    usagePercent(
+      stats.disk.used,
+      stats.disk.available !== undefined ? stats.disk.used + stats.disk.available : stats.disk.total,
+    ) ?? 0;
 
   return (
     <>
@@ -108,10 +137,7 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
                     filledSegmentColor={usagePercentColor(stats.cpu.used)}
                   />
                 </div>
-                <div className='flex flex-col text-center md:text-right flex-1'>
-                  <Title order={2}>{labels.cpu}</Title>
-                  <Text fw={500}>{labels.cpuThreads(stats.cpu.model, stats.cpu.threads)}</Text>
-                </div>
+                <ResourceStat label={labels.cpu} value={labels.cpuThreads(stats.cpu.model, stats.cpu.threads)} />
               </div>
             </Card>
             <Card>
@@ -124,15 +150,20 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
                     filledSegmentColor={usagePercentColor(memoryPercent)}
                   />
                 </div>
-                <div className='flex flex-col text-center md:text-right flex-1'>
-                  <Title order={2}>{labels.memory}</Title>
-                  <Text fw={500}>
-                    {bytesToString(stats.memory.used)} / {bytesToString(stats.memory.total)}
-                  </Text>
+                <ResourceStat
+                  label={labels.memory}
+                  value={bytesToString(stats.memory.used)}
+                  suffix={`/ ${bytesToString(stats.memory.total)}`}
+                >
                   <Text size='xs' c='dimmed'>
                     {labels.memoryUsedByProcess(bytesToString(stats.memory.usedProcess))}
                   </Text>
-                </div>
+                  {stats.memory.available !== undefined && (
+                    <Text size='xs' c='dimmed'>
+                      {labels.available(bytesToString(stats.memory.available))}
+                    </Text>
+                  )}
+                </ResourceStat>
               </div>
             </Card>
             <Card>
@@ -145,12 +176,17 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
                     filledSegmentColor={usagePercentColor(diskPercent)}
                   />
                 </div>
-                <div className='flex flex-col text-center md:text-right flex-1'>
-                  <Title order={2}>{labels.disk}</Title>
-                  <Text fw={500}>
-                    {bytesToString(stats.disk.used)} / {bytesToString(stats.disk.total)}
-                  </Text>
-                </div>
+                <ResourceStat
+                  label={labels.disk}
+                  value={bytesToString(stats.disk.used)}
+                  suffix={`/ ${bytesToString(stats.disk.total)}`}
+                >
+                  {stats.disk.available !== undefined && (
+                    <Text size='xs' c='dimmed'>
+                      {labels.available(bytesToString(stats.disk.available))}
+                    </Text>
+                  )}
+                </ResourceStat>
               </div>
             </Card>
             <Card>
@@ -160,8 +196,7 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
                     <StreamChart {...network.props} compact />
                   </div>
                 </div>
-                <div className='flex flex-col items-center md:items-end flex-1 gap-1'>
-                  <Title order={2}>{labels.network}</Title>
+                <ResourceStat label={labels.network}>
                   <div className='flex flex-col items-center md:items-end gap-1 text-sm'>
                     <ChartLegend series={network.series} />
                   </div>
@@ -169,7 +204,7 @@ export default function SystemStatistics({ wsPath, labels }: { wsPath: string; l
                     <span>{labels.networkIn(bytesToString(stats.network.received))}</span>
                     <span>{labels.networkOut(bytesToString(stats.network.sent))}</span>
                   </p>
-                </div>
+                </ResourceStat>
               </div>
             </Card>
           </div>

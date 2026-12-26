@@ -60,9 +60,11 @@ mod post {
             .fetch_all(state.database.read()),
         )?;
 
-        for server in &reset_servers {
-            Server::invalidate_cached(&state.database, server.uuid).await;
-        }
+        Server::invalidate_cached_many(
+            &state.database,
+            reset_servers.iter().map(|server| server.uuid),
+        )
+        .await;
 
         tokio::try_join!(
             sqlx::query!(
@@ -133,16 +135,23 @@ mod post {
                         .execute(&mut *transaction)
                         .await?;
 
-                        if let Err(err) = destination_node
-                            .api_client(&state.database)
-                            .await?
-                            .delete_servers_server(server.uuid)
-                            .await
+                        let api_client = destination_node.api_client(&state.database).await?;
+                        match tokio::time::timeout(
+                            std::time::Duration::from_secs(30),
+                            api_client.delete_servers_server(server.uuid),
+                        )
+                        .await
                         {
-                            tracing::error!(
-                                "failed to delete server on destination node: {:?}",
-                                err
-                            );
+                            Ok(Ok(_)) => {}
+                            Ok(Err(err)) => {
+                                tracing::error!(
+                                    "failed to delete server on destination node: {:?}",
+                                    err
+                                );
+                            }
+                            Err(_) => {
+                                tracing::error!("timed out deleting server on destination node")
+                            }
                         }
 
                         transaction.commit().await?;

@@ -3,10 +3,9 @@ import { resolve } from 'pathe';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';
 import createDirectory from '@/api/server/files/createDirectory.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverFilesDirectoryCreateSchema } from '@/lib/schemas/server/files.ts';
 import FilePathPreview from '@/pages/server/files/modals/FilePathPreview.tsx';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -15,7 +14,7 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
 
 export default function DirectoryNameModal({ ...props }: ModalProps) {
-  const { t } = useTranslations();
+  const { t, tReact } = useTranslations();
   const [_, setSearchParams] = useSearchParams();
   const server = useServerStore((state) => state.server);
   const browsingDirectory = useFileManager((state) => state.browsingDirectory);
@@ -53,18 +52,16 @@ export default function DirectoryNameModal({ ...props }: ModalProps) {
       />
 
       <FilePathPreview
-        label={t('pages.server.files.modal.createDirectory.createdAs', {})}
+        label={(path) => tReact('pages.server.files.modal.createDirectory.createdAs', { path })}
         path={resolve(browsingDirectory, form.values.name)}
       />
 
-      <ModalFooter>
-        <Button type='submit' loading={loading} disabled={!form.isValid()}>
-          {t('common.button.create', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={t('common.button.create', {})}
+        loading={loading}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

@@ -1,6 +1,8 @@
 import { ZodType, z } from 'zod';
 import { adminFullUserSchema } from '@/lib/schemas/admin/users.ts';
+import { userTeamMemberManagement } from '@/lib/schemas/user/teams.ts';
 import { nullableString } from '@/lib/serialization/transformers.ts';
+import { secretSet } from '../generic.ts';
 
 export const adminOAuthProviderSchema = z.looseObject({
   uuid: z.string(),
@@ -8,22 +10,24 @@ export const adminOAuthProviderSchema = z.looseObject({
   description: z.preprocess(nullableString, z.string().max(1024).nullable()),
   icon: z.preprocess(nullableString, z.string().max(128).nullable()).default(null),
   clientId: z.string().min(3).max(255),
-  clientSecret: z.preprocess(nullableString, z.string().min(3).max(255).nullable()),
+  clientSecret: secretSet.nullable(),
   authUrl: z.string().min(3).max(255),
   tokenUrl: z.string().min(3).max(255),
   infoUrl: z.string().min(3).max(255),
   infoUrls: z.record(z.string(), z.string()).default({}),
   scopes: z.array(z.string()),
   identifierPath: z.string().min(3).max(255),
-  emailPath: z.preprocess(nullableString, z.string().min(3).max(255).nullable()),
-  usernamePath: z.preprocess(nullableString, z.string().min(3).max(255).nullable()),
-  nameFirstPath: z.preprocess(nullableString, z.string().min(3).max(255).nullable()),
-  nameLastPath: z.preprocess(nullableString, z.string().min(3).max(255).nullable()),
+  emailPath: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
+  emailVerifiedPath: z.preprocess(nullableString, z.string().min(1).max(255).nullable()).default(null),
+  usernamePath: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
+  nameFirstPath: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
+  nameLastPath: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
   avatarUrlTemplate: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
   avatarOverwrite: z.boolean(),
   enabled: z.boolean(),
   loginViewable: z.boolean().default(true),
   loginOnly: z.boolean(),
+  registrationRequireVerifiedEmail: z.boolean().default(false),
   loginBypassTwoFactor: z.boolean(),
   linkViewable: z.boolean(),
   apiLinkable: z.boolean().default(false),
@@ -34,10 +38,15 @@ export const adminOAuthProviderSchema = z.looseObject({
 });
 
 export const adminOAuthProviderUpdateSchema = z.lazy(() =>
-  adminOAuthProviderSchema.omit({
-    uuid: true,
-    created: true,
-  }),
+  adminOAuthProviderSchema
+    .omit({
+      uuid: true,
+      created: true,
+    })
+    .extend({
+      clientSecret: z.preprocess(nullableString, z.string().min(3).max(255).nullable()).optional(),
+      clearClientSecret: z.boolean().optional(),
+    }),
 );
 
 export const adminOAuthProviderDiscoverySchema = adminOAuthProviderSchema.pick({
@@ -48,6 +57,7 @@ export const adminOAuthProviderDiscoverySchema = adminOAuthProviderSchema.pick({
   scopes: true,
   identifierPath: true,
   emailPath: true,
+  emailVerifiedPath: true,
   usernamePath: true,
   nameFirstPath: true,
   nameLastPath: true,
@@ -173,6 +183,13 @@ export const adminOAuthProviderMappingTypeSchema = z.discriminatedUnion('type', 
     serverUuid: z.string(),
     permissions: z.array(z.string()),
     ignoredFiles: z.array(z.string()),
+    revokeUnmatched: z.boolean(),
+  }),
+  z.object({
+    type: z.literal('team_member'),
+    teamUuid: z.string(),
+    presetUuid: z.string(),
+    management: z.array(userTeamMemberManagement),
     revokeUnmatched: z.boolean(),
   }),
 ]);

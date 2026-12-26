@@ -2,13 +2,14 @@ import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { PasswordInput as MantinePasswordInput, PasswordInputProps as MantinePasswordInputProps } from '@mantine/core';
 import { useMergedRef, useUncontrolled } from '@mantine/hooks';
-import { forwardRef, useRef } from 'react';
+import { forwardRef, ReactNode, useRef } from 'react';
 import { makeComponentHookable } from 'shared';
 import type { PasswordGeneratorConstraints } from '@/lib/auth/passwordGenerator.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import PasswordGeneratorPopover from '@/elements/input/PasswordGeneratorPopover.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 const VisibilityToggleIcon = ({ reveal }: { reveal: boolean }) =>
   reveal ? (
@@ -21,6 +22,7 @@ export interface PasswordInputProps extends MantinePasswordInputProps {
   withGenerator?: boolean;
   generatorConstraints?: PasswordGeneratorConstraints;
   onGenerate?: (password: string) => void;
+  actions?: ReactNode;
 }
 
 function setNativeInputValue(input: HTMLInputElement, value: string) {
@@ -39,10 +41,12 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
       visible,
       defaultVisible,
       onVisibilityChange,
+      actions,
       ...rest
     },
     ref,
   ) => {
+    const { t } = useTranslations();
     const inputRef = useRef<HTMLInputElement>(null);
     const mergedRef = useMergedRef(ref, inputRef);
 
@@ -69,21 +73,26 @@ const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
         visible={revealed}
         onVisibilityChange={setRevealed}
         {...(rest.autoComplete ? undefined : { ...ignorePasswordManagerProps, autoComplete: 'new-password' })}
-        {...(withGenerator
+        {...(withGenerator || actions
           ? {
-              rightSectionWidth: 60,
+              rightSectionWidth: 30 * (1 + (withGenerator ? 1 : 0) + (actions ? 1 : 0)),
               rightSection: (
                 <Group gap={2} wrap='nowrap'>
-                  <PasswordGeneratorPopover
-                    onGenerate={generate}
-                    constraints={generatorConstraints}
-                    disabled={rest.disabled || rest.readOnly}
-                  />
+                  {actions}
+                  {withGenerator && (
+                    <PasswordGeneratorPopover
+                      onGenerate={generate}
+                      constraints={generatorConstraints}
+                      disabled={rest.disabled || rest.readOnly}
+                    />
+                  )}
                   <ActionIcon
                     variant='subtle'
                     color='gray'
                     disabled={rest.disabled}
+                    aria-label={t('common.elements.passwordInput.toggleVisibility', {})}
                     aria-pressed={revealed}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setRevealed(!revealed)}
                   >
                     <VisibilityToggleIcon reveal={revealed} />

@@ -84,6 +84,7 @@ mod post {
             CreatableModel, IntoApiObject,
             user::{GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
+            user_session::UserSessionReauthenticationLevel,
             user_ssh_key::UserSshKey,
         },
         response::{ApiResponse, ApiResponseResult},
@@ -110,6 +111,7 @@ mod post {
     #[utoipa::path(post, path = "/", responses(
         (status = OK, body = inline(Response)),
         (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
         (status = CONFLICT, body = ApiError),
     ), request_body = inline(Payload))]
     pub async fn route(
@@ -127,6 +129,16 @@ mod post {
 
         permissions.has_user_permission("ssh-keys.create")?;
         permissions.deny_while_impersonating()?;
+
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
+            .await?;
 
         let ssh_keys_lock = state
             .cache

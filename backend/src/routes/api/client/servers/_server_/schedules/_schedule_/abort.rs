@@ -3,6 +3,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod post {
     use crate::routes::api::client::servers::_server_::schedules::_schedule_::GetServerSchedule;
+    use axum::http::StatusCode;
     use serde::Serialize;
     use shared::{
         ApiError, GetState,
@@ -21,6 +22,7 @@ mod post {
         (status = OK, body = inline(Response)),
         (status = BAD_REQUEST, body = ApiError),
         (status = UNAUTHORIZED, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
     ), params(
         (
             "server" = uuid::Uuid,
@@ -43,25 +45,38 @@ mod post {
     ) -> ApiResponseResult {
         permissions.has_server_permission("schedules.update")?;
 
+        if !schedule.enabled {
+            return ApiResponse::error("cannot abort a disabled schedule")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+
         state
             .cache
             .ratelimit(
                 format!("client/servers/{}/schedules/abort", server.uuid),
                 10,
                 60,
-                ip.to_string(),
+                *ip,
             )
             .await?;
 
         tokio::spawn(async move {
-            server
+            match server
                 .node
-                .fetch_cached(&state.database)
-                .await?
                 .api_client(&state.database)
                 .await?
                 .post_servers_server_schedules_schedule_abort(server.uuid, schedule.uuid)
-                .await?;
+                .await
+            {
+                Ok(_) => {}
+                Err(wings_api::client::ApiHttpError::Http(StatusCode::NOT_FOUND, err)) => {
+                    return ApiResponse::new_serialized(ApiError::new_wings_value(err))
+                        .with_status(StatusCode::NOT_FOUND)
+                        .ok();
+                }
+                Err(err) => return Err(err.into()),
+            }
 
             activity_logger
                 .log(

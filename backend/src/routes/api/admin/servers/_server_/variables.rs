@@ -130,6 +130,7 @@ mod put {
         }
 
         permissions.has_admin_permission("servers.variables")?;
+        permissions.can_modify_user(&server.owner)?;
 
         let variables = ServerVariable::all_by_server_uuid_egg_uuid(
             &state.database,
@@ -194,12 +195,23 @@ mod put {
             .await?;
         }
 
+        let logged_variables = shared::censor::redact_variables(
+            data.variables
+                .iter()
+                .map(|v| (v.env_variable.as_str(), v.value.as_str())),
+            |env_variable| {
+                variables
+                    .iter()
+                    .any(|v| v.variable.env_variable == env_variable && !v.variable.secret)
+            },
+        );
+
         activity_logger
             .log(
                 "server:variables.update",
                 serde_json::json!({
                     "uuid": server.uuid,
-                    "variables": data.variables
+                    "variables": logged_variables,
                 }),
             )
             .await;

@@ -1,7 +1,7 @@
 import fs from "fs"
 import http from "http"
 import { oas31 } from "openapi3-ts"
-import generateSchemaObject from "@/generate-schema-object"
+import generateSchemaObject, { setSerdeDefaultProperties } from "@/generate-schema-object"
 import { pascalCase, snakeCase } from "change-case"
 import { convertType } from "@/generate-schema-property"
 
@@ -61,6 +61,7 @@ const compatBodyProperties: Record<string, Record<string, 'client' | 'extra'>> =
     'post /api/servers/{server}/files/decompress': { ignored: 'client' },
     'post /api/servers/{server}/files/delete': { ignored: 'client' },
     'post /api/servers/{server}/files/ignore-matches': { ignored: 'client' },
+    'post /api/servers/{server}/files/patch': { ignored: 'client' },
     'post /api/servers/{server}/files/pull': { ignored: 'client' },
     'put /api/servers/{server}/files/rename': { ignored: 'client', create_directories: 'extra' },
     'post /api/servers/{server}/files/search': { match_context: 'extra' },
@@ -71,14 +72,18 @@ const compatBodyProperties: Record<string, Record<string, 'client' | 'extra'>> =
     'post /api/servers/{server}/files/trash/purge': { ignored: 'client' },
     'post /api/servers/{server}/files/trash/{entry}/restore': { ignored: 'client' },
     'post /api/servers/{server}/files/trash/{entry}/return': { ignored: 'client' },
+    'post /api/servers/{server}/backup': { forced_ignore: 'extra' },
     'post /api/servers/{server}/reinstall': { start_on_completion: 'extra' },
 }
 
 /** Properties wings only started sending after the schema shipped, so older nodes omit them. */
 const serdeDefaultProperties: Record<string, string[]> = {
     QueryResultSet: ['truncated'],
-    ResourceUsage: ['trash_bytes'],
+    ResourceUsage: ['trash_bytes', 'disk'],
+    SystemStatsMemory: ['available'],
+    SystemStatsDisk: ['available'],
 }
+setSerdeDefaultProperties(serdeDefaultProperties)
 
 /** The same, for properties of a route's inline response bodies. */
 const serdeDefaultResponseProperties: Record<string, string[]> = {
@@ -164,7 +169,7 @@ const overlays: string[] = []
 clientOutput.write(`// This file is auto-generated from OpenAPI spec. Do not edit manually.
 use super::*;
 use futures_util::TryStreamExt;
-use http_client::{CLIENT, USER_AGENT};
+use http_client::{CLIENT, MAX_MSGPACK_NESTING_DEPTH, USER_AGENT};
 use reqwest::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 use std::{
@@ -292,6 +297,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                     Ok(data) => {
                         let mut de =
                             rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                        de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                         match T::deserialize(&mut de) {
                             Ok(data) => Ok(data),
                             Err(err) => Err(ApiHttpError::MsgpackDecode(err)),
@@ -306,6 +313,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                         Ok(data) => {
                             let mut de =
                                 rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                            de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                             match super::ApiError::deserialize(&mut de) {
                                 Ok(data) => data,
                                 Err(err) => super::ApiError {
@@ -435,9 +444,9 @@ for (const [name, schema] of Object.entries(openapi.components?.schemas || {})) 
     if (schema.$ref || name === 'CompactString') continue
 
     // internally tagged enums the generator cannot represent, hand-written in extra.rs
-    if (name === 'QueryValue' || name === 'ServerSelector' || name === 'BackupTestTarget' || name === 'TupleUnit') continue
+    if (name === 'QueryValue' || name === 'ServerSelector' || name === 'BackupTestTarget' || name === 'Source' || name === 'TupleUnit') continue
 
-    generateSchemaObject(output, 0, null, name, schema as oas31.SchemaObject, false, { serdeDefault: serdeDefaultProperties[name] })
+    generateSchemaObject(output, 0, null, name, schema as oas31.SchemaObject)
 }
 
 for (const [path, route] of Object.entries(openapi.paths ?? {})) {

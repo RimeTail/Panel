@@ -6,7 +6,7 @@ import { create, StoreApi } from 'zustand';
 import { createContext } from 'zustand-utils';
 import type { FileMoveGroup } from '@/pages/server/files/list/fileMove.ts';
 import type { TrashItemConflict } from '@/pages/server/files/trash/entry/trashItems.ts';
-import { getEmptyPaginationSet, httpErrorToHuman } from '@/api/axios.ts';
+import { getEmptyPaginationSet, getHttpStatus, httpErrorToHuman } from '@/api/axios.ts';
 import { DirectoryResponse } from '@/api/server/files/loadDirectory.ts';
 import searchFiles from '@/api/server/files/searchFiles.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
@@ -39,6 +39,7 @@ export type ModalType =
   | 'permissions'
   | 'archive'
   | 'extract'
+  | 'patch'
   | 'delete'
   | 'details'
   | 'nameDirectory'
@@ -108,9 +109,11 @@ export interface FileManagerStore {
   stagingUploadsNow: number;
   setStagingUploadsNow: (now: number) => void;
   browsingError: string | null;
+  browsingErrorStatus: number | null;
   setBrowsingError: (error: string | null) => void;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   fetchNextPage: () => void;
   browsingPrimaryFilesystem: boolean;
   setBrowsingPrimaryFilesystem: (state: boolean) => void;
@@ -154,6 +157,8 @@ export interface FileManagerStore {
   setEditorEngine: (engine: 'monaco' | 'pierre') => void;
   editorPreviewTabs: boolean;
   setEditorPreviewTabs: (state: boolean) => void;
+  markdownPreviewMode: MarkdownPreviewMode;
+  setMarkdownPreviewMode: (mode: MarkdownPreviewMode) => void;
   alwaysOverwrite: boolean;
   setAlwaysOverwrite: (state: boolean) => void;
   vscodeUriScheme: string;
@@ -218,10 +223,13 @@ export type FileManagerSettingField =
   | 'editorFontSize'
   | 'editorEngine'
   | 'editorPreviewTabs'
+  | 'markdownPreviewMode'
   | 'alwaysOverwrite'
   | 'vscodeUriScheme'
   | 'imageViewerSmoothing'
   | 'audioPlayerVolume';
+
+export type MarkdownPreviewMode = 'edit' | 'split' | 'preview';
 
 export const EDITOR_FONT_SIZE_DEFAULT = 14;
 export const EDITOR_FONT_SIZE_MIN = 6;
@@ -254,6 +262,11 @@ const userSettingFields: {
     fallback: () => (window.matchMedia('(pointer: coarse)').matches ? 'pierre' : 'monaco'),
   },
   editorPreviewTabs: { key: 'file_manager::editor_preview_tabs', schema: booleanSchema, fallback: () => true },
+  markdownPreviewMode: {
+    key: 'file_manager::markdown_preview_mode',
+    schema: z.enum(['edit', 'split', 'preview']),
+    fallback: () => 'edit',
+  },
   alwaysOverwrite: { key: 'file_manager::always_overwrite', schema: booleanSchema, fallback: () => false },
   vscodeUriScheme: {
     key: 'file_manager::vscode_uri_scheme',
@@ -417,9 +430,11 @@ export const createFileManagerStore = (
       stagingUploadsNow: Date.now(),
       setStagingUploadsNow: (now) => set({ stagingUploadsNow: now }),
       browsingError: null,
-      setBrowsingError: (error) => set({ browsingError: error }),
+      browsingErrorStatus: null,
+      setBrowsingError: (error) => set({ browsingError: error, browsingErrorStatus: null }),
       hasNextPage: false,
       isFetchingNextPage: false,
+      isFetchNextPageError: false,
       fetchNextPage: () => undefined,
       browsingPrimaryFilesystem: true,
       setBrowsingPrimaryFilesystem: (state) => set({ browsingPrimaryFilesystem: state }),
@@ -445,7 +460,12 @@ export const createFileManagerStore = (
           return { collapsedSearchPreviews };
         }),
       setSearchInfo: (info) =>
-        set((state) => ({ searchInfo: info, browsingError: null, searchGeneration: state.searchGeneration + 1 })),
+        set((state) => ({
+          searchInfo: info,
+          browsingError: null,
+          browsingErrorStatus: null,
+          searchGeneration: state.searchGeneration + 1,
+        })),
       searchGeneration: 0,
       beginSearch: () => {
         const generation = get().searchGeneration + 1;
@@ -463,6 +483,7 @@ export const createFileManagerStore = (
           },
           browsingEntries: { total: entries.length, page: 1, perPage: entries.length, data: entries },
           browsingError: null,
+          browsingErrorStatus: null,
           searchGeneration: state.searchGeneration + 1,
         })),
 
@@ -506,6 +527,11 @@ export const createFileManagerStore = (
         writeUserSettingField('editorPreviewTabs', state);
         set({ editorPreviewTabs: state });
       },
+      markdownPreviewMode: readUserSettingField('markdownPreviewMode'),
+      setMarkdownPreviewMode: (mode) => {
+        writeUserSettingField('markdownPreviewMode', mode);
+        set({ markdownPreviewMode: mode });
+      },
       alwaysOverwrite: readUserSettingField('alwaysOverwrite'),
       setAlwaysOverwrite: (state) => {
         writeUserSettingField('alwaysOverwrite', state);
@@ -546,7 +572,7 @@ export const createFileManagerStore = (
 
         queryClient
           .invalidateQueries({
-            queryKey: [...queryKeys.server(serverUuid).files.all(), 'lines'],
+            queryKey: queryKeys.server(serverUuid).files.all(),
           })
           .catch((e) => console.error(e));
 
@@ -571,17 +597,10 @@ export const createFileManagerStore = (
               });
             })
             .catch((error) => {
-              if (isCurrent()) set({ browsingError: httpErrorToHuman(error) });
+              if (isCurrent())
+                set({ browsingError: httpErrorToHuman(error), browsingErrorStatus: getHttpStatus(error) });
             });
-
-          return;
         }
-
-        queryClient
-          .invalidateQueries({
-            queryKey: queryKeys.server(serverUuid).files.all(),
-          })
-          .catch((e) => console.error(e));
       },
       patchDirectoryEntries: async (directory, names) => {
         if (names.length === 0) return;

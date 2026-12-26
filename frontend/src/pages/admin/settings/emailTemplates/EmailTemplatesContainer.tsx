@@ -21,6 +21,7 @@ import TextInput from '@/elements/input/TextInput.tsx';
 import Divider from '@/elements/layout/Divider.tsx';
 import Group from '@/elements/layout/Group.tsx';
 import Paper from '@/elements/layout/Paper.tsx';
+import SegmentedControl from '@/elements/layout/SegmentedControl.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import NavLink from '@/elements/navigation/NavLink.tsx';
@@ -31,9 +32,11 @@ import { queryKeys } from '@/lib/queryKeys.ts';
 import { liveValidation } from '@/plugins/form/liveValidation.ts';
 import { useUnsavedChanges } from '@/plugins/form/useFormDraft.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
+import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useAdminStore } from '@/stores/admin.tsx';
+import EmailTemplatePreview from './EmailTemplatePreview.tsx';
 import EmailVariablesSection from './EmailVariablesSection.tsx';
 
 const templateFormSchema = z.object({
@@ -44,14 +47,17 @@ const templateFormSchema = z.object({
 export default function EmailTemplatesContainer() {
   const { addToast } = useToast();
   const { t, tReact } = useTranslations();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const emailTwoFactorEnabled = useAdminStore((state) => state.app.emailTwoFactorEnabled);
   const emailVerificationRequired = useAdminStore((state) => state.app.emailVerificationRequired);
 
   const [selectedIdentifier, setSelectedIdentifier] = useState<string | null>(null);
-  const [editorContent, setEditorContent] = useState<string>('');
+  const [editorContent, setEditorContent] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pendingSelection, setPendingSelection] = useState<{ identifier: string | null } | null>(null);
+  const [view, setView] = useState<'editor' | 'preview'>('editor');
 
   const form = useForm<z.infer<typeof templateFormSchema>>({
     initialValues: { subject: '', enabled: true },
@@ -106,21 +112,33 @@ export default function EmailTemplatesContainer() {
 
     form.setValues(values);
     form.resetDirty(values);
-    setEditorContent('');
+    setEditorContent(null);
   }, [template]);
 
-  const handleSelect = (identifier: string | null) => {
+  const savedContent = template ? (template.content ?? template.defaultContent) : '';
+  const effectiveContent = template ? (editorContent ?? savedContent) : '';
+  const isContentDirty = template !== undefined && editorContent !== null && editorContent !== savedContent;
+  const isDirty = isContentDirty || form.isDirty();
+
+  const isRootAdmin = !!user?.admin;
+  const templateLocked = !isRootAdmin && !!template?.carriesCredentials;
+
+  const doSelect = (identifier: string | null) => {
+    form.resetDirty();
+    setEditorContent(null);
     setSelectedIdentifier(identifier);
-    setEditorContent('');
+    setPendingSelection(null);
   };
 
-  const effectiveContent = template
-    ? editorContent !== ''
-      ? editorContent
-      : (template.content ?? template.defaultContent)
-    : '';
-  const isContentDirty =
-    template !== undefined && editorContent !== '' && editorContent !== (template.content ?? template.defaultContent);
+  const handleSelect = (identifier: string | null) => {
+    if (identifier === selectedIdentifier) return;
+
+    if (isDirty) {
+      setPendingSelection({ identifier });
+      return;
+    }
+    doSelect(identifier);
+  };
 
   const dependentFeature =
     selectedIdentifier === 'two_factor_code' && emailTwoFactorEnabled
@@ -129,7 +147,7 @@ export default function EmailTemplatesContainer() {
         ? t('pages.admin.settings.tabs.mailTemplates.page.alert.disabledVerification', {})
         : null;
 
-  const blocker = useUnsavedChanges('mailTemplates', isContentDirty || form.isDirty());
+  const blocker = useUnsavedChanges('mailTemplates', isDirty);
 
   const doSave = () => {
     if (!selectedIdentifier || !template) return;
@@ -165,7 +183,7 @@ export default function EmailTemplatesContainer() {
     })
       .then(() => {
         queryClient.invalidateQueries({ queryKey: queryKeys.admin.emailTemplates.detail(selectedIdentifier!) });
-        setEditorContent('');
+        setEditorContent(null);
         addToast(t('pages.admin.settings.tabs.mailTemplates.page.toast.reset', {}), 'success');
       })
       .catch((err) => addToast(httpErrorToHuman(err), 'error'))
@@ -251,6 +269,19 @@ export default function EmailTemplatesContainer() {
         {t('common.modal.unsavedChanges.content', {}).md()}
       </ConfirmationModal>
       <ConfirmationModal
+        title={t('common.modal.unsavedChanges.title', {})}
+        opened={pendingSelection !== null}
+        onClose={() => setPendingSelection(null)}
+        onConfirmed={() => {
+          if (pendingSelection) doSelect(pendingSelection.identifier);
+        }}
+        confirm={t('common.button.discard', {})}
+      >
+        {t('pages.admin.settings.tabs.mailTemplates.page.modal.discard.content', {
+          identifier: selectedIdentifier ?? '',
+        }).md()}
+      </ConfirmationModal>
+      <ConfirmationModal
         title={t('pages.admin.settings.tabs.mailTemplates.page.modal.reset.title', {})}
         opened={confirmReset}
         onClose={() => setConfirmReset(false)}
@@ -283,7 +314,7 @@ export default function EmailTemplatesContainer() {
         {sidebar}
 
         {selectedIdentifier === null ? (
-          <EmailVariablesSection templateIdentifier={null} className='flex-1 min-w-0' />
+          <EmailVariablesSection templateIdentifier={null} locked={!isRootAdmin} className='flex-1 min-w-0' />
         ) : (
           <>
             <Paper withBorder radius='md' className='flex! flex-col flex-1 min-w-0 overflow-hidden'>
@@ -303,10 +334,32 @@ export default function EmailTemplatesContainer() {
                         <Text size='sm' fw={500} style={{ fontFamily: 'var(--mantine-font-family-monospace)' }}>
                           {selectedIdentifier}
                         </Text>
+                        <AdminCan action={['settings.read', 'email-templates.update']}>
+                          <SegmentedControl
+                            size='xs'
+                            value={view}
+                            onChange={(value) => setView(value as 'editor' | 'preview')}
+                            data={[
+                              {
+                                value: 'editor',
+                                label: t('pages.admin.settings.tabs.mailTemplates.page.preview.editor', {}),
+                              },
+                              {
+                                value: 'preview',
+                                label: t('pages.admin.settings.tabs.mailTemplates.page.preview.preview', {}),
+                              },
+                            ]}
+                          />
+                        </AdminCan>
                       </Group>
                       <Group gap='xs'>
                         <AdminCan action={['settings.read', 'email-templates.update']}>
-                          <Button size='xs' variant='subtle' onClick={() => setConfirmReset(true)} disabled={saving}>
+                          <Button
+                            size='xs'
+                            variant='subtle'
+                            onClick={() => setConfirmReset(true)}
+                            disabled={saving || templateLocked}
+                          >
                             {t('common.tooltip.resetToDefault', {})}
                           </Button>
                         </AdminCan>
@@ -314,7 +367,7 @@ export default function EmailTemplatesContainer() {
                           <Button
                             size='xs'
                             loading={saving}
-                            disabled={!isContentDirty && !form.isDirty()}
+                            disabled={templateLocked || !isDirty || !form.isValid() || effectiveContent === ''}
                             onClick={doSave}
                           >
                             {t('common.button.save', {})}
@@ -325,6 +378,9 @@ export default function EmailTemplatesContainer() {
                   </div>
                   <Divider />
                   <Stack gap='md' p='md'>
+                    {templateLocked && (
+                      <Alert>{t('pages.admin.settings.tabs.mailTemplates.page.alert.credentialsLocked', {})}</Alert>
+                    )}
                     <Group align='flex-start'>
                       <TextInput
                         label={t('pages.admin.settings.tabs.mailTemplates.page.form.subject', {})}
@@ -349,32 +405,52 @@ export default function EmailTemplatesContainer() {
 
                   <Divider />
 
-                  <div className='relative flex-1 min-h-[60vh]'>
-                    <div className='absolute inset-0'>
-                      <MonacoEditor
-                        height='100%'
-                        language='html'
-                        value={effectiveContent}
-                        options={{
-                          automaticLayout: true,
-                          stickyScroll: { enabled: false },
-                          minimap: { enabled: false },
-                          codeLens: false,
-                          scrollBeyondLastLine: false,
-                          smoothScrolling: false,
-                          inertialScroll: true,
-                          wordWrap: 'on',
-                        }}
-                        onChange={(value) => setEditorContent(value ?? '')}
+                  {view === 'preview' ? (
+                    template.previewable ? (
+                      <EmailTemplatePreview
+                        identifier={selectedIdentifier}
+                        subject={form.values.subject}
+                        content={effectiveContent}
+                        enabled={form.values.enabled}
+                        variables={[...(globalVariables ?? []), ...(templateVariables ?? [])]}
                       />
+                    ) : (
+                      <Stack p='md'>
+                        <Alert>{t('pages.admin.settings.tabs.mailTemplates.page.preview.unavailable', {})}</Alert>
+                      </Stack>
+                    )
+                  ) : (
+                    <div className='relative flex-1 min-h-[60vh]'>
+                      <div className='absolute inset-0'>
+                        <MonacoEditor
+                          height='100%'
+                          language='html'
+                          value={effectiveContent}
+                          options={{
+                            automaticLayout: true,
+                            stickyScroll: { enabled: false },
+                            minimap: { enabled: false },
+                            codeLens: false,
+                            scrollBeyondLastLine: false,
+                            smoothScrolling: false,
+                            inertialScroll: true,
+                            wordWrap: 'on',
+                          }}
+                          onChange={(value) => setEditorContent(value ?? '')}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </>
               )}
             </Paper>
 
-            <div className='shrink-0 lg:w-[26rem] w-full lg:relative'>
-              <EmailVariablesSection templateIdentifier={selectedIdentifier} className='lg:absolute lg:inset-0' />
+            <div className='shrink-0 lg:w-104 w-full lg:relative'>
+              <EmailVariablesSection
+                templateIdentifier={selectedIdentifier}
+                locked={templateLocked}
+                className='lg:absolute lg:inset-0'
+              />
             </div>
           </>
         )}

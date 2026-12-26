@@ -7,7 +7,7 @@ use crate::{
     jwt::BasePayload,
     models::{InsertQueryBuilder, UpdateQueryBuilder, server_variable::ServerVariable},
     prelude::*,
-    storage::StorageUrlRetriever,
+    secret::StoredSecrets,
 };
 use compact_str::ToCompactString;
 use futures_util::StreamExt;
@@ -20,6 +20,8 @@ use std::{
     sync::{Arc, LazyLock},
 };
 use utoipa::ToSchema;
+
+const WINGS_REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 #[derive(Debug, ToSchema, Serialize, Deserialize, Type, PartialEq, Eq, Hash, Clone, Copy)]
 #[serde(rename_all = "kebab-case")]
@@ -62,6 +64,11 @@ impl BackupDisk {
             BackupDisk::ProxmoxBackupServer => wings_api::BackupAdapter::ProxmoxBackupServer,
             BackupDisk::Kopia => wings_api::BackupAdapter::Kopia,
         }
+    }
+
+    #[inline]
+    pub fn is_abortable(self) -> bool {
+        !matches!(self, BackupDisk::Btrfs | BackupDisk::Zfs)
     }
 }
 
@@ -157,6 +164,7 @@ pub enum ServerBackupDeletionStatus {
 
 impl BaseModel for ServerBackup {
     const NAME: &'static str = "server_backup";
+    const TABLE: &'static str = "server_backups";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -1062,7 +1070,7 @@ impl ServerBackup {
         &self,
         state: &crate::State,
         request_host: Option<&str>,
-        user: &super::user::User,
+        subject: Option<uuid::Uuid>,
         credential: Option<uuid::Uuid>,
         node: &super::node::Node,
         archive_format: wings_api::StreamableArchiveFormat,
@@ -1088,9 +1096,9 @@ impl ServerBackup {
         }
 
         if matches!(self.disk, BackupDisk::S3)
-            && let Some(mut s3_configuration) = backup_configuration.backup_configs.s3
+            && let Some(s3_configuration) = backup_configuration.backup_configs.s3
         {
-            s3_configuration.decrypt(&state.database).await?;
+            let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
             let (client, bucket) = s3_configuration.into_client();
 
@@ -1108,10 +1116,23 @@ impl ServerBackup {
             let presigning_config = aws_sdk_s3::presigning::PresigningConfig::expires_in(
                 std::time::Duration::from_mins(15),
             )?;
+            let (_, extension) = file_path
+                .rsplit('/')
+                .next()
+                .and_then(|name| name.split_once('.'))
+                .unwrap_or_default();
+
             let presigned = client
                 .get_object()
                 .bucket(bucket)
                 .key(&**file_path)
+                .response_content_disposition(crate::utils::encode_content_disposition(
+                    &crate::utils::download_file_name(
+                        Some(&self.name),
+                        &self.uuid.to_compact_string(),
+                        extension,
+                    ),
+                ))
                 .presigned(presigning_config)
                 .await?;
 
@@ -1119,13 +1140,14 @@ impl ServerBackup {
         }
 
         #[derive(Serialize)]
-        struct BackupDownloadJwt {
+        struct BackupDownloadJwt<'a> {
             #[serde(flatten)]
             base: BasePayload,
 
             backup_uuid: uuid::Uuid,
             unique_id: uuid::Uuid,
             database: bool,
+            file_name: &'a str,
             credential: Option<uuid::Uuid>,
         }
 
@@ -1137,7 +1159,7 @@ impl ServerBackup {
                     base: BasePayload {
                         scope: "backup-download".into(),
                         issuer: "panel".into(),
-                        subject: Some(user.uuid.to_compact_string()),
+                        subject: subject.map(|subject| subject.to_compact_string()),
                         audience: Vec::new(),
                         expiration_time: Some(chrono::Utc::now().timestamp() + 900),
                         not_before: None,
@@ -1147,6 +1169,7 @@ impl ServerBackup {
                     backup_uuid: self.uuid,
                     unique_id: uuid::Uuid::new_v4(),
                     database: self.kind == ServerBackupKind::DatabaseInstance,
+                    file_name: &self.name,
                     credential,
                 },
             )
@@ -1204,22 +1227,23 @@ impl ServerBackup {
                 .await?;
         }
 
-        server
-            .node
-            .fetch_cached(&state.database)
-            .await?
-            .api_client(&state.database)
-            .await?
-            .post_servers_server_backup_backup_restore(
+        let api_client = server.node.api_client(&state.database).await?;
+        let request_data = wings_api::servers_server_backup_backup_restore::post::RequestBody {
+            adapter: self.disk.to_wings_adapter(),
+            download_url: self.wings_restore_download_url(state, server.uuid).await?,
+            truncate_directory: options.truncate_directory,
+        };
+
+        tokio::time::timeout(
+            WINGS_REQUEST_TIMEOUT,
+            api_client.post_servers_server_backup_backup_restore(
                 server.uuid,
                 self.uuid,
-                &wings_api::servers_server_backup_backup_restore::post::RequestBody {
-                    adapter: self.disk.to_wings_adapter(),
-                    download_url: self.wings_restore_download_url(state, server.uuid).await?,
-                    truncate_directory: options.truncate_directory,
-                },
-            )
-            .await?;
+                &request_data,
+            ),
+        )
+        .await
+        .map_err(|_| anyhow::anyhow!("timed out starting the backup restore on the node"))??;
 
         Self::get_event_emitter().emit(
             state.clone(),
@@ -1285,8 +1309,6 @@ impl ServerBackup {
 
         server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .post_servers_server_database_backup_backup_restore(
@@ -1487,11 +1509,11 @@ impl ServerBackup {
             .fetch_cached(&state.database)
             .await?;
 
-        let Some(mut s3_configuration) = backup_configuration.backup_configs.s3 else {
+        let Some(s3_configuration) = backup_configuration.backup_configs.s3 else {
             return Ok(None);
         };
 
-        s3_configuration.decrypt(&state.database).await?;
+        let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
         let compression_type = s3_configuration.compression_type;
         let (client, bucket) = s3_configuration.into_client();
@@ -1544,8 +1566,6 @@ impl ServerBackup {
 
         let client = server
             .node
-            .fetch_cached(&state.database)
-            .await?
             .api_client(&state.database)
             .await?
             .ignoring(server.subuser_ignored_files.clone().unwrap_or_default());
@@ -1699,7 +1719,6 @@ impl ServerBackup {
     pub async fn into_admin_node_api_object(
         self,
         state: &crate::State,
-        storage_url_retriever: &StorageUrlRetriever<'_>,
         retention_status: Option<retention::ServerBackupRetentionStatus>,
     ) -> Result<AdminApiNodeServerBackup, crate::database::DatabaseError> {
         let deletion_status = self.deletion_status();
@@ -1711,17 +1730,11 @@ impl ServerBackup {
                     server
                         .fetch_cached(&state.database)
                         .await?
-                        .into_admin_api_object(state, storage_url_retriever)
-                        .await?,
+                        .into_admin_summary_api_object(),
                 ),
                 None => None,
             },
-            node: self
-                .node
-                .fetch_cached(&state.database)
-                .await?
-                .into_admin_api_object(state, ())
-                .await?,
+            node: self.node.fetch_admin_ref_cached(&state.database).await?,
             backup_group_uuid: self.backup_group_uuid,
             system_backup_policy_uuid: self.system_backup_policy_uuid,
             database_instance_uuid: self.database_instance_uuid,
@@ -1733,6 +1746,7 @@ impl ServerBackup {
             is_locked: self.locked,
             is_browsable: self.browsable,
             is_streaming: self.streaming,
+            is_abortable: self.disk.is_abortable(),
             is_shared: self.shared,
             checksum: self.checksum,
             bytes: self.bytes,
@@ -1749,15 +1763,12 @@ impl ServerBackup {
 #[async_trait::async_trait]
 impl IntoAdminApiObject for ServerBackup {
     type AdminApiObject = AdminApiServerBackup;
-    type ExtraArgs<'a> = (
-        &'a crate::storage::StorageUrlRetriever<'a>,
-        Option<retention::ServerBackupRetentionStatus>,
-    );
+    type ExtraArgs<'a> = Option<retention::ServerBackupRetentionStatus>;
 
     async fn into_admin_api_object<'a>(
         self,
         state: &crate::State,
-        (storage_url_retriever, retention_status): Self::ExtraArgs<'a>,
+        retention_status: Self::ExtraArgs<'a>,
     ) -> Result<Self::AdminApiObject, crate::database::DatabaseError> {
         let deletion_status = self.deletion_status();
         let api_object = AdminApiServerBackup::init_hooks(&self, state).await?;
@@ -1770,8 +1781,7 @@ impl IntoAdminApiObject for ServerBackup {
                         server
                             .fetch_cached(&state.database)
                             .await?
-                            .into_admin_api_object(state, storage_url_retriever)
-                            .await?,
+                            .into_admin_summary_api_object(),
                     ),
                     None => None,
                 },
@@ -1786,6 +1796,7 @@ impl IntoAdminApiObject for ServerBackup {
                 is_locked: self.locked,
                 is_browsable: self.browsable,
                 is_streaming: self.streaming,
+                is_abortable: self.disk.is_abortable(),
                 is_shared: self.shared,
                 checksum: self.checksum,
                 bytes: self.bytes,
@@ -1842,6 +1853,7 @@ impl IntoApiObject for ServerBackup {
                 is_locked: self.locked,
                 is_browsable: self.browsable,
                 is_streaming: self.streaming,
+                is_abortable: self.disk.is_abortable(),
                 checksum: self.checksum,
                 bytes: self.bytes,
                 files: self.files,
@@ -1957,6 +1969,16 @@ impl CreatableModel for ServerBackup {
             .into());
         }
 
+        let forced_ignored_files = match options.database_instance {
+            Some(_) => Vec::new(),
+            None => options
+                .server
+                .egg_configuration(&state.database)
+                .await?
+                .backup_ignored_files()
+                .to_vec(),
+        };
+
         let mut transaction = state.database.write().begin().await?;
 
         let mut query_builder = InsertQueryBuilder::new("server_backups");
@@ -2009,35 +2031,16 @@ impl CreatableModel for ServerBackup {
         let ignored_files_str = options
             .ignored_files
             .iter()
+            .chain(&forced_ignored_files)
             .map(|s| s.as_str())
             .collect::<Vec<_>>()
             .join("\n");
+        let forced_ignored_files_str = forced_ignored_files.join("\n");
 
         tokio::spawn(async move {
             tracing::debug!(backup = %backup_uuid, "creating server backup");
 
-            let node = match server.node.fetch_cached(&database).await {
-                Ok(node) => node,
-                Err(err) => {
-                    tracing::error!(backup = %backup_uuid, "failed to create server backup: {:?}", err);
-
-                    if let Err(err) = sqlx::query!(
-                        "UPDATE server_backups
-                        SET successful = false, completed = NOW()
-                        WHERE server_backups.uuid = $1",
-                        backup_uuid
-                    )
-                    .execute(database.write())
-                    .await
-                    {
-                        tracing::error!(backup = %backup_uuid, "failed to update server backup status: {:?}", err);
-                    }
-
-                    return;
-                }
-            };
-
-            let api_client = match node.api_client(&database).await {
+            let api_client = match server.node.api_client(&database).await {
                 Ok(api_client) => api_client,
                 Err(err) => {
                     tracing::error!(backup = %backup_uuid, "failed to create server backup: {:?}", err);
@@ -2072,12 +2075,16 @@ impl CreatableModel for ServerBackup {
                     .await
                     .map(|_| ()),
                 None => api_client
-                    .post_servers_server_backup(
+                    .post_servers_server_backup_with(
                         server.uuid,
                         &wings_api::servers_server_backup::post::RequestBody {
                             adapter: backup_disk.to_wings_adapter(),
                             uuid: backup_uuid,
                             ignore: ignored_files_str.into(),
+                        },
+                        &wings_api::servers_server_backup::post::Extra {
+                            forced_ignore: forced_ignored_files_str.into(),
+                            ..Default::default()
                         },
                     )
                     .await
@@ -2434,7 +2441,7 @@ impl ServerBackup {
         }
 
         if self.disk == BackupDisk::S3 {
-            let Some(mut s3_configuration) =
+            let Some(s3_configuration) =
                 backup_configuration.and_then(|c| c.backup_configs.s3.clone())
             else {
                 if options.force {
@@ -2448,7 +2455,7 @@ impl ServerBackup {
                 ));
             };
 
-            s3_configuration.decrypt(&state.database).await?;
+            let s3_configuration = s3_configuration.decrypt(&state.database).await?;
 
             let compression_type = s3_configuration.compression_type;
             let (client, bucket) = s3_configuration.into_client();
@@ -3209,8 +3216,8 @@ impl ServerBackup {
 #[schema(title = "AdminNodeServerBackup")]
 pub struct AdminApiNodeServerBackup {
     pub uuid: uuid::Uuid,
-    pub server: Option<super::server::AdminApiServer>,
-    pub node: super::node::AdminApiNode,
+    pub server: Option<super::server::AdminApiServerSummary>,
+    pub node: super::node::AdminApiNodeRef,
     pub backup_group_uuid: Option<uuid::Uuid>,
     pub system_backup_policy_uuid: Option<uuid::Uuid>,
     pub database_instance_uuid: Option<uuid::Uuid>,
@@ -3224,6 +3231,7 @@ pub struct AdminApiNodeServerBackup {
     pub is_locked: bool,
     pub is_browsable: bool,
     pub is_streaming: bool,
+    pub is_abortable: bool,
     pub is_shared: bool,
 
     pub checksum: Option<compact_str::CompactString>,
@@ -3245,7 +3253,7 @@ pub struct AdminApiNodeServerBackup {
 #[schema(title = "AdminServerBackup")]
 pub struct AdminApiServerBackup {
     pub uuid: uuid::Uuid,
-    pub server: Option<super::server::AdminApiServer>,
+    pub server: Option<super::server::AdminApiServerSummary>,
     pub backup_group_uuid: Option<uuid::Uuid>,
     pub system_backup_policy_uuid: Option<uuid::Uuid>,
     pub database_instance_uuid: Option<uuid::Uuid>,
@@ -3259,6 +3267,7 @@ pub struct AdminApiServerBackup {
     pub is_locked: bool,
     pub is_browsable: bool,
     pub is_streaming: bool,
+    pub is_abortable: bool,
     pub is_shared: bool,
 
     pub checksum: Option<compact_str::CompactString>,
@@ -3299,6 +3308,7 @@ pub struct ApiServerBackup {
     pub is_locked: bool,
     pub is_browsable: bool,
     pub is_streaming: bool,
+    pub is_abortable: bool,
 
     pub checksum: Option<compact_str::CompactString>,
     pub bytes: i64,

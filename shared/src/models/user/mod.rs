@@ -4,7 +4,9 @@ use crate::{
     prelude::*,
     storage::StorageUrlRetriever,
 };
+use axum::http::StatusCode;
 use garde::Validate;
+use rand::distr::SampleString;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, postgres::PgRow};
 use std::{
@@ -55,8 +57,43 @@ pub struct User {
     extension_data: super::ModelExtensionData,
 }
 
+impl PreviewSample for User {
+    fn preview_sample(settings: &crate::settings::AppSettings) -> Self {
+        Self {
+            uuid: uuid::Uuid::nil(),
+            role: None,
+            external_id: None,
+            avatar: None,
+            username: "alex".into(),
+            email: "alex@example.com".into(),
+            name_first: Some("Alex".into()),
+            name_last: Some("Doe".into()),
+            admin: false,
+            frozen: false,
+            suspended: false,
+            totp_enabled: false,
+            totp_last_used: None,
+            totp_secret: None,
+            email_two_factor_enabled: false,
+            has_security_key: false,
+            email_verified: true,
+            password_login_disabled: false,
+            language: settings.app.language.clone(),
+            has_password: true,
+            created: chrono::Utc::now().naive_utc(),
+            extension_data: Vec::new(),
+        }
+    }
+}
+
 impl BaseModel for User {
     const NAME: &'static str = "user";
+    const TABLE: &'static str = "users";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::left::<super::role::Role>(
+        "role_",
+        "role_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -73,7 +110,7 @@ impl BaseModel for User {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             ("users.uuid", compact_str::format_compact!("{prefix}uuid")),
             (
                 "users.external_id",
@@ -145,11 +182,7 @@ impl BaseModel for User {
                 "users.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::role::Role::base_columns(Some("role_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -159,12 +192,15 @@ impl BaseModel for User {
         Ok(Self {
             uuid: row.try_get(compact_str::format_compact!("{prefix}uuid").as_str())?,
             role: if row
-                .try_get::<uuid::Uuid, _>(
+                .try_get::<Option<uuid::Uuid>, _>(
                     compact_str::format_compact!("{prefix}role_uuid").as_str(),
-                )
-                .is_ok()
+                )?
+                .is_some()
             {
-                Some(super::role::Role::map(Some("role_"), row)?)
+                Some(super::role::Role::map(
+                    Some(&compact_str::format_compact!("{prefix}role_")),
+                    row,
+                )?)
             } else {
                 None
             },
@@ -317,10 +353,11 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE users.external_id = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(external_id)
         .fetch_optional(database.read())
@@ -382,12 +419,13 @@ impl User {
             r#"
             SELECT {}, {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             JOIN user_security_keys ON user_security_keys.user_uuid = users.uuid
             WHERE user_security_keys.credential_id = $1
             "#,
             Self::columns_sql(None),
-            super::user_security_key::UserSecurityKey::columns_sql(Some("security_key_"))
+            super::user_security_key::UserSecurityKey::columns_sql(Some("security_key_")),
+            joins = Self::joins_sql()
         )))
         .bind(credential_id.to_vec())
         .fetch_optional(database.read())
@@ -409,16 +447,116 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.email) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(email)
         .fetch_optional(database.read())
         .await?;
 
         row.try_map(|row| Self::map(None, &row))
+    }
+
+    /// The account behind an invited email address, created on the spot when there is none yet
+    /// and password login lets it be claimed.
+    pub async fn by_email_or_create_invited(
+        state: &crate::State,
+        email: &str,
+        transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    ) -> Result<(Self, bool), crate::database::DatabaseError> {
+        let mut user_created = false;
+        let user = match Self::by_email(&state.database, email).await? {
+            Some(user) => {
+                if !user.can_add_credentials(&*state.settings.get().await?)
+                    && (user.has_password
+                        || user.has_security_key
+                        || super::user_oauth_link::UserOAuthLink::exists_usable_by_user_uuid(
+                            &state.database,
+                            user.uuid,
+                        )
+                        .await?)
+                {
+                    return Err(anyhow::Error::new(
+                        crate::response::DisplayError::new(
+                            "user has not verified their email yet, ask them to verify it first",
+                        )
+                        .with_status(StatusCode::CONFLICT),
+                    )
+                    .into());
+                }
+
+                user
+            }
+            None => {
+                if !state
+                    .settings
+                    .get_as(|s| s.app.password_login_enabled)
+                    .await?
+                {
+                    let message = if super::oauth_provider::OAuthProvider::exists_registrable(
+                        &state.database,
+                    )
+                    .await?
+                    {
+                        "user not found, they must sign in before being added"
+                    } else {
+                        "user not found, an administrator must create their account"
+                    };
+
+                    return Err(anyhow::Error::new(
+                        crate::response::DisplayError::new(message)
+                            .with_status(StatusCode::NOT_FOUND),
+                    )
+                    .into());
+                }
+
+                let username = email
+                    .split('@')
+                    .next()
+                    .unwrap_or("unknown")
+                    .chars()
+                    .filter(|c| c.is_alphanumeric() || *c == '_')
+                    .take(10)
+                    .collect::<compact_str::CompactString>();
+                let username = compact_str::format_compact!(
+                    "{username}_{}",
+                    rand::distr::Alphanumeric.sample_string(&mut rand::rng(), 4)
+                );
+
+                let language = state.settings.get_as(|s| s.app.language.clone()).await?;
+
+                let create_options = CreateUserOptions {
+                    role_uuid: None,
+                    external_id: None,
+                    username: username.clone(),
+                    email: email.into(),
+                    name_first: None,
+                    name_last: None,
+                    password: None,
+                    admin: false,
+                    frozen: false,
+                    suspended: false,
+                    verify_email: false,
+                    send_email: false,
+                    language,
+                };
+                match Self::create_with_transaction(state, create_options, transaction).await {
+                    Ok(user) => {
+                        user_created = true;
+                        user
+                    }
+                    Err(err) => {
+                        tracing::error!(username = %username, email = %email, "failed to create invited user: {:?}", err);
+                        return Err(err);
+                    }
+                }
+            }
+        };
+
+        Ok((user, user_created))
     }
 
     pub async fn by_email_password(
@@ -430,10 +568,11 @@ impl User {
             r#"
             SELECT {}, users.password AS password_hash
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.email) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(email)
         .fetch_optional(database.read())
@@ -450,10 +589,11 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.username) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(username)
         .fetch_optional(database.read())
@@ -471,10 +611,11 @@ impl User {
             r#"
             SELECT {}, users.password AS password_hash
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE lower(users.username) = lower($1)
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(username)
         .fetch_optional(database.read())
@@ -648,11 +789,12 @@ impl User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             JOIN user_ssh_keys ON user_ssh_keys.user_uuid = users.uuid
             WHERE lower(users.username) = lower($1) AND user_ssh_keys.fingerprint = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(username)
         .bind(
@@ -678,10 +820,11 @@ impl User {
             format!(
                 r#"
                 FROM users
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
+                {joins}
                 WHERE users.role_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["users.username", "users.email"], &["users.uuid"]),
+                joins = Self::joins_sql()
             ),
             "users.created, users.uuid",
         )
@@ -702,10 +845,11 @@ impl User {
             format!(
                 r#"
                 FROM users
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
+                {joins}
                 WHERE {search}
                 "#,
                 search = super::search_sql(1, &["users.username", "users.email"], &["users.uuid"]),
+                joins = Self::joins_sql()
             ),
             "users.created, users.uuid",
         )
@@ -731,10 +875,6 @@ impl User {
         database: &crate::database::Database,
         password: &str,
     ) -> Result<bool, crate::database::DatabaseError> {
-        if !self.has_password {
-            return Ok(true);
-        }
-
         let row = sqlx::query(
             r#"
             SELECT users.password
@@ -766,7 +906,7 @@ impl User {
         Ok(true)
     }
 
-    /// Update the User password, `None` will disallow password login and not require one when changing
+    /// Update the User password, `None` will disallow password login
     pub async fn update_password(
         &mut self,
         database: &Arc<crate::database::Database>,
@@ -817,7 +957,7 @@ impl User {
         Ok(())
     }
 
-    /// Update the User password, `None` will disallow password login and not require one when changing
+    /// Update the User password, `None` will disallow password login
     pub async fn update_password_with_transaction(
         &mut self,
         database: &crate::database::Database,
@@ -916,6 +1056,36 @@ impl User {
             .any(|method| self.has_two_factor_method(*method, settings))
     }
 
+    /// Every factor the user can prove at the login checkpoint, which excludes security keys: they
+    /// have no checkpoint step, only a login of their own.
+    pub fn checkpoint_two_factor_methods(
+        &self,
+        settings: &crate::settings::AppSettings,
+    ) -> Vec<crate::settings::app::TwoFactorMethod> {
+        let enforced = self.require_two_factor(settings) && self.satisfies_two_factor(settings);
+
+        self.two_factor_methods(settings)
+            .into_iter()
+            .filter(|method| {
+                matches!(
+                    method,
+                    crate::settings::app::TwoFactorMethod::Totp
+                        | crate::settings::app::TwoFactorMethod::Email
+                )
+            })
+            .filter(|method| !enforced || settings.app.two_factor_accepted_methods.contains(method))
+            .collect()
+    }
+
+    /// Whether the user meets an enforced two-factor requirement solely through factors that cannot
+    /// be proven at the login checkpoint, in which case handing them a session would let them past
+    /// `check_account_gates` without ever presenting a second factor.
+    pub fn two_factor_unprovable(&self, settings: &crate::settings::AppSettings) -> bool {
+        self.require_two_factor(settings)
+            && self.satisfies_two_factor(settings)
+            && self.checkpoint_two_factor_methods(settings).is_empty()
+    }
+
     /// Why the user may not reach any server through wings right now, whatever the credential.
     pub fn wings_access_denial(
         &self,
@@ -941,6 +1111,22 @@ impl User {
             && !matches!(settings.mail_mode, crate::settings::MailMode::None)
     }
 
+    pub fn require_email_verification_for_credentials(
+        &self,
+        settings: &crate::settings::AppSettings,
+    ) -> bool {
+        (settings.app.email_verification_required
+            || settings.app.email_verification_required_for_credentials)
+            && !matches!(settings.mail_mode, crate::settings::MailMode::None)
+            && !crate::utils::is_internal_email(&self.email)
+    }
+
+    /// Whether the user may add anything that signs in or acts as them. Until the email is
+    /// verified the account may belong to someone who registered with another person's address.
+    pub fn can_add_credentials(&self, settings: &crate::settings::AppSettings) -> bool {
+        self.email_verified || !self.require_email_verification_for_credentials(settings)
+    }
+
     pub async fn into_api_full_object(
         self,
         state: &crate::State,
@@ -953,6 +1139,8 @@ impl User {
         let two_factor_satisfied = self.satisfies_two_factor(settings);
         let two_factor_methods = self.two_factor_methods(settings);
         let require_email_verification = self.require_email_verification(settings);
+        let require_email_verification_for_credentials =
+            self.require_email_verification_for_credentials(settings);
 
         let role = if let Some(r) = self.role {
             Some(r.into_admin_api_object(state, ()).await?)
@@ -983,6 +1171,7 @@ impl User {
                 two_factor_satisfied,
                 email_verified: self.email_verified,
                 require_email_verification,
+                require_email_verification_for_credentials,
                 password_login_disabled: self.password_login_disabled,
                 language: self.language,
                 has_password: self.has_password,
@@ -1044,6 +1233,8 @@ impl IntoAdminApiObject for User {
         let two_factor_satisfied = self.satisfies_two_factor(settings);
         let two_factor_methods = self.two_factor_methods(settings);
         let require_email_verification = self.require_email_verification(settings);
+        let require_email_verification_for_credentials =
+            self.require_email_verification_for_credentials(settings);
 
         let role = if let Some(r) = self.role {
             Some(r.into_admin_api_object(state, ()).await?)
@@ -1075,6 +1266,7 @@ impl IntoAdminApiObject for User {
                 two_factor_satisfied,
                 email_verified: self.email_verified,
                 require_email_verification,
+                require_email_verification_for_credentials,
                 password_login_disabled: self.password_login_disabled,
                 language: self.language,
                 has_password: self.has_password,
@@ -1102,9 +1294,12 @@ pub struct CreateUserOptions {
     #[schema(max_length = 255)]
     pub external_id: Option<compact_str::CompactString>,
 
-    #[garde(length(chars, min = 3, max = 48), pattern("^[a-zA-Z0-9_]+$"))]
+    #[garde(
+        length(chars, min = 3, max = 48),
+        pattern("^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$")
+    )]
     #[schema(min_length = 3, max_length = 48)]
-    #[schema(pattern = "^[a-zA-Z0-9_]+$")]
+    #[schema(pattern = "^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$")]
     pub username: compact_str::CompactString,
     #[garde(email, length(max = 255))]
     #[schema(format = "email", max_length = 255)]
@@ -1234,9 +1429,12 @@ pub struct UpdateUserOptions {
     )]
     pub external_id: Option<Option<compact_str::CompactString>>,
 
-    #[garde(length(chars, min = 3, max = 48), pattern("^[a-zA-Z0-9_]+$"))]
+    #[garde(
+        length(chars, min = 3, max = 48),
+        pattern("^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$")
+    )]
     #[schema(min_length = 3, max_length = 48)]
-    #[schema(pattern = "^[a-zA-Z0-9_]+$")]
+    #[schema(pattern = "^[a-zA-Z0-9_]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$")]
     pub username: Option<compact_str::CompactString>,
     #[garde(email, length(max = 255))]
     #[schema(format = "email", max_length = 255)]
@@ -1494,10 +1692,11 @@ impl ByUuid for User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE users.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(database.read())
@@ -1514,10 +1713,11 @@ impl ByUuid for User {
             r#"
             SELECT {}
             FROM users
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE users.uuid = $1
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(uuid)
         .fetch_one(&mut **transaction)
@@ -1572,6 +1772,7 @@ pub struct ApiFullUser {
 
     pub email_verified: bool,
     pub require_email_verification: bool,
+    pub require_email_verification_for_credentials: bool,
     pub password_login_disabled: bool,
 
     pub language: compact_str::CompactString,
@@ -1611,6 +1812,7 @@ pub struct AdminApiUser {
 
     pub email_verified: bool,
     pub require_email_verification: bool,
+    pub require_email_verification_for_credentials: bool,
     pub password_login_disabled: bool,
 
     pub language: compact_str::CompactString,
@@ -1618,4 +1820,23 @@ pub struct AdminApiUser {
     pub has_password: bool,
 
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "AdminUserRef")]
+pub struct AdminApiUserRef {
+    pub uuid: uuid::Uuid,
+    pub username: compact_str::CompactString,
+}
+
+impl IntoAdminApiRefObject for User {
+    type AdminApiRefObject = AdminApiUserRef;
+
+    #[inline]
+    fn into_admin_ref_api_object(self) -> Self::AdminApiRefObject {
+        AdminApiUserRef {
+            uuid: self.uuid,
+            username: self.username,
+        }
+    }
 }

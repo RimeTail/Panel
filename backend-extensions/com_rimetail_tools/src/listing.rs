@@ -366,7 +366,7 @@ async fn describe(
     let Some(server) = Server::by_uuid_optional(&state.database, server).await? else {
         return Ok(None);
     };
-    let status = match dns::target_of(state, &server).await? {
+    let status = match dns::target_of(&server) {
         Some(target) => tokio::time::timeout(
             PING_TIMEOUT,
             players::public_status(state, &target.target, target.port),

@@ -346,7 +346,7 @@ async fn show(
         )
         .await?;
 
-    let status = match dns::target_of(&state, &server).await? {
+    let status = match dns::target_of(&server) {
         Some(target) => {
             match tokio::time::timeout(PING_TIMEOUT, ping(&state, &target.target, target.port))
                 .await

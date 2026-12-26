@@ -1,9 +1,9 @@
 import { ModalProps } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
+import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { useEffect } from 'react';
 import { z } from 'zod';
 import updateDatabaseAgentHostInstance from '@/api/admin/database-agent-hosts/updateDatabaseAgentHostInstance.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import MultiKeyValueInput from '@/elements/input/MultiKeyValueInput.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import SizeInput from '@/elements/input/SizeInput.tsx';
@@ -11,8 +11,9 @@ import Switch from '@/elements/input/Switch.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
+import { adminDatabaseAgentHostInstanceUpdateSchema } from '@/lib/schemas/admin/databaseAgentHosts.ts';
 import { adminDatabaseAgentBaseSchema } from '@/lib/schemas/admin/servers.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
@@ -50,6 +51,15 @@ export default function DatabaseAgentHostInstanceEditModal({ hostUuid, instance,
 
   const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<FormValues>({
     initialValues: buildInitialValues(),
+    validate: zod4Resolver(
+      adminDatabaseAgentHostInstanceUpdateSchema.pick({
+        memory: true,
+        swap: true,
+        disk: true,
+        ioWeight: true,
+        cpu: true,
+      }),
+    ),
     onClose: props.onClose,
     onSubmit: async (values) => {
       await updateDatabaseAgentHostInstance(hostUuid, instance.uuid, {
@@ -126,7 +136,13 @@ export default function DatabaseAgentHostInstanceEditModal({ hostUuid, instance,
           'memory',
           t('common.form.memory', {}),
           (value) => (
-            <SizeInput mode='mb' min={0} value={value} onChange={(v) => form.setFieldValue('memory', v)} />
+            <SizeInput
+              mode='mb'
+              min={0}
+              value={value}
+              error={form.errors.memory}
+              onChange={form.getInputProps('memory').onChange}
+            />
           ),
           instance.memory,
         )}
@@ -134,7 +150,13 @@ export default function DatabaseAgentHostInstanceEditModal({ hostUuid, instance,
           'swap',
           t('pages.admin.databaseAgentTemplates.tabs.general.page.form.swap', {}),
           (value) => (
-            <SizeInput mode='mb' min={-1} value={value} onChange={(v) => form.setFieldValue('swap', v)} />
+            <SizeInput
+              mode='mb'
+              min={-1}
+              value={value}
+              error={form.errors.swap}
+              onChange={form.getInputProps('swap').onChange}
+            />
           ),
           instance.swap,
         )}
@@ -142,7 +164,13 @@ export default function DatabaseAgentHostInstanceEditModal({ hostUuid, instance,
           'disk',
           t('common.form.disk', {}),
           (value) => (
-            <SizeInput mode='mb' min={0} value={value} onChange={(v) => form.setFieldValue('disk', v)} />
+            <SizeInput
+              mode='mb'
+              min={0}
+              value={value}
+              error={form.errors.disk}
+              onChange={form.getInputProps('disk').onChange}
+            />
           ),
           instance.disk,
         )}
@@ -150,7 +178,7 @@ export default function DatabaseAgentHostInstanceEditModal({ hostUuid, instance,
           'cpu',
           t('pages.admin.databaseAgentTemplates.tabs.general.page.form.cpu', {}),
           (value) => (
-            <NumberInput min={0} value={value} onChange={(v) => form.setFieldValue('cpu', Number(v) || 0)} />
+            <NumberInput min={0} value={value} error={form.errors.cpu} onChange={form.getInputProps('cpu').onChange} />
           ),
           instance.cpu,
         )}
@@ -162,20 +190,19 @@ export default function DatabaseAgentHostInstanceEditModal({ hostUuid, instance,
               min={0}
               max={1000}
               value={value}
-              onChange={(v) => form.setFieldValue('ioWeight', Number(v) || 0)}
+              error={form.errors.ioWeight}
+              onChange={form.getInputProps('ioWeight').onChange}
             />
           ),
           instance.ioWeight ?? 500,
         )}
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('common.button.save', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('common.button.save', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

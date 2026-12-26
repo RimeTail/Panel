@@ -1,7 +1,7 @@
 import { faCircleCheck, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import verifyEmail from '@/api/auth/verifyEmail.ts';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import resendEmailVerification from '@/api/me/account/resendEmailVerification.ts';
@@ -13,6 +13,7 @@ import Center from '@/elements/layout/Center.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import Title from '@/elements/typography/Title.tsx';
+import { rememberPostLoginRedirect } from '@/lib/auth/postLoginRedirect.ts';
 import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
@@ -23,6 +24,7 @@ export default function VerifyEmail() {
   const { user, setUser } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const [searchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
@@ -37,17 +39,24 @@ export default function VerifyEmail() {
       return;
     }
 
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
     verifyEmail(token)
       .then((response) => {
         setEmail(response.email);
-
-        if (user && user.uuid === response.userUuid) {
-          setUser({ ...user, email: response.email, emailVerified: true });
-        }
+        setUser({ ...user, email: response.email, emailVerified: true });
       })
       .catch((msg) => setError(httpErrorToHuman(msg)))
       .finally(() => setLoading(false));
   }, []);
+
+  const doLoginRedirect = () => {
+    rememberPostLoginRedirect(pathname + search);
+    navigate('/auth/login');
+  };
 
   const doResendVerification = () => {
     setResending(true);
@@ -76,21 +85,28 @@ export default function VerifyEmail() {
               <Center>
                 <Spinner />
               </Center>
+            ) : !user ? (
+              <>
+                <Text c='dimmed'>{t('pages.auth.verifyEmail.loginRequired', {})}</Text>
+                <Button onClick={doLoginRedirect} size='md' fullWidth>
+                  {t('pages.auth.button.login', {})}
+                </Button>
+              </>
             ) : error ? (
               <>
                 <Text c='dimmed'>{t('pages.auth.verifyEmail.failed', {})}</Text>
-                {user && !user.emailVerified && (
+                {!user.emailVerified && (
                   <Button onClick={doResendVerification} loading={resending} size='md' fullWidth>
                     {t('pages.account.account.alert.verifyEmail.button.resend', {})}
                   </Button>
                 )}
                 <Button
-                  variant={user && !user.emailVerified ? 'light' : undefined}
-                  onClick={() => navigate(user ? '/account' : '/auth/login')}
+                  variant={!user.emailVerified ? 'light' : undefined}
+                  onClick={() => navigate('/account')}
                   size='md'
                   fullWidth
                 >
-                  {user ? t('pages.auth.verifyEmail.button.continue', {}) : t('pages.auth.button.login', {})}
+                  {t('common.button.continue', {})}
                 </Button>
               </>
             ) : (
@@ -101,8 +117,8 @@ export default function VerifyEmail() {
                 <Text c='dimmed' className='text-center'>
                   {t('pages.auth.verifyEmail.success', { email }).md()}
                 </Text>
-                <Button onClick={() => navigate(user ? '/' : '/auth/login')} size='md' fullWidth>
-                  {user ? t('pages.auth.verifyEmail.button.continue', {}) : t('pages.auth.button.login', {})}
+                <Button onClick={() => navigate('/')} size='md' fullWidth>
+                  {t('common.button.continue', {})}
                 </Button>
               </>
             )}

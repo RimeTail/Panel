@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
-type ItemKey = Parameters<ReturnType<typeof useTranslations>['tItem']>[0];
+export type ItemKey = Parameters<ReturnType<typeof useTranslations>['tItem']>[0];
 
 interface BulkActionOptions {
   action: string;
@@ -33,7 +33,7 @@ export function useBulkAction() {
     if (items.length === 0) {
       addToast(t('common.bulkActions.nothingToDo', {}), 'info');
       onFinished?.();
-      return;
+      return { successful: 0, failed: 0 };
     }
 
     setLoading(action);
@@ -43,8 +43,15 @@ export function useBulkAction() {
     const successful = results.filter((result) => result.status === 'fulfilled').length;
     const failed = results.length - successful;
 
+    // a dismissed identity prompt cancels every request, keep the selection for a retry
+    if (results.every((result) => result.status === 'rejected' && isCancelledError(result.reason))) {
+      return { successful, failed };
+    }
+
     if (failed > 0) {
-      const firstError = results.find((result) => result.status === 'rejected');
+      const firstError = results
+        .filter((result) => result.status === 'rejected')
+        .find((result) => !isCancelledError(result.reason));
 
       if (successful === 0 && firstError) {
         addToast(httpErrorToHuman(firstError.reason), 'error');
@@ -72,6 +79,8 @@ export function useBulkAction() {
     }
 
     onFinished?.();
+
+    return { successful, failed };
   };
 
   const runRequest = async ({ action, itemKey, verb, request, onFinished }: RunRequestOptions) => {
@@ -81,7 +90,7 @@ export function useBulkAction() {
     try {
       result = await request();
     } catch (msg) {
-      addToast(httpErrorToHuman(msg), 'error');
+      if (!isCancelledError(msg)) addToast(httpErrorToHuman(msg), 'error');
       return;
     } finally {
       setLoading(null);

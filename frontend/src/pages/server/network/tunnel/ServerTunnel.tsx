@@ -47,7 +47,7 @@ type Peer = z.infer<typeof serverTunnelPeerSchema>;
 type Disconnecting = { peer: Peer; incoming: boolean };
 
 export default function ServerTunnel() {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const canCreate = useServerCan('connections.create');
@@ -101,7 +101,7 @@ export default function ServerTunnel() {
       {
         type: 'action',
         icon: faPen,
-        label: t('pages.server.tunnel.action.rename', {}),
+        label: t('pages.server.tunnel.button.rename', {}),
         onClick: () => setRenaming(true),
         color: 'gray',
         canAccess: canUpdate,
@@ -109,7 +109,7 @@ export default function ServerTunnel() {
       {
         type: 'action',
         icon: faPlug,
-        label: t('pages.server.tunnel.action.editPorts', {}),
+        label: t('pages.server.tunnel.button.editPorts', {}),
         onClick: () => setEditingPorts(true),
         color: 'gray',
         canAccess: canUpdate,
@@ -158,7 +158,7 @@ export default function ServerTunnel() {
     const menuAction = (peer: Peer, incoming: boolean, active: boolean): ContextMenuItem => ({
       type: 'action',
       icon: active ? faTrash : faPlus,
-      label: t(`pages.server.tunnel.action.${active ? 'remove' : 'grant'}${incoming ? 'Incoming' : 'Outgoing'}`, {}),
+      label: t(`pages.server.tunnel.button.${active ? 'remove' : 'grant'}${incoming ? 'Incoming' : 'Outgoing'}`, {}),
       onClick: () =>
         active ? setDisconnecting({ peer, incoming }) : setConnecting({ serverUuid: peer.serverUuid, incoming }),
       color: active ? 'red' : 'gray',
@@ -224,7 +224,7 @@ export default function ServerTunnel() {
       {
         type: 'action',
         icon: faPlug,
-        label: t('pages.server.tunnel.action.editPorts', {}),
+        label: t('pages.server.tunnel.button.editPorts', {}),
         onClick: () => setEditingPorts(true),
         color: 'gray',
         canAccess: canUpdate,
@@ -232,7 +232,7 @@ export default function ServerTunnel() {
       {
         type: 'action',
         icon: faPen,
-        label: t('pages.server.tunnel.action.rename', {}),
+        label: t('pages.server.tunnel.button.rename', {}),
         onClick: () => setRenaming(true),
         color: 'gray',
         canAccess: canUpdate,
@@ -256,13 +256,15 @@ export default function ServerTunnel() {
                     leftSection={<FontAwesomeIcon icon={faPlug} />}
                     onClick={() => setEditingPorts(true)}
                   >
-                    {t('pages.server.tunnel.button.editPorts', {})}
+                    {t('pages.server.tunnel.button.offeredPorts', {})}
                   </Button>
                 </ServerCan>
                 <ServerCan action='connections.create'>
                   <ConditionalTooltip
                     enabled={view.outgoing.length >= maxConnections}
-                    label={t('pages.server.tunnel.tooltip.connectionLimitReached', { max: maxConnections })}
+                    label={t('common.tooltip.limitReached.server', {
+                      items: tItem('outgoingConnection', maxConnections),
+                    })}
                   >
                     <Button
                       disabled={view.outgoing.length >= maxConnections}
@@ -340,60 +342,60 @@ export default function ServerTunnel() {
             {t('pages.server.tunnel.modal.leave.content', {}).md()}
           </ConfirmationModal>
 
-          <NetworkSubNavigation />
+          <NetworkSubNavigation>
+            <Stack>
+              {!view.supported && (
+                <Alert color='red' icon={faExclamationTriangle}>
+                  {(view.tunnel
+                    ? t('pages.server.tunnel.alert.nodeLeftNetwork', {})
+                    : t('pages.server.tunnel.alert.nodeNotOnNetwork', {})
+                  ).md()}
+                </Alert>
+              )}
 
-          <Stack>
-            {!view.supported && (
-              <Alert color='red' icon={faExclamationTriangle}>
-                {(view.tunnel
-                  ? t('pages.server.tunnel.alert.nodeLeftNetwork', {})
-                  : t('pages.server.tunnel.alert.nodeNotOnNetwork', {})
-                ).md()}
-              </Alert>
-            )}
-
-            {!view.tunnel ? (
-              <EmptyState
-                icon={faShareNodes}
-                title={t('pages.server.tunnel.empty.title', {})}
-                description={
-                  canCreate
-                    ? t('pages.server.tunnel.empty.description', {})
-                    : t('pages.server.tunnel.empty.descriptionReadOnly', {})
-                }
-              >
-                <ServerCan action='connections.create'>
-                  <ConditionalTooltip
-                    enabled={!view.supported}
-                    label={t('pages.server.tunnel.tooltip.nodeNotOnNetwork', {})}
-                  >
-                    <Button
-                      disabled={!view.supported}
-                      onClick={() => setJoining(true)}
-                      leftSection={<FontAwesomeIcon icon={faRightToBracket} />}
-                    >
-                      {t('pages.server.tunnel.button.join', {})}
-                    </Button>
-                  </ConditionalTooltip>
-                </ServerCan>
-              </EmptyState>
-            ) : (
-              <>
-                <Alert color='gray'>{t('pages.server.tunnel.alert.bypassesFirewall', {})}</Alert>
-
-                <TunnelCanvas
-                  nodes={nodes}
-                  items={canvasItems}
-                  hint={
-                    view.outgoing.length === 0 && view.incoming.length === 0
-                      ? canCreate && t('pages.server.tunnel.outgoing.empty', {})
-                      : t('pages.server.tunnel.canvas.hint', {})
+              {!view.tunnel ? (
+                <EmptyState
+                  icon={faShareNodes}
+                  title={t('pages.server.tunnel.empty.title', {})}
+                  description={
+                    canCreate
+                      ? t('pages.server.tunnel.empty.description', {})
+                      : t('pages.server.tunnel.empty.descriptionReadOnly', {})
                   }
-                  onPan={hideContextMenu}
-                />
-              </>
-            )}
-          </Stack>
+                >
+                  <ServerCan action='connections.create'>
+                    <ConditionalTooltip
+                      enabled={!view.supported}
+                      label={t('pages.server.tunnel.tooltip.nodeNotOnNetwork', {})}
+                    >
+                      <Button
+                        disabled={!view.supported}
+                        onClick={() => setJoining(true)}
+                        leftSection={<FontAwesomeIcon icon={faRightToBracket} />}
+                      >
+                        {t('pages.server.tunnel.button.join', {})}
+                      </Button>
+                    </ConditionalTooltip>
+                  </ServerCan>
+                </EmptyState>
+              ) : (
+                <>
+                  <Alert color='gray'>{t('pages.server.tunnel.alert.bypassesFirewall', {})}</Alert>
+
+                  <TunnelCanvas
+                    nodes={nodes}
+                    items={canvasItems}
+                    hint={
+                      view.outgoing.length === 0 && view.incoming.length === 0
+                        ? canCreate && t('pages.server.tunnel.outgoing.empty', {})
+                        : t('pages.server.tunnel.canvas.hint', {})
+                    }
+                    onPan={hideContextMenu}
+                  />
+                </>
+              )}
+            </Stack>
+          </NetworkSubNavigation>
         </ServerContentContainer>
       )}
     </ResourceView>

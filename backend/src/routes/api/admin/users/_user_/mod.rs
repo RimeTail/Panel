@@ -20,6 +20,7 @@ mod activity;
 mod email;
 mod oauth_links;
 mod servers;
+mod teams;
 mod two_factor;
 
 #[derive(Clone)]
@@ -178,6 +179,18 @@ mod delete {
             )
             .await;
 
+        state
+            .mail
+            .send_template(
+                &state,
+                "account_deleted",
+                &**user,
+                minijinja::context! {
+                    user => minijinja::value::Serde(&**user),
+                },
+            )
+            .await;
+
         ApiResponse::new_serialized(Response {}).ok()
     }
 }
@@ -217,13 +230,23 @@ mod patch {
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
-        caller: GetUser,
+        caller: Option<GetUser>,
         mut user: GetParamUser,
         activity_logger: GetAdminActivityLogger,
         shared::Payload(data): shared::Payload<UpdateUserOptions>,
     ) -> ApiResponseResult {
         permissions.has_admin_permission("users.update")?;
         permissions.can_modify_user(&user)?;
+
+        if data
+            .email
+            .as_ref()
+            .is_some_and(|email| *email != user.email && shared::utils::is_internal_email(email))
+        {
+            return ApiResponse::error("email must not be a reserved email address")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
 
         if !permissions.is_unrestricted_admin() {
             if data.admin.is_some_and(|admin| admin != user.admin) {
@@ -240,7 +263,9 @@ mod patch {
                     .ok();
             }
 
-            if caller.uuid != user.uuid || !permissions.scope().is_session() {
+            if caller.is_none_or(|caller| caller.uuid != user.uuid)
+                || !permissions.scope().is_session()
+            {
                 if data.password.is_some() {
                     return ApiResponse::error(
                         "you can only change your own password from a session",
@@ -304,6 +329,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .routes(routes!(patch::route))
         .nest("/two-factor", two_factor::router(state))
         .nest("/servers", servers::router(state))
+        .nest("/teams", teams::router(state))
         .nest("/activity", activity::router(state))
         .nest("/oauth-links", oauth_links::router(state))
         .nest("/email", email::router(state))

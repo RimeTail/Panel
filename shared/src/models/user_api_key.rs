@@ -27,6 +27,8 @@ pub struct UserApiKey {
     pub admin_permissions: Arc<Vec<compact_str::CompactString>>,
     pub server_permissions: Arc<Vec<compact_str::CompactString>>,
 
+    pub unrestricted_admin: bool,
+
     pub last_used: Option<chrono::NaiveDateTime>,
     pub expires: Option<chrono::NaiveDateTime>,
     pub created: chrono::NaiveDateTime,
@@ -36,6 +38,7 @@ pub struct UserApiKey {
 
 impl BaseModel for UserApiKey {
     const NAME: &'static str = "user_api_key";
+    const TABLE: &'static str = "user_api_keys";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -90,6 +93,10 @@ impl BaseModel for UserApiKey {
                 compact_str::format_compact!("{prefix}server_permissions"),
             ),
             (
+                "user_api_keys.unrestricted_admin",
+                compact_str::format_compact!("{prefix}unrestricted_admin"),
+            ),
+            (
                 "user_api_keys.last_used",
                 compact_str::format_compact!("{prefix}last_used"),
             ),
@@ -125,6 +132,8 @@ impl BaseModel for UserApiKey {
             server_permissions: Arc::new(
                 row.try_get(compact_str::format_compact!("{prefix}server_permissions").as_str())?,
             ),
+            unrestricted_admin: row
+                .try_get(compact_str::format_compact!("{prefix}unrestricted_admin").as_str())?,
             last_used: row.try_get(compact_str::format_compact!("{prefix}last_used").as_str())?,
             expires: row.try_get(compact_str::format_compact!("{prefix}expires").as_str())?,
             created: row.try_get(compact_str::format_compact!("{prefix}created").as_str())?,
@@ -164,7 +173,7 @@ impl ResolvableModel for UserApiKey {
             SELECT {}
             FROM user_api_keys
             WHERE user_api_keys.key = $1
-            AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -185,7 +194,7 @@ impl ResolvableModel for UserApiKey {
             WITH user_api_keys AS MATERIALIZED (
                 SELECT * FROM user_api_keys
                 WHERE user_api_keys.key_start = $1
-                AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+                AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             )
             SELECT {}, user_api_keys.key AS key_hash
             FROM user_api_keys
@@ -240,7 +249,7 @@ impl UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.uuid = $2 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.uuid = $2 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -261,7 +270,7 @@ impl UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.key_start = $2 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.key_start = $2 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -286,7 +295,7 @@ impl UserApiKey {
                 r#"
                 FROM user_api_keys
                 WHERE user_api_keys.user_uuid = $1 AND {search}
-                    AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+                    AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
                 "#,
                 search = super::search_sql(2, &["user_api_keys.name"], &["user_api_keys.uuid"]),
             ),
@@ -306,7 +315,7 @@ impl UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.uuid = ANY($1)
+            WHERE user_api_keys.uuid = ANY($1) AND user_api_keys.deleted IS NULL
             "#,
             Self::columns_sql(None)
         )))
@@ -322,8 +331,9 @@ impl UserApiKey {
     pub async fn delete_expired(database: &crate::database::Database) -> Result<u64, sqlx::Error> {
         Ok(sqlx::query(
             r#"
-            DELETE FROM user_api_keys
-            WHERE user_api_keys.expires IS NOT NULL AND user_api_keys.expires < NOW()
+            UPDATE user_api_keys
+            SET deleted = NOW(), key = encode(sha256(gen_random_uuid()::text::bytea), 'hex')
+            WHERE user_api_keys.deleted IS NULL AND user_api_keys.expires IS NOT NULL AND user_api_keys.expires < NOW()
             "#,
         )
         .execute(database.write())
@@ -366,7 +376,7 @@ impl UserApiKey {
             r#"
             UPDATE user_api_keys
             SET key_start = $1, key = $2
-            WHERE user_api_keys.uuid = $3
+            WHERE user_api_keys.uuid = $3 AND user_api_keys.deleted IS NULL
             "#,
         )
         .bind(&new_key[0..16])
@@ -390,7 +400,7 @@ impl UserApiKey {
             r#"
             SELECT COUNT(*)
             FROM user_api_keys
-            WHERE user_api_keys.user_uuid = $1
+            WHERE user_api_keys.user_uuid = $1 AND user_api_keys.deleted IS NULL
             "#,
         )
         .bind(user_uuid)
@@ -421,6 +431,7 @@ impl IntoApiObject for UserApiKey {
                 user_permissions: self.user_permissions,
                 admin_permissions: self.admin_permissions,
                 server_permissions: self.server_permissions,
+                unrestricted_admin: self.unrestricted_admin,
                 last_used: self.last_used.map(|dt| dt.and_utc()),
                 expires: self.expires.map(|dt| dt.and_utc()),
                 created: self.created.and_utc(),
@@ -454,6 +465,9 @@ pub struct CreateUserApiKeyOptions {
     pub admin_permissions: Vec<compact_str::CompactString>,
     #[garde(custom(crate::permissions::validate_server_permissions))]
     pub server_permissions: Vec<compact_str::CompactString>,
+
+    #[garde(skip)]
+    pub unrestricted_admin: bool,
 
     #[garde(inner(custom(crate::utils::validate_time_in_future)))]
     pub expires: Option<chrono::DateTime<chrono::Utc>>,
@@ -494,6 +508,7 @@ impl CreatableModel for UserApiKey {
             .set("user_permissions", &options.user_permissions)
             .set("admin_permissions", &options.admin_permissions)
             .set("server_permissions", &options.server_permissions)
+            .set("unrestricted_admin", options.unrestricted_admin)
             .set("expires", options.expires.map(|d| d.naive_utc()));
 
         let row = query_builder
@@ -528,6 +543,9 @@ pub struct UpdateUserApiKeyOptions {
     pub admin_permissions: Option<Vec<compact_str::CompactString>>,
     #[garde(inner(custom(crate::permissions::validate_server_permissions)))]
     pub server_permissions: Option<Vec<compact_str::CompactString>>,
+
+    #[garde(skip)]
+    pub unrestricted_admin: Option<bool>,
 
     #[garde(inner(inner(custom(crate::utils::validate_time_in_future))))]
     #[serde(
@@ -608,6 +626,7 @@ impl UpdatableModel for UserApiKey {
             .set("user_permissions", options.user_permissions.as_ref())
             .set("admin_permissions", options.admin_permissions.as_ref())
             .set("server_permissions", options.server_permissions.as_ref())
+            .set("unrestricted_admin", options.unrestricted_admin)
             .set(
                 "expires",
                 options
@@ -636,6 +655,9 @@ impl UpdatableModel for UserApiKey {
         }
         if let Some(server_permissions) = options.server_permissions {
             self.server_permissions = Arc::new(server_permissions);
+        }
+        if let Some(unrestricted_admin) = options.unrestricted_admin {
+            self.unrestricted_admin = unrestricted_admin;
         }
         if let Some(expires) = options.expires {
             self.expires = expires.map(|d| d.naive_utc());
@@ -692,6 +714,7 @@ impl DuplicableModel for UserApiKey {
             .set("user_permissions", &*self.user_permissions)
             .set("admin_permissions", &*self.admin_permissions)
             .set("server_permissions", &*self.server_permissions)
+            .set("unrestricted_admin", self.unrestricted_admin)
             .set("expires", self.expires);
 
         let row = query_builder
@@ -717,7 +740,7 @@ impl ByUuid for UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.uuid = $1 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.uuid = $1 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -736,7 +759,7 @@ impl ByUuid for UserApiKey {
             r#"
             SELECT {}
             FROM user_api_keys
-            WHERE user_api_keys.uuid = $1 AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
+            WHERE user_api_keys.uuid = $1 AND user_api_keys.deleted IS NULL AND (user_api_keys.expires IS NULL OR user_api_keys.expires > NOW())
             "#,
             Self::columns_sql(None)
         )))
@@ -800,8 +823,9 @@ impl DeletableModel for UserApiKey {
 
         sqlx::query(
             r#"
-            DELETE FROM user_api_keys
-            WHERE user_api_keys.uuid = $1
+            UPDATE user_api_keys
+            SET deleted = NOW(), key = encode(sha256(gen_random_uuid()::text::bytea), 'hex')
+            WHERE user_api_keys.uuid = $1 AND user_api_keys.deleted IS NULL
             "#,
         )
         .bind(self.uuid)
@@ -834,7 +858,32 @@ pub struct ApiUserApiKey {
     pub admin_permissions: Arc<Vec<compact_str::CompactString>>,
     pub server_permissions: Arc<Vec<compact_str::CompactString>>,
 
+    pub unrestricted_admin: bool,
+
     pub last_used: Option<chrono::DateTime<chrono::Utc>>,
     pub expires: Option<chrono::DateTime<chrono::Utc>>,
     pub created: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct UserApiKeyRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
+}
+
+impl From<UserApiKeyRef> for ApiUserApiKeyRef {
+    #[inline]
+    fn from(user_api_key: UserApiKeyRef) -> Self {
+        Self {
+            uuid: user_api_key.uuid,
+            name: user_api_key.name,
+        }
+    }
+}
+
+#[derive(ToSchema, Serialize)]
+#[schema(title = "UserApiKeyRef")]
+pub struct ApiUserApiKeyRef {
+    pub uuid: uuid::Uuid,
+    pub name: compact_str::CompactString,
 }

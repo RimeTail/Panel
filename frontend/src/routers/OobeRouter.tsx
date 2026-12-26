@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
+import getBackupConfiguration from '@/api/admin/backup-configurations/getBackupConfiguration.ts';
 import getEggRepositories from '@/api/admin/egg-repositories/getEggRepositories.ts';
 import getLocations from '@/api/admin/locations/getLocations.ts';
 import getNodeAllocations from '@/api/admin/nodes/allocations/getNodeAllocations.ts';
@@ -18,6 +19,7 @@ import Sidebar from '@/elements/navigation/Sidebar.tsx';
 import OobeSidebarFooter from '@/elements/oobe/OobeSidebarFooter.tsx';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { to } from '@/lib/routes.ts';
+import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { adminEggRepositorySchema } from '@/lib/schemas/admin/eggRepositories.ts';
 import { adminLocationSchema } from '@/lib/schemas/admin/locations.ts';
 import { adminNodeAllocationSchema, adminNodeSchema } from '@/lib/schemas/admin/nodes.ts';
@@ -31,12 +33,13 @@ import { useGlobalStore } from '@/stores/global.ts';
 
 export interface OobeData {
   locations: z.infer<typeof adminLocationSchema>[];
+  locationBackupConfiguration: z.infer<typeof adminBackupConfigurationSchema> | null;
   nodes: z.infer<typeof adminNodeSchema>[];
   allocations: z.infer<typeof adminNodeAllocationSchema>[];
   servers: z.infer<typeof adminServerSchema>[];
   eggRepositories: z.infer<typeof adminEggRepositorySchema>[];
   isLoading: boolean;
-  refetch: () => void;
+  refetch: () => Promise<void>;
 }
 
 export interface OobeComponentProps {
@@ -66,6 +69,12 @@ export default function OobeRouter() {
     queryFn: () => getLocations(1).then((r) => r.data),
     enabled: !!user,
   });
+  const locationBackupConfigurationUuid = locationsData?.[0]?.backupConfiguration?.uuid;
+  const { data: locationBackupConfigurationData, initialLoading: locationBackupConfigurationLoading } = useResource({
+    queryKey: queryKeys.admin.backupConfigurations.detail(locationBackupConfigurationUuid ?? ''),
+    queryFn: () => getBackupConfiguration(locationBackupConfigurationUuid!),
+    enabled: !!user && !!locationBackupConfigurationUuid,
+  });
   const { data: nodesData, initialLoading: nodesLoading } = useResource({
     queryKey: queryKeys.admin.nodes.all(),
     queryFn: () => getNodes(1).then((r) => r.data),
@@ -90,17 +99,29 @@ export default function OobeRouter() {
 
   const oobeData: OobeData = {
     locations: locationsData ?? [],
+    locationBackupConfiguration: locationBackupConfigurationData ?? null,
     nodes: nodesData ?? [],
     allocations: nodeAllocationsData ?? [],
     servers: serversData ?? [],
     eggRepositories: eggReposData ?? [],
-    isLoading: locLoading || nodesLoading || nodeAllocationsLoading || serversLoading || eggReposLoading,
-    refetch: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.locations.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.all() });
-      if (nodeUuid) queryClient.invalidateQueries({ queryKey: queryKeys.admin.nodes.allocations(nodeUuid) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.servers.all() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggRepositories.all() });
+    isLoading:
+      locLoading ||
+      locationBackupConfigurationLoading ||
+      nodesLoading ||
+      nodeAllocationsLoading ||
+      serversLoading ||
+      eggReposLoading,
+    refetch: async () => {
+      await Promise.all(
+        [
+          queryKeys.admin.locations.all(),
+          queryKeys.admin.backupConfigurations.all(),
+          queryKeys.admin.nodes.all(),
+          ...(nodeUuid ? [queryKeys.admin.nodes.allocations(nodeUuid)] : []),
+          queryKeys.admin.servers.all(),
+          queryKeys.admin.eggRepositories.all(),
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      );
     },
   };
 
@@ -207,8 +228,8 @@ export default function OobeRouter() {
           {filteredSteps.map((step, index) => (
             <Stepper.Step
               key={index}
-              label={step.label}
-              description={step.description}
+              label={step.label?.()}
+              description={step.description?.()}
               icon={step.icon ? <FontAwesomeIcon icon={step.icon} /> : null}
               style={{
                 cursor: index <= allowedStepIndex && !(step.preAuth && !!user) ? 'pointer' : 'default',
@@ -218,7 +239,7 @@ export default function OobeRouter() {
         </Stepper>
       </Sidebar>
       <div className='max-w-[100vw] flex-1 lg:ml-0'>
-        <ContentContainer title={`Setting up ${settings.app.name}`}>
+        <ContentContainer title={t('pages.oobe.title', { name: settings.app.name })}>
           <div className='flex flex-col gap-4 items-center justify-center min-h-screen p-4'>
             <div className='flex flex-col items-center gap-2'>
               <img src='/icon.svg' className='h-48' alt='Calagopus Icon' />

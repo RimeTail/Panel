@@ -17,7 +17,7 @@ import {
 } from '@/lib/schemas/server/schedules.ts';
 import { serverPowerState } from '@/lib/schemas/server/server.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
-import ResourceUsageValueInput from './ResourceUsageValueInput.tsx';
+import ResourceUsageValueInput, { withResourceMetric } from './ResourceUsageValueInput.tsx';
 import ScheduleDynamicParameterInput from './ScheduleDynamicParameterInput.tsx';
 
 type Condition = z.infer<typeof serverScheduleConditionSchema>;
@@ -71,7 +71,7 @@ export default function ScheduleConditionBuilder({ condition, onChange, depth = 
               label={t('pages.server.schedules.condition.metric', {})}
               value={node.metric}
               onChange={(value) =>
-                value && change({ ...node, metric: value as z.infer<typeof serverScheduleResourceMetric> })
+                value && change(withResourceMetric(node, value as z.infer<typeof serverScheduleResourceMetric>))
               }
               data={mappingToSelectData(scheduleResourceMetricLabelMapping)}
             />
@@ -88,7 +88,8 @@ export default function ScheduleConditionBuilder({ condition, onChange, depth = 
             <NumberInput
               label={t('pages.server.schedules.preCondition.valueSeconds', {})}
               value={Number(node.value) / 1000}
-              onChange={(value) => change({ ...node, value: Number(value) * 1000 || 0 })}
+              restoreOnEmptyBlur
+              onChange={(value) => value !== '' && change({ ...node, value: Number(value) * 1000 || 0 })}
               min={0}
             />
           )}
@@ -105,6 +106,7 @@ export default function ScheduleConditionBuilder({ condition, onChange, depth = 
 
       {node.type === 'file_exists' && (
         <TextInput
+          withAsterisk
           label={t('common.form.filePath', {})}
           value={node.file}
           onChange={(e) => change({ ...node, file: e.target.value })}

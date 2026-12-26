@@ -2,9 +2,12 @@ use clap::{Args, FromArgMatches};
 use colored::Colorize;
 use compact_str::ToCompactString;
 use dialoguer::{Input, theme::ColorfulTheme};
-use shared::models::{
-    BaseModel, ByUuid, backup_configuration::BackupConfiguration, server::Server,
-    server_backup::ServerBackup,
+use shared::{
+    models::{
+        BaseModel, ByUuid, backup_configuration::BackupConfiguration, server::Server,
+        server_backup::ServerBackup,
+    },
+    secret::StoredSecrets,
 };
 use std::io::IsTerminal;
 
@@ -68,15 +71,14 @@ impl shared::extensions::commands::CliCommand<ImportArgs> for ImportCommand {
                     return Ok(1);
                 };
 
-                let Some(mut s3) = backup_configuration.backup_configs.s3 else {
+                let Some(s3) = backup_configuration.backup_configs.s3 else {
                     eprintln!("{}", "backup configuration does not have S3 config".red());
                     return Ok(1);
                 };
 
-                s3.decrypt(&state.database).await?;
+                let s3 = s3.decrypt(&state.database).await?;
 
                 let (s3_client, bucket) = s3.into_client();
-                let storage_url_retriever = state.storage.retrieve_urls().await?;
 
                 let mut imported_count = 0;
                 let mut skipped_count = 0;
@@ -205,15 +207,8 @@ impl shared::extensions::commands::CliCommand<ImportArgs> for ImportCommand {
                         );
 
                         if args.json {
-                            imported_backups.push(
-                                backup
-                                    .into_admin_node_api_object(
-                                        &state,
-                                        &storage_url_retriever,
-                                        None,
-                                    )
-                                    .await?,
-                            );
+                            imported_backups
+                                .push(backup.into_admin_node_api_object(&state, None).await?);
                         }
 
                         imported_count += 1;

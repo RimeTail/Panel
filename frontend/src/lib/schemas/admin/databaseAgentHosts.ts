@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { adminBackupConfigurationSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
+import { adminBackupConfigurationRefSchema } from '@/lib/schemas/admin/backupConfigurations.ts';
 import { nullableNumber, nullableString } from '@/lib/serialization/transformers.ts';
-import { hostnameSchema } from '../generic.ts';
+import { hostnameInputSchema, hostnameSchema } from '../generic.ts';
 
 export const adminDatabaseAgentHostTypeSettingsSchema = z.object({
   enabled: z.boolean(),
@@ -11,7 +11,7 @@ export const adminDatabaseAgentHostTypeSettingsSchema = z.object({
 
 export const adminDatabaseAgentHostSchema = z.looseObject({
   uuid: z.string(),
-  backupConfiguration: z.lazy(() => adminBackupConfigurationSchema).nullable(),
+  backupConfiguration: z.lazy(() => adminBackupConfigurationRefSchema).nullable(),
   name: z.string().min(1).max(255),
   description: z.preprocess(nullableString, z.string().min(1).max(1024).nullable()),
   deploymentEnabled: z.boolean(),
@@ -60,6 +60,18 @@ export const adminDatabaseAgentHostCapacitiesSchema = z.record(
   adminDatabaseAgentHostAllocatedCapacitySchema,
 );
 
+const adminDatabaseAgentHostTypeSettingsInputSchema = adminDatabaseAgentHostTypeSettingsSchema.extend({
+  publicHost: z.preprocess(nullableString, hostnameInputSchema.nullable()),
+});
+
+const adminDatabaseAgentHostTypesInputSchema = z.object({
+  postgres: adminDatabaseAgentHostTypeSettingsInputSchema,
+  mariadb: adminDatabaseAgentHostTypeSettingsInputSchema,
+  mongodb: adminDatabaseAgentHostTypeSettingsInputSchema,
+  redis: adminDatabaseAgentHostTypeSettingsInputSchema,
+  clickhouse: adminDatabaseAgentHostTypeSettingsInputSchema,
+});
+
 export const adminDatabaseAgentHostCreateSchema = z.lazy(() =>
   adminDatabaseAgentHostSchema
     .omit({
@@ -69,6 +81,7 @@ export const adminDatabaseAgentHostCreateSchema = z.lazy(() =>
     })
     .extend({
       backupConfigurationUuid: z.uuid().nullable(),
+      types: adminDatabaseAgentHostTypesInputSchema,
     }),
 );
 
@@ -81,6 +94,7 @@ export const adminDatabaseAgentHostUpdateSchema = z.lazy(() =>
     })
     .extend({
       backupConfigurationUuid: z.uuid().nullable(),
+      types: adminDatabaseAgentHostTypesInputSchema,
     })
     .partial(),
 );

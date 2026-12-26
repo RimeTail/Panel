@@ -27,14 +27,13 @@ use std::{
 };
 use tokio::sync::RwLock;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
-use tower_cookies::CookieManagerLayer;
-use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa_axum::router::OpenApiRouter;
 
 pub static EXTENSIONS: OnceLock<Arc<shared::extensions::manager::ExtensionManager>> =
     OnceLock::new();
 pub static CLAP_COMMAND: OnceLock<clap::Command> = OnceLock::new();
 
+mod api_docs;
 pub mod commands;
 pub mod routes;
 pub mod tasks;
@@ -170,6 +169,23 @@ const STRIPPED_PROXY_REQUEST_HEADERS: &[&str] = &[
     "x-forwarded-proto",
     "x-real-ip",
     "x-real-ip-token",
+];
+
+const STRIPPED_PROXY_RESPONSE_HEADERS: &[&str] = &[
+    "transfer-encoding",
+    "connection",
+    "content-length",
+    "set-cookie",
+    "clear-site-data",
+    "service-worker-allowed",
+    "strict-transport-security",
+    "alt-svc",
+    "nel",
+    "report-to",
+    "reporting-endpoints",
+    "refresh",
+    "link",
+    "www-authenticate",
 ];
 
 #[inline]
@@ -353,12 +369,7 @@ pub async fn handle_postprocessing(
             Err(_) => return Ok(Response::from_parts(parts, Body::empty())),
         };
 
-        let hash = hex::encode(aws_lc_rs::digest::digest(
-            &aws_lc_rs::digest::SHA256,
-            &body_bytes,
-        ));
-
-        let etag = format!("\"{hash}\"");
+        let etag = format!("\"{:032x}\"", xxhash_rust::xxh3::xxh3_128(&body_bytes));
         parts.headers.insert("ETag", etag.parse().unwrap());
 
         (
@@ -419,7 +430,7 @@ fn mount_extension_routes(
                 ))
                 .route_layer(axum::middleware::from_fn_with_state(
                     state.clone(),
-                    routes::api::client::auth,
+                    routes::api::admin::credential_auth,
                 )),
         );
     }
@@ -604,10 +615,12 @@ pub async fn handle_startup() -> Result<
             }),
     ));
 
-    let jwt = Arc::new(shared::jwt::Jwt::new(&env).context("failed to initialize JWT")?);
     let ntp = shared::ntp::Ntp::new();
     let cache = shared::cache::Cache::new(&env).await;
     let database = Arc::new(shared::database::Database::new(&env, cache.clone()).await);
+    let jwt = Arc::new(
+        shared::jwt::Jwt::new(database.encryption_key()).context("failed to initialize JWT")?,
+    );
 
     extensions.set_disabled(shared::settings::fetch_disabled_extensions(&database).await);
 
@@ -769,8 +782,6 @@ pub async fn handle_startup() -> Result<
         env,
     });
 
-    state.updates.init(state.clone());
-
     let (app, background_task_builder, shutdown_handler_builder) = extensions
         .init(
             state.clone(),
@@ -778,6 +789,8 @@ pub async fn handle_startup() -> Result<
             |routes| mount_extension_routes(&state, routes),
         )
         .await;
+
+    state.updates.init(state.clone());
 
     settings
         .set_inactive_extensions(&extensions.inactive())
@@ -801,7 +814,17 @@ pub async fn handle_startup() -> Result<
         .merge_builder(shutdown_handler_builder)
         .await;
 
+    let api_docs = Arc::new(api_docs::ApiDocs::default());
+
     let app = app
+        .route(
+            "/openapi.json",
+            api_docs::protect(&state, {
+                let api_docs = api_docs.clone();
+
+                axum::routing::get(|state: GetState| async move { api_docs.route(&state).await })
+            }),
+        )
         .fallback(
             |state: GetState, ip: GetIp, req: Request<Body>| async move {
                 let is_upgrade = req
@@ -967,7 +990,19 @@ pub async fn handle_startup() -> Result<
                             shared::utils::redact_url(request.url().as_str())
                         );
 
-                        let mut response = match state.client.execute(request).await {
+                        static PROXY_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+                            reqwest::ClientBuilder::new()
+                                .user_agent(format!(
+                                    "github.com/calagopus/panel {}",
+                                    shared::VERSION
+                                ))
+                                .connect_timeout(std::time::Duration::from_secs(10))
+                                .redirect(reqwest::redirect::Policy::none())
+                                .build()
+                                .expect("failed to build wings-proxy http client")
+                        });
+
+                        let mut response = match PROXY_CLIENT.execute(request).await {
                             Ok(response) => response,
                             Err(err) => {
                                 let status = if err.is_connect() || err.is_timeout() {
@@ -989,17 +1024,15 @@ pub async fn handle_startup() -> Result<
 
                         let status = response.status();
                         let mut headers = std::mem::take(response.headers_mut());
-                        for header in [
-                            axum::http::header::TRANSFER_ENCODING,
-                            axum::http::header::CONNECTION,
-                            axum::http::header::CONTENT_LENGTH,
-                        ] {
-                            headers.remove(header);
+                        for header in STRIPPED_PROXY_RESPONSE_HEADERS {
+                            headers.remove(*header);
                         }
 
                         return ApiResponse::new(Body::from_stream(response.bytes_stream()))
                             .with_status(status)
                             .with_headers(&headers)
+                            .with_header("Content-Security-Policy", "sandbox")
+                            .with_header("X-Content-Type-Options", "nosniff")
                             .ok();
                     }
                 }
@@ -1226,7 +1259,6 @@ pub async fn handle_startup() -> Result<
             state.clone(),
             handle_request,
         ))
-        .layer(CookieManagerLayer::new())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             handle_postprocessing,
@@ -1251,76 +1283,8 @@ pub async fn handle_startup() -> Result<
     }
     .with_state(state.clone());
 
-    let settings = settings.get().await.context("failed to load settings")?;
-
-    let (router, mut openapi) = app.split_for_parts();
-    openapi.info.version = "1.0.0".into();
-    openapi.info.description = None;
-    openapi.info.title = format!("{} API", settings.app.name);
-    openapi.info.contact = None;
-    openapi.info.license = None;
-    openapi.servers = Some(
-        std::iter::once(utoipa::openapi::Server::new("/"))
-            .chain(settings.app.urls().map(utoipa::openapi::Server::new))
-            .collect(),
-    );
-
-    let components = openapi
-        .components
-        .as_mut()
-        .context("openapi components missing")?;
-    components.add_security_scheme(
-        "cookie",
-        SecurityScheme::ApiKey(ApiKey::Cookie(ApiKeyValue::new(
-            settings.app.session_cookie.clone(),
-        ))),
-    );
-    components.add_security_scheme(
-        "api_key",
-        SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new("Authorization"))),
-    );
-
-    drop(settings);
-
-    for (original_path, item) in openapi.paths.paths.iter_mut() {
-        let operations = [
-            ("get", &mut item.get),
-            ("post", &mut item.post),
-            ("put", &mut item.put),
-            ("patch", &mut item.patch),
-            ("delete", &mut item.delete),
-        ];
-
-        let path = original_path
-            .replace('/', "_")
-            .replace(|c| ['{', '}'].contains(&c), "");
-
-        for (method, operation) in operations {
-            const OPERATION_GROUPS: &[&str] =
-                &["/api/admin", "/api/client", "/api/auth", "/api/remote"];
-
-            if let Some(operation) = operation {
-                operation.operation_id = Some(format!("{method}{path}"));
-                operation.tags = OPERATION_GROUPS
-                    .iter()
-                    .find(|g| original_path.starts_with(**g))
-                    .map(|group| vec![group.to_string()]);
-            }
-        }
-    }
-
-    let openapi = axum::body::Bytes::from(
-        serde_json::to_vec(&openapi).context("failed to serialize openapi document")?,
-    );
-    let router = router.route(
-        "/openapi.json",
-        axum::routing::get(|| async move {
-            (
-                [(axum::http::header::CONTENT_TYPE, "application/json")],
-                openapi,
-            )
-        }),
-    );
+    let (router, openapi) = app.split_for_parts();
+    api_docs.set_document(openapi)?;
 
     let manifest_state = state.clone();
     let router = router.route(

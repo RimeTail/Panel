@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { nullableString } from '@/lib/serialization/transformers.ts';
+
+export const secretSet = z.literal(true);
+
+export const secretInput = (max = 255) => z.preprocess(nullableString, z.string().min(1).max(max).nullable());
 
 export const databaseType = z.enum(['mysql', 'postgres', 'mongodb']);
 
@@ -92,4 +97,10 @@ export const hostnameSchema = z.union([
   z.ipv4().min(1).max(255),
   z.ipv6().min(1).max(255),
   z.hostname().min(1).max(255),
+]);
+
+export const hostnameInputSchema = z.union([
+  z.ipv4().min(3).max(255),
+  z.ipv6().min(3).max(255),
+  z.hostname().min(3).max(255),
 ]);

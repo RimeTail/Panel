@@ -2,6 +2,8 @@ use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod _server_;
+mod database_instances;
+mod databases;
 mod deploy;
 mod external;
 
@@ -197,6 +199,20 @@ mod post {
 
         permissions.has_admin_permission("servers.create")?;
 
+        let Some(new_owner) =
+            <shared::models::user::User as shared::models::ByUuid>::by_uuid_optional(
+                &state.database,
+                data.owner_uuid,
+            )
+            .await?
+        else {
+            return ApiResponse::error("user not found")
+                .with_status(StatusCode::NOT_FOUND)
+                .ok();
+        };
+
+        permissions.can_modify_user(&new_owner)?;
+
         let variables = NestEggVariable::all_by_egg_uuid(&state.database, data.egg_uuid).await?;
 
         let mut validator_variables = HashMap::new();
@@ -286,6 +302,17 @@ mod post {
             Err(err) => return ApiResponse::from(err).ok(),
         };
 
+        let logged_variables = shared::censor::redact_variables(
+            data.variables
+                .iter()
+                .map(|v| (v.env_variable.as_str(), v.value.as_str())),
+            |env_variable| {
+                variables
+                    .iter()
+                    .any(|v| v.env_variable == env_variable && !v.secret)
+            },
+        );
+
         activity_logger
             .log(
                 "server:create",
@@ -316,7 +343,7 @@ mod post {
                     "kvm_passthrough_enabled": server.kvm_passthrough_enabled,
 
                     "feature_limits": data.feature_limits,
-                    "variables": data.variables,
+                    "variables": logged_variables,
                 }),
             )
             .await;
@@ -336,6 +363,8 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .routes(routes!(post::route))
         .nest("/{server}", _server_::router(state))
         .nest("/external", external::router(state))
+        .nest("/databases", databases::router(state))
+        .nest("/database-instances", database_instances::router(state))
         .nest("/deploy", deploy::router(state))
         .with_state(state.clone())
 }

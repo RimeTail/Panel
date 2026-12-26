@@ -1,13 +1,11 @@
 import { ModalProps } from '@mantine/core';
 import { useEffect } from 'react';
 import { z } from 'zod';
-import { httpErrorToHuman } from '@/api/axios.ts';
 import joinTunnel from '@/api/server/tunnel/joinTunnel.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Stack from '@/elements/layout/Stack.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import Text from '@/elements/typography/Text.tsx';
 import { serverTunnelNameSchema } from '@/lib/schemas/server/tunnel.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
@@ -31,14 +29,9 @@ export default function JoinTunnelModal({ onJoined, ...props }: Props) {
     schema: schema,
     onClose: props.onClose,
     onSubmit: async (values) => {
-      try {
-        await joinTunnel(server.uuid, { name: values.name === '' ? null : values.name });
-        addToast(t('pages.server.tunnel.toast.joined', {}), 'success');
-        onJoined();
-        props.onClose();
-      } catch (error) {
-        addToast(httpErrorToHuman(error), 'error');
-      }
+      await joinTunnel(server.uuid, { name: values.name === '' ? null : values.name });
+      addToast(t('pages.server.tunnel.toast.joined', {}), 'success');
+      onJoined();
     },
   });
 
@@ -70,14 +63,12 @@ export default function JoinTunnelModal({ onJoined, ...props }: Props) {
           {...form.getInputProps('name')}
         />
 
-        <ModalFooter>
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            {t('pages.server.tunnel.button.join', {})}
-          </Button>
-          <Button variant='default' onClick={handleClose}>
-            {t('common.button.close', {})}
-          </Button>
-        </ModalFooter>
+        <FormModalFooter
+          submitLabel={t('pages.server.tunnel.button.join', {})}
+          loading={loading}
+          disabled={!form.isValid()}
+          onClose={handleClose}
+        />
       </Stack>
     </FormModal>
   );

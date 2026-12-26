@@ -12,6 +12,7 @@ mod post {
             user::{GetPermissionManager, GetUser},
             user_activity::GetUserActivityLogger,
             user_api_key::{DuplicateUserApiKeyOptions, UserApiKey},
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -55,6 +56,12 @@ mod post {
         permissions.has_user_permission("api-keys.create")?;
         permissions.deny_while_impersonating()?;
 
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
         let api_key =
             match UserApiKey::by_user_uuid_uuid(&state.database, user.uuid, api_key).await? {
                 Some(api_key) => api_key,
@@ -76,6 +83,18 @@ mod post {
             .with_status(StatusCode::BAD_REQUEST)
             .ok();
         }
+
+        if api_key.unrestricted_admin && !permissions.is_unrestricted_admin() {
+            return ApiResponse::error(
+                "only administrators can duplicate an api key with unrestricted admin access",
+            )
+            .with_status(StatusCode::FORBIDDEN)
+            .ok();
+        }
+
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Any)
+            .await?;
 
         let api_keys_lock = state
             .cache

@@ -84,7 +84,7 @@ fn refuse(message: impl Into<String>) -> anyhow::Error {
 }
 
 pub fn minimum_memory(server: &Server) -> i64 {
-    if server.nest.name == MINECRAFT_NEST {
+    if server.egg.nest.name == MINECRAFT_NEST {
         512
     } else {
         128
@@ -154,7 +154,7 @@ pub fn is_part(server: &Server) -> bool {
 
 pub async fn available_eggs(state: &State, server: &Server) -> Result<Vec<NestEgg>, anyhow::Error> {
     let mut eggs = Vec::new();
-    for egg in NestEgg::all_by_nest_uuid(&state.database, server.nest.uuid).await? {
+    for egg in NestEgg::all_by_nest_uuid(&state.database, server.egg.nest.uuid).await? {
         if EXCLUDED_EGGS.contains(&egg.name.as_str())
             || egg.docker_images.is_empty()
             || egg.startup_commands.is_empty()
@@ -199,8 +199,6 @@ async fn ensure_fits(state: &State, server: &Server, target: Share) -> Result<()
 
     let live = server
         .node
-        .fetch_cached(&state.database)
-        .await?
         .api_client(&state.database)
         .await?
         .get_servers_server(server.uuid)
@@ -356,7 +354,7 @@ pub async fn create(
     let egg = NestEgg::by_uuid_optional(&state.database, egg)
         .await?
         .filter(|egg| {
-            egg.nest.uuid == parent.nest.uuid && !EXCLUDED_EGGS.contains(&egg.name.as_str())
+            egg.nest.uuid == parent.egg.nest.uuid && !EXCLUDED_EGGS.contains(&egg.name.as_str())
         })
         .ok_or_else(|| refuse("this server type is not available"))?;
     let variables = NestEggVariable::all_by_egg_uuid(&state.database, egg.uuid).await?;
@@ -370,8 +368,8 @@ pub async fn create(
 
     ensure_fits(&state, &parent, remaining).await?;
 
-    let node = parent.node.fetch_cached(&state.database).await?;
-    let used = NodeAllocation::used_by_node_any_ip(&state, &node)
+    let node = &parent.node;
+    let used = NodeAllocation::used_by_node_any_ip(&state, node)
         .await
         .map_err(|error| {
             tracing::error!(node = %node.uuid, "could not read used ports: {error:?}");

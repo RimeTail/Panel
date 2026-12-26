@@ -235,6 +235,7 @@ pub struct Cache {
     client: Option<Arc<Client>>,
     redis_prefix: Option<compact_str::CompactString>,
     use_internal_cache: bool,
+    ratelimit_ipv6_prefix: u8,
     local: moka::future::Cache<compact_str::CompactString, DataEntry>,
     local_task: tokio::task::JoinHandle<()>,
     local_locks: LocalLocks,
@@ -329,6 +330,7 @@ impl Cache {
                 .as_deref()
                 .map(|prefix| compact_str::format_compact!("{prefix}::")),
             use_internal_cache: env.app_use_internal_cache,
+            ratelimit_ipv6_prefix: env.app_ratelimit_ipv6_prefix,
             local,
             local_task,
             local_locks,
@@ -392,12 +394,12 @@ impl Cache {
         limit_identifier: impl AsRef<str>,
         limit: u64,
         limit_window: u64,
-        client: impl AsRef<str>,
+        client: impl Into<RatelimitClient<'_>>,
     ) -> Result<(), ApiResponse> {
         let key = compact_str::format_compact!(
             "ratelimit::{}::{}",
             limit_identifier.as_ref(),
-            client.as_ref()
+            Into::<RatelimitClient<'_>>::into(client).display(self.ratelimit_ipv6_prefix)
         );
 
         let now = chrono::Utc::now().timestamp() as u64;
@@ -516,12 +518,12 @@ impl Cache {
         &self,
         limit_identifier: impl AsRef<str>,
         limit: u64,
-        client: impl AsRef<str>,
+        client: impl Into<RatelimitClient<'_>>,
     ) -> bool {
         let key = compact_str::format_compact!(
             "ratelimit::{}::{}",
             limit_identifier.as_ref(),
-            client.as_ref()
+            Into::<RatelimitClient<'_>>::into(client).display(self.ratelimit_ipv6_prefix)
         );
 
         let remote = match &self.client {
@@ -637,6 +639,7 @@ impl Cache {
     }
 
     #[tracing::instrument(
+        level = "debug",
         skip(self, fn_compute),
         fields(cache.prefix = %key_prefix(key), cache.outcome = tracing::field::Empty)
     )]
@@ -694,7 +697,7 @@ impl Cache {
                             outcome.store(OUTCOME_REMOTE_HIT, Ordering::Relaxed);
 
                             return Ok(DataEntry {
-                                data: Arc::new(value.to_vec()),
+                                data: Arc::new(value.into()),
                                 intended_ttl: effective_moka_ttl,
                             });
                         }
@@ -767,8 +770,7 @@ impl Cache {
 
             if let Some(value) = cached_value {
                 tracing::debug!("get: found in redis cache");
-                let data = Arc::new(value.to_vec());
-                return Ok(Some(rmp_serde::from_slice::<T>(&data)?));
+                return Ok(Some(rmp_serde::from_slice::<T>(&value)?));
             }
         }
 
@@ -787,7 +789,7 @@ impl Cache {
 
             if let Some(value) = cached_value {
                 tracing::debug!("get_raw: found in redis cache");
-                return Ok(Some(Arc::new(value.to_vec())));
+                return Ok(Some(Arc::new(value.into())));
             }
         }
 
@@ -949,6 +951,25 @@ impl Cache {
         Ok(())
     }
 
+    pub async fn invalidate_many(&self, keys: &[impl AsRef<str>]) -> Result<(), anyhow::Error> {
+        if keys.is_empty() {
+            return Ok(());
+        }
+
+        for key in keys {
+            self.local.invalidate(key.as_ref()).await;
+        }
+        if let Some(client) = &self.client {
+            let redis_keys = keys
+                .iter()
+                .map(|key| self.redis_key(key.as_ref()))
+                .collect::<Vec<_>>();
+            client.del(redis_keys).await?;
+        }
+
+        Ok(())
+    }
+
     pub fn stats(&self) -> CacheStats {
         CacheStats {
             local_hits: self.cache_local_hits.stats(),
@@ -1087,6 +1108,67 @@ impl CacheLock {
     }
 }
 
+pub enum RatelimitClient<'a> {
+    Identifier(Cow<'a, str>),
+    Ip(std::net::IpAddr),
+}
+
+impl<'a> From<&'a str> for RatelimitClient<'a> {
+    fn from(value: &'a str) -> Self {
+        Self::Identifier(Cow::Borrowed(value))
+    }
+}
+
+impl<'a> From<&'a String> for RatelimitClient<'a> {
+    fn from(value: &'a String) -> Self {
+        Self::Identifier(Cow::Borrowed(value))
+    }
+}
+
+impl From<String> for RatelimitClient<'_> {
+    fn from(value: String) -> Self {
+        Self::Identifier(Cow::Owned(value))
+    }
+}
+
+impl From<std::net::IpAddr> for RatelimitClient<'_> {
+    fn from(value: std::net::IpAddr) -> Self {
+        Self::Ip(value)
+    }
+}
+
+impl RatelimitClient<'_> {
+    pub fn display(&self, ipv6_prefix: u8) -> RatelimitClientDisplay<'_> {
+        RatelimitClientDisplay {
+            client: self,
+            ipv6_prefix: ipv6_prefix.min(128),
+        }
+    }
+}
+
+pub struct RatelimitClientDisplay<'a> {
+    client: &'a RatelimitClient<'a>,
+    ipv6_prefix: u8,
+}
+
+impl std::fmt::Display for RatelimitClientDisplay<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.client {
+            RatelimitClient::Identifier(identifier) => f.write_str(identifier),
+            RatelimitClient::Ip(ip) => match ip.to_canonical() {
+                std::net::IpAddr::V4(ip) => write!(f, "{ip}"),
+                std::net::IpAddr::V6(ip) => {
+                    let mask = u128::MAX
+                        .checked_shl(128 - u32::from(self.ipv6_prefix))
+                        .unwrap_or(0);
+                    let network = std::net::Ipv6Addr::from(u128::from(ip) & mask);
+                    write!(f, "{network}/{}", self.ipv6_prefix)
+                }
+            },
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1101,6 +1183,7 @@ mod tests {
             client,
             redis_prefix: None,
             use_internal_cache: true,
+            ratelimit_ipv6_prefix: 64,
             local: moka::future::Cache::builder()
                 .max_capacity(16)
                 .expire_after(DataExpiry)
@@ -1429,5 +1512,39 @@ mod tests {
         let value: Option<String> = client.get(key.as_str()).await.unwrap();
         client.del(key.as_str()).await.unwrap();
         assert_eq!(value.as_deref(), Some("foreign"));
+    }
+
+    fn ratelimit_ip_key(ip: &str, prefix: u8) -> String {
+        RatelimitClient::from(ip.parse::<std::net::IpAddr>().unwrap())
+            .display(prefix)
+            .to_string()
+    }
+
+    #[test]
+    fn ratelimit_client_groups_ipv6_by_configured_prefix() {
+        assert_eq!(
+            ratelimit_ip_key("2001:db8:1:2:aaaa::1", 64),
+            "2001:db8:1:2::/64"
+        );
+        assert_eq!(
+            ratelimit_ip_key("2001:db8:1:2:aaaa::1", 48),
+            "2001:db8:1::/48"
+        );
+        assert_eq!(ratelimit_ip_key("2001:db8::1", 128), "2001:db8::1/128");
+        assert_eq!(ratelimit_ip_key("2001:db8::1", 0), "::/0");
+        assert_ne!(
+            ratelimit_ip_key("2001:db8:1:2::", 64),
+            ratelimit_ip_key("2001:db8:1:3::", 64)
+        );
+    }
+
+    #[test]
+    fn ratelimit_client_normalizes_ipv4_and_keeps_identifiers() {
+        assert_eq!(ratelimit_ip_key("203.0.113.7", 64), "203.0.113.7");
+        assert_eq!(ratelimit_ip_key("::ffff:203.0.113.7", 64), "203.0.113.7");
+        assert_eq!(
+            RatelimitClient::from("2001:db8::1").display(64).to_string(),
+            "2001:db8::1"
+        );
     }
 }

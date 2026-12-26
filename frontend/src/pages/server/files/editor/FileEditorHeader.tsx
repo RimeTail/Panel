@@ -11,12 +11,14 @@ import Group from '@/elements/layout/Group.tsx';
 import Menu from '@/elements/overlays/Menu.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import Title from '@/elements/typography/Title.tsx';
+import { isMarkdownFile } from '@/lib/files/files.ts';
 import { useFileManager } from '@/providers/FileManagerProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import FileConnectButton from '../FileConnectButton.tsx';
 import { CollabParticipant } from '../hooks/useFileCollab.ts';
 import FileEditorSettings from './FileEditorSettings.tsx';
 import FileImageViewerSettings from './FileImageViewerSettings.tsx';
+import FileMarkdownModeControl from './FileMarkdownModeControl.tsx';
 
 type FileEditorAction = (typeof window.extensionContext.extensionRegistry.pages.server.files.fileEditorActions)[number];
 
@@ -33,6 +35,7 @@ interface FileEditorHeaderProps {
   fileName: string;
   writable: boolean;
   saving: boolean;
+  saveDisabled?: boolean;
   onSave: () => void;
   onCreateClick: () => void;
 }
@@ -50,6 +53,7 @@ export default function FileEditorHeader({
   fileName,
   writable,
   saving,
+  saveDisabled = false,
   onSave,
   onCreateClick,
 }: FileEditorHeaderProps) {
@@ -68,6 +72,7 @@ export default function FileEditorHeader({
         ) : action === 'image' ? (
           <FileImageViewerSettings />
         ) : null}
+        {!matchedFileEditorAction && action === 'edit' && isMarkdownFile(fileName) && <FileMarkdownModeControl />}
       </Group>
       {matchedFileEditorAction?.header.rightSection ? (
         <matchedFileEditorAction.header.rightSection />
@@ -153,7 +158,7 @@ export default function FileEditorHeader({
           <div hidden={!writable || action === 'image' || action === 'audio'}>
             {action !== 'new' ? (
               <ServerCan action={collabActive ? 'files.update' : 'files.create'}>
-                <Button loading={saving} onClick={onSave}>
+                <Button loading={saving} disabled={saveDisabled} onClick={onSave}>
                   {t('common.button.save', {})}
                 </Button>
               </ServerCan>

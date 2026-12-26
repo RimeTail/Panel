@@ -35,6 +35,15 @@ export const serverFilesExtractSchema = z.object({
   destination: z.string().min(1).max(255),
 });
 
+export const serverFilesPatchSchema = z
+  .object({
+    root: z.string().min(1).max(255),
+    format: z.lazy(() => patchFormat),
+    file: z.preprocess(nullableString, z.string().min(1).max(255).nullable()),
+    strip: z.number().int().min(0),
+  })
+  .refine((data) => data.format !== 'bsdiff' || !!data.file, { path: ['file'] });
+
 export const serverFilesNameSchema = z.object({
   name: z.string().min(1).max(255),
 });
@@ -267,6 +276,8 @@ export const archiveFormat = z.enum([
   'seven_zip',
 ]);
 
+export const patchFormat = z.enum(['git', 'bsdiff']);
+
 export const compressionLevel = z.enum(['best_speed', 'good_speed', 'good_compression', 'best_compression']);
 
 export const fingerprintAlgorithm = z.enum([
@@ -323,13 +334,14 @@ export const serverTrashSelectorSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('all') }),
 ]);
 
+export const serverTrashRestoreNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .refine((val) => !val.includes('/') && val !== '.' && val !== '..');
+
 export const serverTrashRestoreToSchema = z.object({
   destination: z.string().min(1).max(255),
-  names: z.array(
-    z
-      .string()
-      .min(1)
-      .max(255)
-      .refine((val) => !val.includes('/')),
-  ),
+  names: z.array(serverTrashRestoreNameSchema),
 });

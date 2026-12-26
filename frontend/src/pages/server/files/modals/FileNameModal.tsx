@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import statFiles from '@/api/server/files/statFiles.ts';
-import Button from '@/elements/buttons/Button.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import FormModal from '@/elements/modals/FormModal.tsx';
-import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import FormModalFooter from '@/elements/modals/FormModalFooter.tsx';
 import { serverFilesNameSchema } from '@/lib/schemas/server/files.ts';
 import { useModalForm } from '@/plugins/form/useModalForm.ts';
+import { useServerCan } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
@@ -27,17 +27,14 @@ export default function FileNameModal({ onFileName, directory, ...props }: Props
   const { t } = useTranslations();
   const { addToast } = useToast();
   const serverUuid = useServerStore((state) => state.server.uuid);
+  const canStat = useServerCan('files.read');
   const [overwriteName, setOverwriteName] = useState<string | null>(null);
 
   const fileExists = async (name: string) => {
-    if (directory === undefined) return false;
+    if (directory === undefined || !canStat) return false;
     const target = join(directory, name);
-    try {
-      const entries = await statFiles(serverUuid, dirname(target), [basename(target)]);
-      return entries.some((entry) => entry.name === basename(target));
-    } catch {
-      return false;
-    }
+    const entries = await statFiles(serverUuid, dirname(target), [basename(target)]);
+    return entries.some((entry) => entry.name === basename(target));
   };
 
   const { form, handleClose, handleSubmit, isDirty, loading } = useModalForm<z.infer<typeof serverFilesNameSchema>>({
@@ -80,14 +77,14 @@ export default function FileNameModal({ onFileName, directory, ...props }: Props
         </Alert>
       )}
 
-      <ModalFooter>
-        <Button type='submit' color={overwriting ? 'red' : undefined} disabled={!form.isValid()}>
-          {overwriting ? t('pages.server.files.modal.createFile.overwrite', {}) : t('common.button.create', {})}
-        </Button>
-        <Button variant='default' onClick={handleClose}>
-          {t('common.button.close', {})}
-        </Button>
-      </ModalFooter>
+      <FormModalFooter
+        submitLabel={
+          overwriting ? t('pages.server.files.modal.createFile.overwrite', {}) : t('common.button.create', {})
+        }
+        submitColor={overwriting ? 'red' : undefined}
+        disabled={!form.isValid()}
+        onClose={handleClose}
+      />
     </FormModal>
   );
 }

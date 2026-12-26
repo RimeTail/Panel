@@ -1,7 +1,7 @@
 import { faPlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useForm } from '@mantine/form';
-import { dump } from 'js-yaml';
+import { useQueryClient } from '@tanstack/react-query';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
 import { ChangeEvent, useState } from 'react';
 import { z } from 'zod';
@@ -31,7 +31,7 @@ import Stack from '@/elements/layout/Stack.tsx';
 import ConfirmationModal from '@/elements/modals/ConfirmationModal.tsx';
 import ConditionalTooltip from '@/elements/overlays/ConditionalTooltip.tsx';
 import { toPterodactylEgg } from '@/lib/domain/pterodactylEgg.ts';
-import { downloadTextFile } from '@/lib/download/download.ts';
+import { downloadExportFile, type ResourceExportFormat } from '@/lib/download/export.ts';
 import { parseStructuredDocument } from '@/lib/parseStructuredDocument.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { adminEggRepositoryEggSchema, adminEggRepositorySchema } from '@/lib/schemas/admin/eggRepositories.ts';
@@ -48,6 +48,7 @@ import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { trackActivity } from '@/stores/activity.ts';
 import { EggExportMenu, EggUpdateFromMenu } from './EggActionsMenu.tsx';
 import EggConfigFilesEditor from './EggConfigFilesEditor.tsx';
+import EggCrashDetectionEditor from './EggCrashDetectionEditor.tsx';
 import { DEFAULT_EGG_CONFIG_SCRIPT, eggEmptyFormValues, eggToFormValues } from './eggFormValues.ts';
 import EggStopConfigEditor from './EggStopConfigEditor.tsx';
 import EggDuplicateModal from './modals/EggDuplicateModal.tsx';
@@ -62,7 +63,8 @@ export default function EggCreateOrUpdate({
   contextEgg?: z.infer<typeof adminEggSchema>;
 }) {
   const { addToast } = useToast();
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
+  const queryClient = useQueryClient();
 
   const [isValid, setIsValid] = useState(false);
   const [openModal, setOpenModal] = useState<'move' | 'delete' | 'duplicate' | 'updateUrl' | null>(null);
@@ -116,7 +118,7 @@ export default function EggCreateOrUpdate({
       selectedEggRepositoryUuid
         ? getEggRepositoryEggs(selectedEggRepositoryUuid, page, search)
         : Promise.resolve(getEmptyPaginationSet()),
-    defaultSearchValue: contextEgg?.eggRepositoryEgg?.exportedEgg.name,
+    defaultSearchValue: contextEgg?.eggRepositoryEgg?.name,
     deps: [selectedEggRepositoryUuid],
   });
 
@@ -128,7 +130,7 @@ export default function EggCreateOrUpdate({
   });
   const eggServers = contextEgg ? (eggCounts?.[contextEgg.uuid]?.nestEggServers ?? 0) : 0;
 
-  const doExport = (format: 'calagopus' | 'pterodactyl', fileType: 'json' | 'yaml') => {
+  const doExport = (format: 'calagopus' | 'pterodactyl', fileType: ResourceExportFormat) => {
     if (!contextEgg) return;
 
     setLoading(true);
@@ -138,12 +140,7 @@ export default function EggCreateOrUpdate({
         const data = format === 'pterodactyl' ? toPterodactylEgg(exported) : exported;
 
         addToast(t('pages.admin.nests.tabs.eggs.page.tabs.general.page.toast.exported', {}), 'success');
-
-        if (fileType === 'json') {
-          downloadTextFile(JSON.stringify(data, undefined, 2), `egg-${contextEgg!.uuid}.json`);
-        } else {
-          downloadTextFile(dump(data, { flowLevel: -1, forceQuotes: true }), `egg-${contextEgg!.uuid}.yml`);
-        }
+        downloadExportFile(data, `egg-${contextEgg!.uuid}`, fileType);
       })
       .catch((msg) => {
         addToast(httpErrorToHuman(msg), 'error');
@@ -154,12 +151,16 @@ export default function EggCreateOrUpdate({
   const applyEggUpdate = () => {
     if (!contextEgg) return;
 
-    trackActivity(getEgg(contextNest.uuid, contextEgg.uuid))
+    addToast(t('pages.admin.nests.tabs.eggs.page.tabs.general.page.toast.updated', {}), 'success');
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.nests.eggs(contextNest.uuid) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.eggs.list() });
+
+    return trackActivity(getEgg(contextNest.uuid, contextEgg.uuid))
       .then((egg) => {
         const values = eggToFormValues(egg);
         form.resetDirty({ ...form.getValues(), ...values });
         form.setValues(values);
-        addToast(t('pages.admin.nests.tabs.eggs.page.tabs.general.page.toast.updated', {}), 'success');
+        queryClient.setQueryData(queryKeys.admin.eggs.detail(contextEgg.uuid), egg);
       })
       .catch((msg) => {
         addToast(httpErrorToHuman(msg), 'error');
@@ -343,6 +344,8 @@ export default function EggCreateOrUpdate({
 
           <EggStopConfigEditor form={form} />
 
+          <EggCrashDetectionEditor form={form} />
+
           <EggConfigFilesEditor form={form} />
 
           <MultiKeyValueInput
@@ -423,7 +426,7 @@ export default function EggCreateOrUpdate({
               <ConditionalTooltip
                 enabled={eggServers > 0}
                 label={t('pages.admin.nests.tabs.eggs.page.tabs.general.page.tooltip.deleteBlocked', {
-                  count: String(eggServers),
+                  items: tItem('server', eggServers),
                 })}
               >
                 <Button color='red' onClick={() => setOpenModal('delete')} loading={loading} disabled={eggServers > 0}>

@@ -102,6 +102,7 @@ pub struct Announcement {
 
 impl BaseModel for Announcement {
     const NAME: &'static str = "announcement";
+    const TABLE: &'static str = "announcements";
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -203,13 +204,17 @@ impl BaseModel for Announcement {
             dismissible_end: row
                 .try_get(compact_str::format_compact!("{prefix}dismissible_end").as_str())?,
             title: row.try_get(compact_str::format_compact!("{prefix}title").as_str())?,
-            title_translations: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}title_translations").as_str())?,
-            )?,
+            title_translations: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}title_translations").as_str(),
+                )?
+                .0,
             content: row.try_get(compact_str::format_compact!("{prefix}content").as_str())?,
-            content_translations: serde_json::from_value(
-                row.try_get(compact_str::format_compact!("{prefix}content_translations").as_str())?,
-            )?,
+            content_translations: row
+                .try_get::<sqlx::types::Json<_>, _>(
+                    compact_str::format_compact!("{prefix}content_translations").as_str(),
+                )?
+                .0,
             locations: row.try_get(compact_str::format_compact!("{prefix}locations").as_str())?,
             nodes: row.try_get(compact_str::format_compact!("{prefix}nodes").as_str())?,
             backup_configurations: row
@@ -281,8 +286,6 @@ impl Announcement {
         database: &crate::database::Database,
         server: &super::server::Server,
     ) -> Result<Vec<Self>, crate::database::DatabaseError> {
-        let node = server.node.fetch_cached(database).await?;
-
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             r#"
             SELECT {}
@@ -304,12 +307,12 @@ impl Announcement {
             "#,
             Self::columns_sql(None)
         )))
-        .bind(node.location.uuid)
-        .bind(node.uuid)
+        .bind(server.node.location.uuid)
+        .bind(server.node.uuid)
         .bind(server.backup_configuration.as_ref().map_or_else(
             || {
-                node.backup_configuration.as_ref().map_or_else(
-                    || node.location.backup_configuration.as_ref().map(|b| b.uuid),
+                server.node.backup_configuration.as_ref().map_or_else(
+                    || server.node.location.backup_configuration.as_ref().map(|b| b.uuid),
                     |b| Some(b.uuid),
                 )
             },

@@ -8,15 +8,16 @@ import rebuildExtensions from '@/api/admin/extensions/manage/rebuildExtensions.t
 import removeExtension from '@/api/admin/extensions/manage/removeExtension.ts';
 import restartPanel from '@/api/admin/extensions/manage/restartPanel.ts';
 import setExtensionEnabled from '@/api/admin/extensions/setExtensionEnabled.ts';
-import { httpErrorToHuman } from '@/api/axios.ts';
+import { httpErrorToHuman, isCancelledError } from '@/api/axios.ts';
 import { computePendingRestart, getBuildPhase, removeByPackageName, upsertByPackageName } from '@/lib/extensions.ts';
-import { isCancelledError } from '@/lib/files/uploadManager.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { AdminBackendExtension } from '@/lib/schemas/admin/backendExtension.ts';
 import { useImportDragAndDrop } from '@/plugins/import/useImportDragAndDrop.ts';
 import { usePollingResource } from '@/plugins/resource/usePollingResource.ts';
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useMutateWithToast } from '@/plugins/toast/useMutateWithToast.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
+import { useAuth } from '@/providers/AuthProvider.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
@@ -38,6 +39,10 @@ export function useExtensionManagement() {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const mutate = useMutateWithToast();
+  const { user } = useAuth();
+
+  const canManage = useAdminCan('extensions.manage');
+  const canInstall = !!user?.admin;
 
   const { data: adminExtensions, refetch: refetchExtensions } = useResource({
     queryKey: queryKeys.admin.extensions.all(),
@@ -47,13 +52,16 @@ export function useExtensionManagement() {
     queryKey: queryKeys.admin.extensions.status(),
     queryFn: getExtensionStatus,
     interval: 5000,
+    enabled: canManage,
     pollInBackground: true,
     silent: true,
     retryOnError: 60,
   });
 
   const [removalExtension, setRemovalExtension] = useState<AdminBackendExtension | null>(null);
-  const [pendingLicense, setPendingLicense] = useState<PendingLicense | null>(null);
+  const [pendingLicenses, setPendingLicenses] = useState<PendingLicense[]>([]);
+  const pendingLicense = pendingLicenses[0] ?? null;
+  const [acceptingLicense, setAcceptingLicense] = useState(false);
   const [openModal, setOpenModal] = useState<'logs' | null>(null);
   const [cancellingBuild, setCancellingBuild] = useState<number | null>(null);
   const watchedBuildRef = useRef<number | null>(null);
@@ -219,7 +227,7 @@ export function useExtensionManagement() {
     let lastFlush = 0;
     setUploads((prev) => new Map(prev).set(id, { file, loaded: 0, controller }));
 
-    addExtension(file, acceptLicense, controller.signal, (event) => {
+    return addExtension(file, acceptLicense, controller.signal, (event) => {
       const now = Date.now();
       if (event.loaded < file.size && now - lastFlush < PROGRESS_FLUSH_MS) return;
       lastFlush = now;
@@ -227,7 +235,7 @@ export function useExtensionManagement() {
     })
       .then(({ extension, needsLicenseAcceptance }) => {
         if (needsLicenseAcceptance) {
-          setPendingLicense({ file, extension });
+          setPendingLicenses((prev) => [...prev, { file, extension }]);
           return;
         }
         applyExtension(extension);
@@ -248,15 +256,21 @@ export function useExtensionManagement() {
     uploads.get(id)?.controller.abort();
   };
 
+  const dismissLicense = () => setPendingLicenses((prev) => prev.slice(1));
+
   const handleLicenseAccept = () => {
-    if (!pendingLicense) return;
-    setPendingLicense(null);
-    handleAdd(pendingLicense.file, true);
+    if (!pendingLicense || acceptingLicense) return;
+
+    setAcceptingLicense(true);
+    handleAdd(pendingLicense.file, true).finally(() => {
+      dismissLicense();
+      setAcceptingLicense(false);
+    });
   };
 
   const { isDragging } = useImportDragAndDrop({
     onDrop: (files) => Promise.all(files.map((file) => handleAdd(file))),
-    enabled: extensionStatus ? !extensionStatus.isBuilding : false,
+    enabled: canInstall && !!extensionStatus && !extensionStatus.isBuilding,
     filterFile: (file) => file.name.toLowerCase().endsWith('.zip'),
   });
 
@@ -269,6 +283,8 @@ export function useExtensionManagement() {
   };
 
   return {
+    canManage,
+    canInstall,
     adminExtensions,
     extensionStatus,
     supervisor,
@@ -283,7 +299,8 @@ export function useExtensionManagement() {
     removalExtension,
     setRemovalExtension,
     pendingLicense,
-    setPendingLicense,
+    acceptingLicense,
+    dismissLicense,
     openModal,
     setOpenModal,
     handleRebuild,

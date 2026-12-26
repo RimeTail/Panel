@@ -1,6 +1,6 @@
 use super::State;
 use serde::{Deserialize, Serialize};
-use shared::{jwt::BasePayload, models::user::User, settings::app::TwoFactorMethod};
+use shared::jwt::BasePayload;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod email;
@@ -11,55 +11,29 @@ pub struct TwoFactorRequiredJwt {
     pub base: BasePayload,
 
     pub user_uuid: uuid::Uuid,
-}
-
-/// Every factor the user can prove here, which excludes security keys: they have no checkpoint
-/// step, only a login of their own.
-///
-/// A user who meets an enforced requirement is held to the accepted methods, otherwise a factor
-/// the admin excluded (such as email, which password resets also go through) would stand in for
-/// the one that satisfies it. Users who do not meet it yet keep every factor, as dropping them
-/// could leave nothing to check and hand out a session without any second factor.
-pub fn available_methods(
-    user: &User,
-    settings: &shared::settings::AppSettings,
-) -> Vec<TwoFactorMethod> {
-    let enforced = user.require_two_factor(settings) && user.satisfies_two_factor(settings);
-
-    user.two_factor_methods(settings)
-        .into_iter()
-        .filter(|method| matches!(method, TwoFactorMethod::Totp | TwoFactorMethod::Email))
-        .filter(|method| !enforced || settings.app.two_factor_accepted_methods.contains(method))
-        .collect()
-}
-
-/// Whether the user meets an enforced two-factor requirement solely through factors that cannot be
-/// proven at this checkpoint, in which case handing them a session would let them past
-/// `check_account_gates` without ever presenting a second factor.
-pub fn two_factor_unprovable(user: &User, settings: &shared::settings::AppSettings) -> bool {
-    user.require_two_factor(settings)
-        && user.satisfies_two_factor(settings)
-        && available_methods(user, settings).is_empty()
+    #[serde(default)]
+    pub password_verified: bool,
 }
 
 mod post {
+    use crate::routes::api::auth::login::checkpoint::TwoFactorRequiredJwt;
     use axum::http::StatusCode;
     use garde::Validate;
     use serde::{Deserialize, Serialize};
     use shared::{
         ApiError, GetState,
         models::{
-            ByUuid, CreatableModel, user::User, user_activity::UserActivity,
-            user_recovery_code::UserRecoveryCode, user_session::UserSession,
+            ByUuid, CreatableModel,
+            user::User,
+            user_activity::UserActivity,
+            user_recovery_code::UserRecoveryCode,
+            user_session::{ReauthenticationFactors, ReauthenticationProof, UserSession},
             user_two_factor_code::UserTwoFactorCode,
         },
         response::{ApiResponse, ApiResponseResult},
         settings::app::TwoFactorMethod,
     };
-    use tower_cookies::Cookies;
     use utoipa::ToSchema;
-
-    use crate::routes::api::auth::login::checkpoint::{TwoFactorRequiredJwt, available_methods};
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
@@ -89,7 +63,6 @@ mod post {
         ip: shared::GetIp,
         request_host: shared::GetRequestHost,
         headers: axum::http::HeaderMap,
-        cookies: Cookies,
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         let payload: TwoFactorRequiredJwt = match state.jwt.verify(&data.confirmation_token) {
@@ -117,7 +90,7 @@ mod post {
                 "auth/login/checkpoint",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
         state
@@ -133,8 +106,9 @@ mod post {
         let user = User::by_uuid(&state.database, payload.user_uuid).await?;
 
         let settings = state.settings.get().await?;
-        let methods = available_methods(&user, &settings);
+        let methods = user.checkpoint_two_factor_methods(&settings);
         let any_two_factor = !user.two_factor_methods(&settings).is_empty();
+        let factors = ReauthenticationFactors::new(&user, &settings);
         drop(settings);
 
         if !any_two_factor {
@@ -266,17 +240,24 @@ mod post {
                     .map(|ua| shared::utils::slice_up_to(ua.to_str().unwrap_or("unknown"), 255))
                     .unwrap_or("unknown")
                     .into(),
+                reauthentication_level: factors.level(&ReauthenticationProof {
+                    password: payload.password_verified,
+                    two_factor: method.is_some(),
+                    recovery_code: method.is_none(),
+                    ..Default::default()
+                }),
             },
         )
         .await?;
 
-        cookies.add(UserSession::get_cookie(&state, request_host.as_deref(), key).await?);
+        let cookie = UserSession::get_cookie(&state, request_host.as_deref(), key).await?;
 
         ApiResponse::new_serialized(Response {
             user: user
                 .into_api_full_object(&state, &state.storage.retrieve_urls().await?)
                 .await?,
         })
+        .with_cookie(cookie)
         .ok()
     }
 }

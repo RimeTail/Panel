@@ -5,6 +5,7 @@ import MultiKeyValueInput from '@/elements/input/MultiKeyValueInput.tsx';
 import TagsInput from '@/elements/input/TagsInput.tsx';
 import { ignorePasswordManagerProps } from '@/lib/passwordManager.ts';
 import { adminOAuthProviderSchema, adminOAuthProviderUpdateSchema } from '@/lib/schemas/admin/oauthProviders.ts';
+import { secretPatch } from '@/lib/secrets.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 
 type OAuthFormValues = z.infer<typeof adminOAuthProviderUpdateSchema>;
@@ -22,6 +23,7 @@ export const oauthProviderEmptyFormValues: OAuthFormValues = {
   scopes: [],
   identifierPath: '',
   emailPath: null,
+  emailVerifiedPath: null,
   usernamePath: null,
   nameFirstPath: null,
   nameLastPath: null,
@@ -30,6 +32,7 @@ export const oauthProviderEmptyFormValues: OAuthFormValues = {
   enabled: true,
   loginViewable: true,
   loginOnly: false,
+  registrationRequireVerifiedEmail: false,
   loginBypassTwoFactor: false,
   linkViewable: true,
   apiLinkable: false,
@@ -45,7 +48,8 @@ export const oauthProviderToFormValues = (
   description: provider.description,
   icon: provider.icon,
   clientId: provider.clientId,
-  clientSecret: provider.clientSecret,
+  clientSecret: null,
+  clearClientSecret: false,
   authUrl: provider.authUrl,
   tokenUrl: provider.tokenUrl,
   infoUrl: provider.infoUrl,
@@ -53,6 +57,7 @@ export const oauthProviderToFormValues = (
   scopes: provider.scopes,
   identifierPath: provider.identifierPath,
   emailPath: provider.emailPath,
+  emailVerifiedPath: provider.emailVerifiedPath,
   usernamePath: provider.usernamePath,
   nameFirstPath: provider.nameFirstPath,
   nameLastPath: provider.nameLastPath,
@@ -61,6 +66,7 @@ export const oauthProviderToFormValues = (
   enabled: provider.enabled,
   loginViewable: provider.loginViewable,
   loginOnly: provider.loginOnly,
+  registrationRequireVerifiedEmail: provider.registrationRequireVerifiedEmail,
   loginBypassTwoFactor: provider.loginBypassTwoFactor,
   linkViewable: provider.linkViewable,
   apiLinkable: provider.apiLinkable,
@@ -69,10 +75,19 @@ export const oauthProviderToFormValues = (
   pkce: provider.pkce,
 });
 
+export const oauthProviderFormValuesToPayload = ({
+  clearClientSecret,
+  ...values
+}: OAuthFormValues): OAuthFormValues => ({
+  ...values,
+  clientSecret: secretPatch(values.clientSecret, clearClientSecret),
+});
+
 export function useOAuthProviderFormFields({
   lockIdentity = false,
   lockApiLinkable = false,
-}: { lockIdentity?: boolean; lockApiLinkable?: boolean } = {}): {
+  clientSecretKept = false,
+}: { lockIdentity?: boolean; lockApiLinkable?: boolean; clientSecretKept?: boolean } = {}): {
   fieldsTop: FieldDef<OAuthFormValues>[];
   fieldsMain: FieldDef<OAuthFormValues>[];
 } {
@@ -103,10 +118,12 @@ export function useOAuthProviderFormFields({
       ...identity,
     },
     {
-      type: 'password',
+      type: 'secret',
       name: 'clientSecret',
       label: t('pages.admin.oAuthProviders.tabs.general.page.form.clientSecret', {}),
       description: t('pages.admin.oAuthProviders.tabs.general.page.form.clientSecretDescription', {}),
+      stored: clientSecretKept,
+      clearName: 'clearClientSecret',
     },
     {
       type: 'text',
@@ -203,6 +220,14 @@ export function useOAuthProviderFormFields({
     },
     {
       type: 'text',
+      name: 'emailVerifiedPath',
+      label: t('pages.admin.oAuthProviders.tabs.general.page.form.emailVerifiedPath', {}),
+      description: t('pages.admin.oAuthProviders.tabs.general.page.form.emailVerifiedPathDescription', {}),
+      props: { placeholder: '$.email_verified', ...identityProps },
+      ...identity,
+    },
+    {
+      type: 'text',
       name: 'usernamePath',
       label: t('pages.admin.oAuthProviders.tabs.general.page.form.usernamePath', {}),
       description: t('pages.admin.oAuthProviders.tabs.general.page.form.usernamePathDescription', {}),
@@ -240,6 +265,17 @@ export function useOAuthProviderFormFields({
       type: 'switch',
       name: 'loginOnly',
       label: t('pages.admin.oAuthProviders.tabs.general.page.form.loginOnly', {}),
+      props: identityProps,
+      ...identity,
+    },
+    {
+      type: 'switch',
+      name: 'registrationRequireVerifiedEmail',
+      label: t('pages.admin.oAuthProviders.tabs.general.page.form.registrationRequireVerifiedEmail', {}),
+      description: t(
+        'pages.admin.oAuthProviders.tabs.general.page.form.registrationRequireVerifiedEmailDescription',
+        {},
+      ),
       props: identityProps,
       ...identity,
     },

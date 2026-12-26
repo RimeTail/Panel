@@ -35,7 +35,13 @@ import {
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
-import { HistoryCpuBlock, HistoryDiskBlock, HistoryMemoryBlock, HistoryNetworkBlock } from './HistoryChartBlocks.tsx';
+import {
+  HistoryCpuBlock,
+  HistoryDiskBlock,
+  HistoryDiskIoBlock,
+  HistoryMemoryBlock,
+  HistoryNetworkBlock,
+} from './HistoryChartBlocks.tsx';
 import HistoryStateTimeline from './HistoryStateTimeline.tsx';
 import {
   HistoryCpuCard,
@@ -106,20 +112,29 @@ function TimeframePicker({
   maxDate: Date;
   onCommit: (value: number) => void;
 }) {
-  const draft = useRef(value);
+  const [held, setHeld] = useState<Date | null>(null);
+  const draft = useRef<Date | null>(null);
 
   return (
     <DateTimePicker
       aria-label={label}
       placeholder={label}
       className='w-48'
-      defaultValue={value}
+      value={held ?? value}
       maxDate={maxDate}
+      onClick={() => setHeld((current) => current ?? value)}
       onChange={(next) => {
-        if (next) draft.current = new Date(next);
+        if (!next) return;
+
+        draft.current = new Date(next);
+        setHeld(draft.current);
       }}
       onDropdownClose={() => {
-        if (draft.current.getTime() !== value.getTime()) onCommit(draft.current.getTime());
+        const next = draft.current;
+        draft.current = null;
+        setHeld(null);
+
+        if (next && next.getTime() !== value.getTime()) onCommit(next.getTime());
       }}
     />
   );
@@ -172,6 +187,7 @@ const stockBlocks: ResourceHistoryItem[] = [
   { id: 'memory', component: HistoryMemoryBlock },
   { id: 'network', component: HistoryNetworkBlock },
   { id: 'disk', component: HistoryDiskBlock },
+  { id: 'diskIo', component: HistoryDiskIoBlock },
 ];
 
 export default function ServerResourceHistory() {
@@ -181,7 +197,6 @@ export default function ServerResourceHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [now, setNow] = useState(() => Date.now());
   const [requested, setRequested] = useState<Selection | null>(null);
-  const [pickerRevision, setPickerRevision] = useState(0);
   const queryClient = useQueryClient();
 
   const allRanges = getDefaultResourceHistoryRanges();
@@ -203,8 +218,16 @@ export default function ServerResourceHistory() {
   useEffect(() => {
     if (!timeframe.live) return;
 
-    const interval = setInterval(() => setNow(Date.now()), Math.max(timeframe.pointWidth, MIN_REFRESH));
-    return () => clearInterval(interval);
+    const tick = () => {
+      if (!document.hidden) setNow(Date.now());
+    };
+    const interval = setInterval(tick, Math.max(timeframe.pointWidth, MIN_REFRESH));
+    document.addEventListener('visibilitychange', tick);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, [timeframe.live, timeframe.pointWidth]);
 
   const historyQuery = (frame: ResourceHistoryTimeframe) => ({
@@ -283,10 +306,6 @@ export default function ServerResourceHistory() {
       start: live ? null : end - nextRange.duration,
     });
     return true;
-  };
-
-  const commitWindow = (from: number, to: number | null) => {
-    if (!selectWindow(from, to)) setPickerRevision((revision) => revision + 1);
   };
 
   const selectWindowRef = useRef(selectWindow);
@@ -385,21 +404,19 @@ export default function ServerResourceHistory() {
             <Divider orientation='vertical' className='hidden sm:block' />
             <div className='flex flex-wrap items-center gap-2'>
               <TimeframePicker
-                key={`start-${selectedFrame.start.getTime()}-${pickerRevision}`}
                 label={t('pages.server.console.history.timeframeStart', {})}
                 value={selectedFrame.start}
                 maxDate={new Date(now)}
-                onCommit={(value) => commitWindow(value, selectedFrame.live ? null : selectedFrame.end.getTime())}
+                onCommit={(value) => selectWindow(value, selectedFrame.live ? null : selectedFrame.end.getTime())}
               />
               <span className='text-sm text-(--mantine-color-dimmed)'>
                 {t('pages.server.console.history.timeframeTo', {})}
               </span>
               <TimeframePicker
-                key={`end-${selectedFrame.end.getTime()}-${pickerRevision}`}
                 label={t('pages.server.console.history.timeframeEnd', {})}
                 value={new Date(Math.min(selectedFrame.end.getTime(), now))}
                 maxDate={new Date(now)}
-                onCommit={(value) => commitWindow(selectedFrame.start.getTime(), value)}
+                onCommit={(value) => selectWindow(selectedFrame.start.getTime(), value)}
               />
             </div>
             <div className='ml-auto flex items-center gap-2'>
@@ -420,7 +437,7 @@ export default function ServerResourceHistory() {
             items={resolveItems(stockSummaryCards, registry.summaryCards, registry.summaryCardInterceptors, props)}
             props={props}
             pending={pending}
-            className='mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5'
+            className='mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
           />
 
           <HistoryItems

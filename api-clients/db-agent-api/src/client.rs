@@ -1,7 +1,7 @@
 // This file is auto-generated from OpenAPI spec. Do not edit manually.
 use super::*;
 use futures_util::TryStreamExt;
-use http_client::{CLIENT, USER_AGENT};
+use http_client::{CLIENT, MAX_MSGPACK_NESTING_DEPTH, USER_AGENT};
 use reqwest::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 use std::{
@@ -47,10 +47,7 @@ impl AsyncRead for AsyncResponseReader {
 }
 
 impl<'de> Deserialize<'de> for AsyncResponseReader {
-    fn deserialize<D>(_deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
+    fn deserialize<D: serde::Deserializer<'de>>(_deserializer: D) -> Result<Self, D::Error> {
         Ok(Self(Box::new(tokio::io::empty())))
     }
 }
@@ -129,6 +126,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                     Ok(data) => {
                         let mut de =
                             rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                        de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                         match T::deserialize(&mut de) {
                             Ok(data) => Ok(data),
                             Err(err) => Err(ApiHttpError::MsgpackDecode(err)),
@@ -143,6 +142,8 @@ async fn request_impl<T: DeserializeOwned + 'static>(
                         Ok(data) => {
                             let mut de =
                                 rmp_serde::Deserializer::new(data.as_ref()).with_human_readable();
+                            de.set_max_depth(MAX_MSGPACK_NESTING_DEPTH);
+
                             match super::ApiError::deserialize(&mut de) {
                                 Ok(data) => data,
                                 Err(err) => super::ApiError {

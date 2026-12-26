@@ -99,6 +99,8 @@ pub struct Env {
     pub database_migrate: bool,
     pub database_url: String,
     pub database_url_primary: Option<String>,
+    pub database_write_pool_size: Option<std::num::NonZeroU32>,
+    pub database_read_pool_size: Option<std::num::NonZeroU32>,
 
     pub bind: String,
     pub port: u16,
@@ -113,6 +115,7 @@ pub struct Env {
     pub app_disable_extension_management: bool,
     pub app_use_decryption_cache: bool,
     pub app_use_internal_cache: bool,
+    pub app_ratelimit_ipv6_prefix: u8,
     pub app_trusted_proxies: Vec<cidr::IpCidr>,
     pub app_blocked_cidrs: Vec<cidr::IpCidr>,
     pub app_log_directory: Option<String>,
@@ -166,10 +169,16 @@ impl Env {
             .to_string();
 
         if app_encryption_key.to_lowercase() == "changeme" {
-            println!(
+            eprintln!(
                 "{}", "You are using the default APP_ENCRYPTION_KEY. This is unsupported, please modify your .env or your docker compose file.".red()
             );
             std::process::exit(1);
+        }
+
+        if app_encryption_key.len() < 32 {
+            eprintln!(
+                "{}", "Your APP_ENCRYPTION_KEY is shorter than 32 characters. Short keys are easier to guess, consider a longer random key (changing it requires re-entering stored secrets).".yellow()
+            );
         }
 
         let app_password_algorithm = match std::env::var("APP_PASSWORD_ALGORITHM")
@@ -321,6 +330,16 @@ impl Env {
             database_url_primary: std::env::var("DATABASE_URL_PRIMARY")
                 .ok()
                 .map(|s| s.trim_matches('"').to_string()),
+            database_write_pool_size: std::env::var("DATABASE_WRITE_POOL_SIZE")
+                .ok()
+                .map(|s| s.trim_matches('"').parse())
+                .transpose()
+                .context("Invalid DATABASE_WRITE_POOL_SIZE value")?,
+            database_read_pool_size: std::env::var("DATABASE_READ_POOL_SIZE")
+                .ok()
+                .map(|s| s.trim_matches('"').parse())
+                .transpose()
+                .context("Invalid DATABASE_READ_POOL_SIZE value")?,
 
             bind: std::env::var("BIND")
                 .unwrap_or("0.0.0.0".to_string())
@@ -367,6 +386,15 @@ impl Env {
                 .trim_matches('"')
                 .parse()
                 .context("Invalid APP_USE_INTERNAL_CACHE value")?,
+            app_ratelimit_ipv6_prefix: match std::env::var("APP_RATELIMIT_IPV6_PREFIX")
+                .unwrap_or("64".to_string())
+                .trim_matches('"')
+                .parse::<u8>()
+                .context("Invalid APP_RATELIMIT_IPV6_PREFIX value")?
+            {
+                prefix @ 0..=128 => prefix,
+                _ => anyhow::bail!("APP_RATELIMIT_IPV6_PREFIX must be between 0 and 128"),
+            },
             app_trusted_proxies: std::env::var("APP_TRUSTED_PROXIES")
                 .unwrap_or("".to_string())
                 .trim_matches('"')

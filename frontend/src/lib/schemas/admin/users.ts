@@ -19,6 +19,8 @@ export const adminUserSchema = z.looseObject({
   created: z.coerce.date(),
 });
 
+export const adminUserRefSchema = adminUserSchema.pick({ uuid: true, username: true });
+
 export const adminFullUserSchema = z.lazy(() =>
   adminUserSchema.extend({
     avatar: z.string().nullable(),
@@ -30,6 +32,7 @@ export const adminFullUserSchema = z.lazy(() =>
     twoFactorSatisfied: z.boolean(),
     emailVerified: z.boolean(),
     requireEmailVerification: z.boolean(),
+    requireEmailVerificationForCredentials: z.boolean().default(false),
     passwordLoginDisabled: z.boolean(),
     hasPassword: z.boolean(),
   }),
@@ -45,8 +48,14 @@ export const adminUserUpdateSchema = z.lazy(() =>
     .extend({
       username: usernameSchema,
       roleUuid: z.string().nullable(),
-      password: z.preprocess(nullableString, z.string().nullable()),
+      password: z.preprocess(nullableString, z.string().min(8).max(512).nullable()),
     }),
+);
+
+export const adminUserCreateSchema = z.lazy(() =>
+  adminUserUpdateSchema.unwrap().extend({
+    password: z.preprocess(nullableString, z.string().min(1).max(512).nullable()),
+  }),
 );
 
 export const adminUserOAuthLinkSchema = z.looseObject({

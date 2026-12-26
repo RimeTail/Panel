@@ -43,7 +43,7 @@ type Props = ModalProps & {
 };
 
 export default function ConnectServerModal({ initial, tunnel, onCreated, ...props }: Props) {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const maxConnections = useGlobalStore((state) => state.settings.server.maxTunnelConnectionCount);
@@ -52,7 +52,7 @@ export default function ConnectServerModal({ initial, tunnel, onCreated, ...prop
   const [selectedServer, setSelectedServer] = useState<Server | null>(null);
   const [outbound, setOutbound] = useState(true);
   const [inbound, setInbound] = useState(false);
-  const [newPort, setNewPort] = useState<number>(DEFAULT_PORT);
+  const [newPort, setNewPort] = useState<number | ''>(DEFAULT_PORT);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -112,7 +112,7 @@ export default function ConnectServerModal({ initial, tunnel, onCreated, ...prop
             server: peerName,
           })
         : atLimit
-          ? t('pages.server.tunnel.tooltip.connectionLimitReached', { max: maxConnections })
+          ? t('common.tooltip.limitReached.server', { items: tItem('outgoingConnection', maxConnections) })
           : peerBlocked
             ? t('pages.server.tunnel.modal.connect.noPermissionTo', { server: peerName })
             : undefined;
@@ -139,7 +139,7 @@ export default function ConnectServerModal({ initial, tunnel, onCreated, ...prop
       await updateTunnelPorts(selected, {
         ports: [
           ...peerPorts.map(({ port, protocols }) => ({ port, protocols })),
-          { port: newPort, protocols: ['tcp'] },
+          { port: Number(newPort), protocols: ['tcp'] },
         ],
       });
       addToast(t('pages.server.tunnel.toast.portsSaved', {}), 'success');
@@ -191,7 +191,7 @@ export default function ConnectServerModal({ initial, tunnel, onCreated, ...prop
     <Modal title={t('pages.server.tunnel.modal.connect.title', {})} {...props}>
       <Stack gap='md'>
         <ServerSelect<Server>
-          label={t('pages.server.tunnel.form.server', {})}
+          label={t('common.form.server', {})}
           description={t('pages.server.tunnel.form.serverDescription', {})}
           nothingFoundMessage={t('pages.server.tunnel.modal.connect.empty', {})}
           withOthersSwitch
@@ -200,7 +200,7 @@ export default function ConnectServerModal({ initial, tunnel, onCreated, ...prop
             getAvailableTunnelServers(server.uuid, page, search, showOthers)
           }
           value={selected}
-          selectedItem={selectedServer}
+          selectedItem={peerServer}
           onChange={(uuid, item) => {
             setSelected(uuid);
             setSelectedServer(item);
@@ -226,14 +226,14 @@ export default function ConnectServerModal({ initial, tunnel, onCreated, ...prop
                     size='xs'
                     className='w-24'
                     value={newPort}
-                    onChange={(value) => setNewPort(Number(value))}
+                    onChange={(value) => setNewPort(value === '' ? '' : Number(value))}
                     disabled={!canEditPeerPorts}
                   />
                   <Button
                     size='xs'
                     variant='default'
                     loading={loading}
-                    disabled={!canEditPeerPorts}
+                    disabled={!canEditPeerPorts || newPort === ''}
                     leftSection={<FontAwesomeIcon icon={faPlus} />}
                     onClick={doAddPort}
                   >

@@ -24,7 +24,7 @@ import DatabaseInstanceRow from './DatabaseInstanceRow.tsx';
 import DatabaseInstanceCreateModal from './modals/DatabaseInstanceCreateModal.tsx';
 
 export default function ServerDatabaseInstances() {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const server = useServerStore((state) => state.server);
 
   const canCreate = useServerCan('database-instances.create');
@@ -32,7 +32,8 @@ export default function ServerDatabaseInstances() {
 
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { canReadAgent, used, full, agentTemplates, settled } = useDatabaseRelevance();
+  const { canReadAgent, used, full, agentTemplates, settled, usageFailed, templatesFailed, retry } =
+    useDatabaseRelevance();
 
   const { data, loading, error, search, debouncedSearch, setSearch, setPage, setPerPage, refetch } =
     useSearchablePaginatedTable({
@@ -59,14 +60,15 @@ export default function ServerDatabaseInstances() {
   };
 
   const disabled = !settled || full || agentTemplates.length === 0;
-  const noTemplates = !full && agentTemplates.length === 0;
-  const isEmpty = settled && !loading && !error && !debouncedSearch && data?.total === 0;
+  const noTemplates = !full && !templatesFailed && agentTemplates.length === 0;
+  const failed = usageFailed || templatesFailed;
+  const isEmpty = settled && !failed && !loading && !error && !debouncedSearch && data?.total === 0;
 
   return (
     <ServerContentContainer
       title={t('pages.server.databases.title', {})}
-      subtitle={t('pages.server.databases.subtitle', {
-        current: settled ? used : '…',
+      subtitle={t('common.label.limitUsage.created', {
+        current: settled && !usageFailed ? used : '...',
         max: server.featureLimits.databases,
       })}
       search={search}
@@ -74,12 +76,17 @@ export default function ServerDatabaseInstances() {
       contentRight={
         isEmpty ? undefined : (
           <ServerCan action='database-instances.create'>
+            {failed && (
+              <Button variant='default' onClick={retry}>
+                {t('common.button.retry', {})}
+              </Button>
+            )}
             <ConditionalTooltip
-              enabled={settled && disabled}
+              enabled={settled && disabled && (full || !templatesFailed)}
               label={
                 full
-                  ? t('pages.server.databases.tooltip.limitReached', {
-                      max: server.featureLimits.databases,
+                  ? t('common.tooltip.limitReached.server', {
+                      items: tItem('database', server.featureLimits.databases),
                     })
                   : t('pages.server.databases.instance.modal.createDatabaseInstance.form.noTemplatesFound', {})
               }
@@ -100,91 +107,93 @@ export default function ServerDatabaseInstances() {
     >
       <DatabaseInstanceCreateModal opened={createOpen} onClose={() => setCreateOpen(false)} />
 
-      <DatabasesSubNavigation />
+      <DatabasesSubNavigation>
+        <DatabaseInstanceActionBar
+          selectedInstances={selectedInstances}
+          clearSelection={clearSelection}
+          onFinished={refetch}
+        />
 
-      <DatabaseInstanceActionBar
-        selectedInstances={selectedInstances}
-        clearSelection={clearSelection}
-        onFinished={refetch}
-      />
-
-      <SelectionArea {...selectionAreaProps} disabled={!canSelect}>
-        <Table
-          columns={[
-            ...(canSelect
-              ? [
-                  tableSelectionHeader({
-                    checked: allSelected,
-                    indeterminate: selectedInstances.size > 0 && !allSelected,
-                    onChange: (checked) => (checked ? selectAll() : clearSelection()),
-                  }),
-                ]
-              : []),
-            t('common.table.columns.name', {}),
-            t('common.table.columns.type', {}),
-            t('common.table.columns.address', {}),
-            t('common.form.memory', {}),
-            t('common.form.disk', {}),
-            t('pages.server.databases.table.columns.locked', {}),
-            '',
-          ]}
-          loading={loading}
-          pagination={data}
-          onPageSelect={setPage}
-          onPerPageSelect={setPerPage}
-          error={error}
-          empty={
-            debouncedSearch ? undefined : (
-              <EmptyState
-                flush
-                icon={faServer}
-                title={t('pages.server.databases.instance.empty.title', {})}
-                description={
-                  !canCreate
-                    ? t('pages.server.databases.instance.empty.descriptionReadOnly', {})
-                    : noTemplates
-                      ? t('pages.server.databases.instance.empty.descriptionUnavailable', {})
-                      : t('pages.server.databases.instance.empty.description', {})
-                }
-              >
-                {noTemplates ? null : (
-                  <ServerCan action='database-instances.create'>
-                    <ConditionalTooltip
-                      enabled={full}
-                      label={t('pages.server.databases.tooltip.limitReached', { max: server.featureLimits.databases })}
-                    >
-                      <Button
-                        disabled={full}
-                        onClick={() => setCreateOpen(true)}
-                        color='blue'
-                        leftSection={<FontAwesomeIcon icon={faPlus} />}
-                      >
-                        {t('pages.server.databases.instance.button.createFirstInstance', {})}
-                      </Button>
-                    </ConditionalTooltip>
-                  </ServerCan>
-                )}
-              </EmptyState>
-            )
-          }
-        >
-          {data?.data.map((instance) => (
-            <SelectionArea.Selectable key={instance.uuid} item={instance}>
-              {(innerRef: Ref<HTMLElement>) => (
-                <DatabaseInstanceRow
-                  instance={instance}
-                  ref={innerRef as Ref<HTMLTableRowElement>}
-                  isSelected={selectedInstances.has(instance.uuid)}
-                  onSelectionChange={
-                    canSelect ? (selected, range) => toggleInstance(instance, selected, range) : undefined
+        <SelectionArea {...selectionAreaProps} disabled={!canSelect}>
+          <Table
+            columns={[
+              ...(canSelect
+                ? [
+                    tableSelectionHeader({
+                      checked: allSelected,
+                      indeterminate: selectedInstances.size > 0 && !allSelected,
+                      onChange: (checked) => (checked ? selectAll() : clearSelection()),
+                    }),
+                  ]
+                : []),
+              t('common.table.columns.name', {}),
+              t('common.table.columns.type', {}),
+              t('common.table.columns.address', {}),
+              t('common.form.memory', {}),
+              t('common.form.disk', {}),
+              t('pages.server.databases.table.columns.locked', {}),
+              '',
+            ]}
+            loading={loading}
+            pagination={data}
+            onPageSelect={setPage}
+            onPerPageSelect={setPerPage}
+            error={error}
+            empty={
+              debouncedSearch ? undefined : (
+                <EmptyState
+                  flush
+                  icon={faServer}
+                  title={t('pages.server.databases.instance.empty.title', {})}
+                  description={
+                    !canCreate
+                      ? t('pages.server.databases.instance.empty.descriptionReadOnly', {})
+                      : noTemplates
+                        ? t('pages.server.databases.instance.empty.descriptionUnavailable', {})
+                        : t('pages.server.databases.instance.empty.description', {})
                   }
-                  onClick={(e) => handleInstanceClick(instance, e)}
-                />
-              )}
-            </SelectionArea.Selectable>
-          ))}
-        </Table>
-      </SelectionArea>
+                >
+                  {noTemplates ? null : (
+                    <ServerCan action='database-instances.create'>
+                      <ConditionalTooltip
+                        enabled={full}
+                        label={t('common.tooltip.limitReached.server', {
+                          items: tItem('database', server.featureLimits.databases),
+                        })}
+                      >
+                        <Button
+                          disabled={full || templatesFailed}
+                          onClick={() => setCreateOpen(true)}
+                          color='blue'
+                          leftSection={<FontAwesomeIcon icon={faPlus} />}
+                        >
+                          {t('pages.server.databases.instance.button.createFirstInstance', {})}
+                        </Button>
+                      </ConditionalTooltip>
+                    </ServerCan>
+                  )}
+                </EmptyState>
+              )
+            }
+          >
+            {data?.data.map((instance) => (
+              <SelectionArea.Selectable key={instance.uuid} item={instance}>
+                {(innerRef: Ref<HTMLElement>) => (
+                  <DatabaseInstanceRow
+                    instance={instance}
+                    ref={innerRef as Ref<HTMLTableRowElement>}
+                    isSelected={selectedInstances.has(instance.uuid)}
+                    onSelectionChange={
+                      canSelect ? (selected, range) => toggleInstance(instance, selected, range) : undefined
+                    }
+                    onClick={(e) => handleInstanceClick(instance, e)}
+                  />
+                )}
+              </SelectionArea.Selectable>
+            ))}
+          </Table>
+        </SelectionArea>
+      </DatabasesSubNavigation>
     </ServerContentContainer>
   );
 }

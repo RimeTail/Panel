@@ -2,9 +2,7 @@ use crate::{
     models::{InsertQueryBuilder, UpdateQueryBuilder},
     prelude::*,
 };
-use axum::http::StatusCode;
 use garde::Validate;
-use rand::distr::SampleString;
 use serde::{Deserialize, Serialize};
 use sqlx::{Row, postgres::PgRow};
 use std::{
@@ -28,6 +26,12 @@ pub struct ServerSubuser {
 
 impl BaseModel for ServerSubuser {
     const NAME: &'static str = "server_subuser";
+    const TABLE: &'static str = "server_subusers";
+    const RELATIONS: &'static [super::Relation] = &[super::Relation::inner::<super::user::User>(
+        "user_",
+        "user_uuid",
+        "uuid",
+    )];
 
     fn get_extension_list() -> &'static super::ModelExtensionList {
         static EXTENSIONS: LazyLock<super::ModelExtensionList> =
@@ -44,7 +48,7 @@ impl BaseModel for ServerSubuser {
     fn base_columns(prefix: Option<&str>) -> BTreeMap<&'static str, compact_str::CompactString> {
         let prefix = prefix.unwrap_or_default();
 
-        let mut columns = BTreeMap::from([
+        BTreeMap::from([
             (
                 "server_subusers.server_uuid",
                 compact_str::format_compact!("{prefix}server_uuid"),
@@ -61,11 +65,7 @@ impl BaseModel for ServerSubuser {
                 "server_subusers.created",
                 compact_str::format_compact!("{prefix}created"),
             ),
-        ]);
-
-        columns.extend(super::user::User::base_columns(Some("user_")));
-
-        columns
+        ])
     }
 
     #[inline]
@@ -73,7 +73,10 @@ impl BaseModel for ServerSubuser {
         let prefix = prefix.unwrap_or_default();
 
         Ok(Self {
-            user: super::user::User::map(Some("user_"), row)?,
+            user: super::user::User::map(
+                Some(&compact_str::format_compact!("{prefix}user_")),
+                row,
+            )?,
             server: super::server::Server::get_fetchable(
                 row.try_get(compact_str::format_compact!("{prefix}server_uuid").as_str())?,
             ),
@@ -96,15 +99,11 @@ impl BaseModel for ServerSubuser {
 
 impl ServerSubuser {
     async fn invalidate_wings_permissions(&self, database: &Arc<crate::database::Database>) {
-        let node = async {
-            self.server
-                .fetch_cached(database)
-                .await?
-                .node
-                .fetch_cached(database)
-                .await
-        }
-        .await;
+        let node = self
+            .server
+            .fetch_cached(database)
+            .await
+            .map(|server| server.node);
 
         let invalidation = super::node::PermissionsInvalidation {
             users: vec![self.user.uuid],
@@ -184,11 +183,11 @@ impl ServerSubuser {
             r#"
             SELECT {}
             FROM server_subusers
-            JOIN users ON users.uuid = server_subusers.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE server_subusers.server_uuid = $1 AND server_subusers.user_uuid = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .bind(user_uuid)
@@ -210,11 +209,11 @@ impl ServerSubuser {
             format!(
                 r#"
                 FROM server_subusers
-                JOIN users ON users.uuid = server_subusers.user_uuid
-                LEFT JOIN roles ON roles.uuid = users.role_uuid
+                {joins}
                 WHERE server_subusers.server_uuid = $1 AND {search}
                 "#,
                 search = super::search_sql(2, &["users.username"], &["users.uuid"]),
+                joins = Self::joins_sql()
             ),
             "server_subusers.created, server_subusers.server_uuid, server_subusers.user_uuid",
         )
@@ -296,77 +295,9 @@ impl ServerSubuser {
     ) -> Result<(Self, bool), crate::database::DatabaseError> {
         options.validate()?;
 
-        let mut user_created = false;
-        let user = match super::user::User::by_email(&state.database, &options.email).await? {
-            Some(user) => user,
-            None => {
-                if !state
-                    .settings
-                    .get_as(|s| s.app.password_login_enabled)
-                    .await?
-                {
-                    let message = if super::oauth_provider::OAuthProvider::exists_registrable(
-                        &state.database,
-                    )
-                    .await?
-                    {
-                        "user not found, they must sign in before being added"
-                    } else {
-                        "user not found, an administrator must create their account"
-                    };
-
-                    return Err(anyhow::Error::new(
-                        crate::response::DisplayError::new(message)
-                            .with_status(StatusCode::NOT_FOUND),
-                    )
-                    .into());
-                }
-
-                let username = options
-                    .email
-                    .split('@')
-                    .next()
-                    .unwrap_or("unknown")
-                    .chars()
-                    .filter(|c| c.is_alphanumeric() || *c == '_')
-                    .take(10)
-                    .collect::<compact_str::CompactString>();
-                let username = compact_str::format_compact!(
-                    "{username}_{}",
-                    rand::distr::Alphanumeric.sample_string(&mut rand::rng(), 4)
-                );
-
-                let language = state.settings.get_as(|s| s.app.language.clone()).await?;
-
-                let create_options = super::user::CreateUserOptions {
-                    role_uuid: None,
-                    external_id: None,
-                    username: username.clone(),
-                    email: options.email.clone(),
-                    name_first: None,
-                    name_last: None,
-                    password: None,
-                    admin: false,
-                    frozen: false,
-                    suspended: false,
-                    verify_email: false,
-                    send_email: false,
-                    language,
-                };
-                match super::user::User::create_with_transaction(state, create_options, transaction)
-                    .await
-                {
-                    Ok(user) => {
-                        user_created = true;
-                        user
-                    }
-                    Err(err) => {
-                        tracing::error!(username = %username, email = %options.email, "failed to create subuser user: {:?}", err);
-                        return Err(err);
-                    }
-                }
-            }
-        };
+        let (user, user_created) =
+            super::user::User::by_email_or_create_invited(state, &options.email, transaction)
+                .await?;
 
         if options.server.owner.uuid == user.uuid {
             return Err(sqlx::Error::InvalidArgument(
@@ -394,11 +325,11 @@ impl ServerSubuser {
             r#"
             SELECT {}
             FROM server_subusers
-            JOIN users ON users.uuid = server_subusers.user_uuid
-            LEFT JOIN roles ON roles.uuid = users.role_uuid
+            {joins}
             WHERE server_subusers.server_uuid = $1 AND users.username = $2
             "#,
-            Self::columns_sql(None)
+            Self::columns_sql(None),
+            joins = Self::joins_sql()
         )))
         .bind(server_uuid)
         .bind(username.as_str())

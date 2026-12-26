@@ -19,6 +19,7 @@ import Anchor from '@/elements/typography/Anchor.tsx';
 import Code from '@/elements/typography/Code.tsx';
 import Title from '@/elements/typography/Title.tsx';
 import { downloadResourceFile, type ResourceExportFormat } from '@/lib/download/export.ts';
+import { sameUrlOrigin } from '@/lib/network/url.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import {
   adminOAuthProviderSchema,
@@ -34,6 +35,7 @@ import { useGlobalStore } from '@/stores/global.ts';
 import OAuthProviderDiscoverModal from './modals/OAuthProviderDiscoverModal.tsx';
 import {
   oauthProviderEmptyFormValues,
+  oauthProviderFormValuesToPayload,
   oauthProviderToFormValues,
   useOAuthProviderFormFields,
 } from './oauthProviderFormValues.tsx';
@@ -52,6 +54,7 @@ export default function OAuthProviderCreateOrUpdate({
   const isRootAdmin = !!user?.admin;
 
   const [isValid, setIsValid] = useState(false);
+  const [tokenUrl, setTokenUrl] = useState(contextOAuthProvider?.tokenUrl ?? '');
   const [openModal, setOpenModal] = useState<'delete' | 'duplicate' | 'discover' | null>(null);
 
   const form = useFormEngine<OAuthFormValues>('admin.oAuthProviders.createOrUpdate', {
@@ -60,15 +63,17 @@ export default function OAuthProviderCreateOrUpdate({
     initialValues: oauthProviderEmptyFormValues,
     onValuesChange: () => setIsValid(form.isValid()),
   });
+  form.watch('tokenUrl', ({ value }) => setTokenUrl(value));
 
   const { loading, doCreateOrUpdate, doDelete } = useResourceForm<
     OAuthFormValues,
     z.infer<typeof adminOAuthProviderSchema>
   >({
     form,
-    createFn: () => createOAuthProvider(form.getTransformedValues()),
+    createFn: () => createOAuthProvider(oauthProviderFormValuesToPayload(form.getTransformedValues())),
     updateFn: contextOAuthProvider
-      ? () => updateOAuthProvider(contextOAuthProvider.uuid, form.getTransformedValues())
+      ? () =>
+          updateOAuthProvider(contextOAuthProvider.uuid, oauthProviderFormValuesToPayload(form.getTransformedValues()))
       : undefined,
     deleteFn: contextOAuthProvider ? () => deleteOAuthProvider(contextOAuthProvider.uuid) : undefined,
     doUpdate: !!contextOAuthProvider,
@@ -83,7 +88,7 @@ export default function OAuthProviderCreateOrUpdate({
 
     downloadResourceFile(
       adminOAuthProviderUpdateSchema,
-      contextOAuthProvider,
+      { ...contextOAuthProvider, clientSecret: undefined },
       `oauth-provider-${contextOAuthProvider.uuid}`,
       format,
       oauthProviderSecretFields,
@@ -95,6 +100,7 @@ export default function OAuthProviderCreateOrUpdate({
   const { fieldsTop, fieldsMain } = useOAuthProviderFormFields({
     lockIdentity: !isRootAdmin && !!contextOAuthProvider,
     lockApiLinkable: !isRootAdmin,
+    clientSecretKept: !!contextOAuthProvider?.clientSecret && sameUrlOrigin(tokenUrl, contextOAuthProvider.tokenUrl),
   });
 
   return (

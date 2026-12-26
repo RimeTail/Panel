@@ -40,11 +40,12 @@ export default function AnnouncementCreateOrUpdate({
   contextAnnouncement?: z.infer<typeof adminAnnouncementSchema>;
 }) {
   const languages = useGlobalStore((state) => state.languages);
-  const { t, tReact } = useTranslations();
+  const { t } = useTranslations();
 
   const canReadLocations = useAdminCan('locations.read');
   const canReadNodes = useAdminCan('nodes.read');
   const canReadBackupConfigurations = useAdminCan('backup-configurations.read');
+  const canReadEggs = useAdminCan('eggs.read');
 
   const [openModal, setOpenModal] = useState<'delete' | 'duplicate' | null>(null);
 
@@ -97,6 +98,7 @@ export default function AnnouncementCreateOrUpdate({
     canReadLocations,
     canReadNodes,
     canReadBackupConfigurations,
+    canReadEggs,
     locations,
     nodes,
     backupConfigurations,
@@ -122,7 +124,7 @@ export default function AnnouncementCreateOrUpdate({
         confirm={t('common.button.delete', {})}
         onConfirmed={doDelete}
       >
-        {tReact('pages.admin.announcements.tabs.general.page.modal.delete.content', { title: form.getValues().title })}
+        {t('common.modal.delete.content', { name: form.getValues().title }).md()}
       </ConfirmationModal>
 
       {contextAnnouncement && (

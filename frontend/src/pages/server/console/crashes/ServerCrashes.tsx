@@ -1,5 +1,6 @@
 import { faArrowLeft, faDownload, faSkull, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { DownloadTrigger } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useMemo, useRef, useState } from 'react';
@@ -26,7 +27,6 @@ import NavLink from '@/elements/navigation/NavLink.tsx';
 import Tooltip from '@/elements/overlays/Tooltip.tsx';
 import FormattedTimestamp from '@/elements/time/FormattedTimestamp.tsx';
 import Text from '@/elements/typography/Text.tsx';
-import { downloadTextFile } from '@/lib/download/download.ts';
 import { exitCodeSignal } from '@/lib/format/exitCode.ts';
 import { bytesToString } from '@/lib/format/size.ts';
 import { formatDateTime } from '@/lib/format/time.ts';
@@ -58,9 +58,14 @@ function CrashDetail({ crash, onDelete }: { crash: Crash; onDelete: () => void }
   const registry = window.extensionContext.extensionRegistry.pages.server.console.crashes;
   const exitCodeLabel = useExitCodeLabel();
 
-  const { data: log } = useResource({
+  const {
+    data: log,
+    error,
+    refetch,
+  } = useResource({
     queryKey: queryKeys.server(server.uuid).crashes.log(crash.id),
     queryFn: () => getCrashLog(server.uuid, crash.id),
+    silent: true,
   });
   const lines = useMemo(() => {
     const split = log ? log.replace(/\n$/, '').split('\n') : [];
@@ -101,19 +106,25 @@ function CrashDetail({ crash, onDelete }: { crash: Crash; onDelete: () => void }
             name='console-crashes-actions-prepended'
             props={detailProps}
           />
-          <Tooltip label={t('common.button.download', {})}>
-            <ActionIcon
-              variant='subtle'
-              color='gray'
-              aria-label={t('common.button.download', {})}
-              disabled={log === undefined}
-              onClick={() => {
-                if (log !== undefined) downloadTextFile(log, `crash-${server.uuidShort}-${crash.id}.log`);
-              }}
-            >
-              <FontAwesomeIcon icon={faDownload} />
-            </ActionIcon>
-          </Tooltip>
+          <DownloadTrigger
+            data={log ?? ''}
+            fileName={`crash-${server.uuidShort}-${crash.id}.log`}
+            mimeType='text/plain'
+          >
+            {({ download }) => (
+              <Tooltip label={t('common.button.download', {})}>
+                <ActionIcon
+                  variant='subtle'
+                  color='gray'
+                  aria-label={t('common.button.download', {})}
+                  disabled={log === undefined}
+                  onClick={download}
+                >
+                  <FontAwesomeIcon icon={faDownload} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </DownloadTrigger>
           <ServerCan action='control.delete-crashes'>
             <Tooltip label={t('common.button.delete', {})}>
               <ActionIcon variant='subtle' color='red' aria-label={t('common.button.delete', {})} onClick={onDelete}>
@@ -134,14 +145,20 @@ function CrashDetail({ crash, onDelete }: { crash: Crash; onDelete: () => void }
         name='console-crashes-detail-prepended'
         props={detailProps}
       />
-      <div className='flex flex-col flex-1 min-h-0 relative p-2 font-mono text-sm'>
-        {log === undefined && (
-          <div className='absolute inset-0 z-10 flex items-center justify-center'>
-            <Spinner />
-          </div>
-        )}
-        <LogTerminal key={crash.id} lines={lines} xterm={{ registry: registry.xterm, props: { crash } }} />
-      </div>
+      {error && log === undefined ? (
+        <div className='flex flex-1 items-center justify-center'>
+          <ErrorState error={httpErrorToHuman(error)} onRetry={refetch} />
+        </div>
+      ) : (
+        <div className='flex flex-col flex-1 min-h-0 relative p-2 font-mono text-sm'>
+          {log === undefined && (
+            <div className='absolute inset-0 z-10 flex items-center justify-center'>
+              <Spinner />
+            </div>
+          )}
+          <LogTerminal key={crash.id} lines={lines} xterm={{ registry: registry.xterm, props: { crash } }} />
+        </div>
+      )}
       <ExtensionSlot
         components={registry.detailComponents.appendedComponents}
         name='console-crashes-detail-appended'
@@ -246,11 +263,11 @@ export default function ServerCrashes() {
         <ConfirmationModal
           opened={deleting}
           onClose={() => setDeleting(false)}
-          title={t('pages.server.console.crashes.modal.delete.title', {})}
+          title={t('common.modal.deleteCrash.title', {})}
           confirm={t('common.button.delete', {})}
           onConfirmed={doDelete}
         >
-          {t('pages.server.console.crashes.modal.delete.content', {
+          {t('common.modal.deleteCrash.content', {
             timestamp: formatDateTime(selected.timestamp),
           }).md()}
         </ConfirmationModal>

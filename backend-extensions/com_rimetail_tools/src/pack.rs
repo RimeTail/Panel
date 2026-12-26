@@ -55,7 +55,7 @@ async fn download(
         .filter(|server| !server.suspended)
         .ok_or_else(not_found)?;
 
-    let node = server.node.fetch_cached(&state.database).await?;
+    let node = &server.node;
     let now = chrono::Utc::now().timestamp();
     let token = node
         .create_jwt(

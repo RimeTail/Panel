@@ -12,6 +12,7 @@ mod put {
             node::{Node, PermissionsInvalidation},
             user::{GetPermissionManager, GetUser, User},
             user_activity::GetUserActivityLogger,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
@@ -21,9 +22,6 @@ mod put {
     pub struct Payload {
         #[garde(skip)]
         disabled: bool,
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: compact_str::CompactString,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -58,6 +56,14 @@ mod put {
         }
 
         if data.disabled {
+            if !user.can_add_credentials(&*state.settings.get().await?) {
+                return ApiResponse::error(
+                    "a verified email is required to disable password login",
+                )
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+            }
+
             let webauthn_enabled = state.settings.get_as(|s| s.webauthn.enabled).await?;
 
             if !(user.has_security_key && webauthn_enabled) {
@@ -69,14 +75,9 @@ mod put {
             }
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         sqlx::query!(
             "UPDATE users

@@ -8,6 +8,12 @@
     "note": "<strong>Note:</strong> For security reasons, this link will expire in <strong>20 minutes</strong>.",
     "footer": "If you did not request this account, you can safely ignore this email."
   },
+  "account_deleted": {
+    "subject": "Account Deleted",
+    "greeting": "Hello <strong>{{ user.username }}</strong>,",
+    "intro": "You are receiving this email because your account on <strong>{{ settings.app.name }}</strong> has been deleted. All data tied to it, including your teams, API keys and server access, has been removed.",
+    "footer": "There is no action required on your side. If you did not expect this, please contact the panel's administrator for more information."
+  },
   "password_reset": {
     "subject": "Password Reset",
     "greeting": "Hello <strong>{{ user.username }}</strong>,",
@@ -61,6 +67,19 @@
     "greeting": "Hello,",
     "intro": "You are receiving this email because you have been removed as a subuser from <strong>{{ server.name }}</strong>.",
     "footer": "There is no action required on your side. If you believe this was a mistake, please contact the server's administrator for more information."
+  },
+  "invited_to_team": {
+    "subject": "Invited to Team",
+    "greeting": "Hello,",
+    "intro": "You are receiving this email because <strong>{{ team.owner.username }}</strong> invited you to the team <strong>{{ team.name }}</strong>.",
+    "instruction": "Click the button below to review the invite. You only get access to the team's servers once you accept it:",
+    "button": "View Invite"
+  },
+  "removed_from_team": {
+    "subject": "Removed from Team",
+    "greeting": "Hello,",
+    "intro": "You are receiving this email because you have been removed from the team <strong>{{ team.name }}</strong>.",
+    "footer": "There is no action required on your side. If you believe this was a mistake, please contact the team's owner for more information."
   },
   "server_installed": {
     "subject": "Server Installed",

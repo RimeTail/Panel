@@ -1,6 +1,5 @@
 import { ModalProps } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
 import { z } from 'zod';
 import createBackup from '@/api/server/backups/createBackup.ts';
 import getBackupGroups from '@/api/server/backups/groups/getBackupGroups.ts';
@@ -19,6 +18,7 @@ import { databaseAgentTypeLabelMapping } from '@/lib/enums.ts';
 import { queryKeys } from '@/lib/queryKeys.ts';
 import { serverBackupCreateSchema } from '@/lib/schemas/server/backups.ts';
 import { serverDatabaseInstanceSchema } from '@/lib/schemas/server/databaseInstances.ts';
+import ForcedIgnoredFiles from '@/pages/server/backups/ForcedIgnoredFiles.tsx';
 import { useBackupCreateGate } from '@/pages/server/backups/useBackupCreateGate.ts';
 import DatabaseInstancePowerNotice from '@/pages/server/databases/instances/DatabaseInstancePowerNotice.tsx';
 import { useDatabaseInstancePowerState } from '@/pages/server/databases/instances/useDatabaseInstancePowerState.ts';
@@ -34,7 +34,7 @@ export default function BackupCreateModal({
   createDefaults,
   ...props
 }: ModalProps & { groupUuid?: string; createDefaults?: { databaseInstanceUuid: string | null } }) {
-  const { t } = useTranslations();
+  const { t, tItem } = useTranslations();
   const { addToast } = useToast();
   const server = useServerStore((state) => state.server);
   const queryClient = useQueryClient();
@@ -62,6 +62,13 @@ export default function BackupCreateModal({
     },
     schema: serverBackupCreateSchema,
     onClose: props.onClose,
+    opened: props.opened,
+    hydrate: () => ({
+      name: generateBackupName(),
+      backupGroupUuid: groupUuid ?? null,
+      databaseInstanceUuid: createDefaults?.databaseInstanceUuid ?? null,
+      ignoredFiles: [],
+    }),
     onSubmit: async (values) => {
       await createBackup(server.uuid, values);
 
@@ -70,20 +77,6 @@ export default function BackupCreateModal({
       addToast(t('pages.server.backups.modal.createBackup.toast.created', {}), 'success');
     },
   });
-
-  useEffect(() => {
-    if (props.opened) {
-      const values = {
-        name: generateBackupName(),
-        backupGroupUuid: groupUuid ?? null,
-        databaseInstanceUuid: createDefaults?.databaseInstanceUuid ?? null,
-        ignoredFiles: [],
-      };
-
-      form.setValues(values);
-      form.resetDirty(values);
-    }
-  }, [props.opened]);
 
   const sourceKindLocked = !!createDefaults?.databaseInstanceUuid;
   const isDatabase = form.values.databaseInstanceUuid !== null;
@@ -156,19 +149,22 @@ export default function BackupCreateModal({
         )}
 
         {!isDatabase && (
-          <IgnoredFilesInput
-            serverUuid={server.uuid}
-            label={t('common.form.ignoredFiles', {})}
-            value={form.values.ignoredFiles}
-            onChange={(value) => form.setFieldValue('ignoredFiles', value)}
-          />
+          <>
+            <IgnoredFilesInput
+              serverUuid={server.uuid}
+              label={t('common.form.ignoredFiles', {})}
+              value={form.values.ignoredFiles}
+              onChange={(value) => form.setFieldValue('ignoredFiles', value)}
+            />
+            <ForcedIgnoredFiles />
+          </>
         )}
 
         {createGate.atLimit && createGate.expendable && (
           <Alert color='yellow'>
             <Text size='sm'>
               {t('pages.server.backups.tooltip.evicts', {
-                max: server.featureLimits.backups,
+                items: tItem('backup', server.featureLimits.backups),
                 name: createGate.expendable.name,
               })}
             </Text>

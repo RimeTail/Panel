@@ -263,9 +263,9 @@ impl EmailTemplateManager {
                             Ok(EmailVariableRow {
                                 name: row.try_get("name")?,
                                 value: row.try_get("value")?,
-                                value_translations: serde_json::from_value(
-                                    row.try_get("value_translations")?,
-                                )?,
+                                value_translations: row
+                                    .try_get::<sqlx::types::Json<_>, _>("value_translations")?
+                                    .0,
                             })
                         })
                         .collect::<Result<Vec<_>, anyhow::Error>>()
@@ -509,6 +509,7 @@ mod tests {
         let builder = ExtensionEmailTemplateBuilder {
             templates: vec![],
             variables: vec![],
+            preview_contexts: BTreeMap::new(),
         }
         .add_template_variables(&VARIABLES_DIR);
         let core = ExtensionEmailTemplateBuilder::default();

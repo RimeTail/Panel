@@ -3,8 +3,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod post {
     use axum::http::StatusCode;
-    use garde::Validate;
-    use serde::{Deserialize, Serialize};
+    use serde::Serialize;
     use shared::{
         ApiError, GetState,
         models::{
@@ -12,17 +11,11 @@ mod post {
             user::{GetPermissionManager, GetUser, User},
             user_activity::GetUserActivityLogger,
             user_recovery_code::UserRecoveryCode,
+            user_session::UserSessionReauthenticationLevel,
         },
         response::{ApiResponse, ApiResponseResult},
     };
     use utoipa::ToSchema;
-
-    #[derive(ToSchema, Validate, Deserialize)]
-    pub struct Payload {
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: String,
-    }
 
     #[derive(ToSchema, Serialize)]
     struct Response {
@@ -34,22 +27,21 @@ mod post {
         (status = BAD_REQUEST, body = ApiError),
         (status = CONFLICT, body = ApiError),
         (status = FORBIDDEN, body = ApiError),
-    ), request_body = inline(Payload))]
+    ))]
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
         user: GetUser,
         activity_logger: GetUserActivityLogger,
-        shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
-        if let Err(errors) = shared::utils::validate_data(&data) {
-            return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
-                .with_status(StatusCode::BAD_REQUEST)
-                .ok();
-        }
-
         permissions.has_user_permission("account.two-factor")?;
         permissions.deny_while_impersonating()?;
+
+        if !user.can_add_credentials(&*state.settings.get().await?) {
+            return ApiResponse::error("a verified email is required to add credentials")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
 
         if user.email_two_factor_enabled {
             return ApiResponse::error("email two-factor authentication is already enabled")
@@ -83,14 +75,9 @@ mod post {
                 .ok();
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .require_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         let recovery_codes =
             UserRecoveryCode::create_all_if_absent(&state.database, user.uuid).await?;
@@ -116,8 +103,7 @@ mod post {
 
 mod delete {
     use axum::http::StatusCode;
-    use garde::Validate;
-    use serde::{Deserialize, Serialize};
+    use serde::Serialize;
     use shared::{
         ApiError, GetState,
         models::{
@@ -126,41 +112,27 @@ mod delete {
             user::{GetPermissionManager, GetUser, User},
             user_activity::GetUserActivityLogger,
             user_recovery_code::UserRecoveryCode,
+            user_session::UserSessionReauthenticationLevel,
             user_two_factor_code::UserTwoFactorCode,
         },
         response::{ApiResponse, ApiResponseResult},
     };
     use utoipa::ToSchema;
 
-    #[derive(ToSchema, Validate, Deserialize)]
-    pub struct Payload {
-        #[garde(length(max = 512))]
-        #[schema(max_length = 512)]
-        password: String,
-    }
-
     #[derive(ToSchema, Serialize)]
     struct Response {}
 
     #[utoipa::path(delete, path = "/", responses(
         (status = OK, body = inline(Response)),
-        (status = BAD_REQUEST, body = ApiError),
         (status = CONFLICT, body = ApiError),
         (status = FORBIDDEN, body = ApiError),
-    ), request_body = inline(Payload))]
+    ))]
     pub async fn route(
         state: GetState,
         permissions: GetPermissionManager,
         user: GetUser,
         activity_logger: GetUserActivityLogger,
-        shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
-        if let Err(errors) = shared::utils::validate_data(&data) {
-            return ApiResponse::new_serialized(ApiError::new_strings_value(errors))
-                .with_status(StatusCode::BAD_REQUEST)
-                .ok();
-        }
-
         permissions.has_user_permission("account.two-factor")?;
         permissions.deny_while_impersonating()?;
 
@@ -170,14 +142,9 @@ mod delete {
                 .ok();
         }
 
-        if !user
-            .validate_password(&state.database, &data.password)
-            .await?
-        {
-            return ApiResponse::error("invalid password")
-                .with_status(StatusCode::FORBIDDEN)
-                .ok();
-        }
+        permissions
+            .consume_reauthentication(&state, UserSessionReauthenticationLevel::Full)
+            .await?;
 
         if !user.totp_enabled {
             UserRecoveryCode::delete_by_user_uuid(&state.database, user.uuid).await?;

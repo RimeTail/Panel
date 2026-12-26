@@ -17,6 +17,7 @@ import LocationCreateOrUpdateModal from '@/pages/admin/locations/modals/Location
 import { useResource } from '@/plugins/resource/useResource.ts';
 import { useSearchablePaginatedTable } from '@/plugins/resource/useSearchablePaginatedTable.ts';
 import { useTableSelection } from '@/plugins/selection/useTableSelection.ts';
+import { useAdminCan } from '@/plugins/usePermissions.ts';
 import { useTranslations } from '@/providers/TranslationProvider.tsx';
 import AdminPermissionGuard from '@/routers/guards/AdminPermissionGuard.tsx';
 import NodeActionBar from './NodeActionBar.tsx';
@@ -27,16 +28,13 @@ import NodeView from './NodeView.tsx';
 function NodesContainer() {
   const { t } = useTranslations();
   const navigate = useNavigate();
+  const canCreateLocations = useAdminCan('locations.create');
   const [locationModalDismissed, setLocationModalDismissed] = useState(false);
 
   const {
     data: nodes,
-    loading,
-    error,
-    search,
-    setSearch,
-    setPage,
-    setPerPage,
+    tableProps,
+    searchProps,
   } = useSearchablePaginatedTable({
     queryKey: queryKeys.admin.nodes.all(),
     fetcher: getNodes,
@@ -55,9 +53,11 @@ function NodesContainer() {
   const { data: locationsProbe } = useResource({
     queryKey: [...queryKeys.admin.locations.all(), 'probe'],
     queryFn: () => getLocations(1),
+    enabled: canCreateLocations,
     silent: true,
   });
-  const showLocationModal = !locationModalDismissed && locationsProbe !== undefined && locationsProbe.data.length === 0;
+  const showLocationModal =
+    canCreateLocations && !locationModalDismissed && locationsProbe !== undefined && locationsProbe.data.length === 0;
 
   const columns = [
     tableSelectionHeader({
@@ -72,8 +72,7 @@ function NodesContainer() {
     <>
       <AdminContentContainer
         title={t('pages.admin.nodes.title', {})}
-        search={search}
-        setSearch={setSearch}
+        {...searchProps}
         contentRight={
           <AdminCan action='nodes.create'>
             <Button
@@ -90,14 +89,7 @@ function NodesContainer() {
         <NodeActionBar selectedNodes={selectedNodes} setSelectedNodes={setSelectedNodes} />
 
         <SelectionArea {...selectionAreaProps}>
-          <Table
-            columns={columns}
-            loading={loading}
-            pagination={nodes}
-            onPageSelect={setPage}
-            onPerPageSelect={setPerPage}
-            error={error}
-          >
+          <Table columns={columns} {...tableProps}>
             {nodes?.data.map((node) => (
               <SelectionArea.Selectable key={node.uuid} item={node}>
                 {(innerRef: Ref<HTMLElement>) => (

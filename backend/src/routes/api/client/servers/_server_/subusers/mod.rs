@@ -2,6 +2,7 @@ use super::State;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 mod _subuser_;
+mod team;
 
 mod get {
     use axum::{extract::Query, http::StatusCode};
@@ -98,7 +99,7 @@ mod post {
 
     #[derive(ToSchema, Validate, Deserialize)]
     pub struct Payload {
-        #[garde(email)]
+        #[garde(email, custom(shared::utils::validate_not_internal_email))]
         #[schema(format = "email")]
         email: compact_str::CompactString,
         #[garde(custom(shared::permissions::validate_server_permissions))]
@@ -178,7 +179,7 @@ mod post {
                 "client/servers/subusers/create",
                 ratelimit.hits,
                 ratelimit.window_seconds,
-                ip.to_string(),
+                *ip,
             )
             .await?;
         state
@@ -260,6 +261,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .routes(routes!(get::route))
         .routes(routes!(post::route))
+        .nest("/team", team::router(state))
         .nest("/{subuser}", _subuser_::router(state))
         .with_state(state.clone())
 }
